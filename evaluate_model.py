@@ -269,7 +269,7 @@ if __name__ == "__main__":
     transcribe_fn = initialize_model(args.engine, args.model, args.tuned_model)
 
     print(f"Loading dataset {args.dataset}...")
-    ds = datasets.load_dataset(args.dataset, "he_il")["test"]
+    ds = datasets.load_dataset(args.dataset)["test"]
     ds_text_column = args.text_column
 
     print(f"Beginning evaluation.")
