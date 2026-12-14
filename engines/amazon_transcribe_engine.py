@@ -57,6 +57,15 @@ async def process_stream_audio(audio_bytes):
     return " ".join(transcript)
 
 
+def _per_entry(transcribe_one: Callable) -> Callable:
+    def transcribe(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_one(entry) for entry in entries]
+
+    return transcribe
+
+
 def create_app(**kwargs) -> Callable:
     model_type = kwargs.get("model_path")  # 'batch' or 'stream'
     transcribe_client = boto3.client("transcribe")
@@ -102,7 +111,7 @@ def create_app(**kwargs) -> Callable:
             else:
                 raise Exception(f"Transcription job failed: {status}")
 
-        return transcribe_batch
+        return _per_entry(transcribe_batch)
 
     elif model_type == "stream":
 
@@ -122,7 +131,7 @@ def create_app(**kwargs) -> Callable:
             transcription_time = time.time() - start_time
             return result, transcription_time
 
-        return transcribe_stream
+        return _per_entry(transcribe_stream)
 
     else:
         raise ValueError("model_type must be 'stream' or 'batch'")

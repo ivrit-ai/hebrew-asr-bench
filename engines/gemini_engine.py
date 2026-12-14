@@ -33,6 +33,7 @@ PROMPTS = {
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 _LABEL = re.compile(r"^(transcript(ion)?|תמלול)\s*:\s*", re.IGNORECASE)
+_QUOTE_PAIRS = {('"', '"'), ("'", "'"), ("“", "”"), ("”", "”"), ("„", "“"), ("«", "»")}
 
 
 def clean_llm_output(text: str) -> str:
@@ -40,7 +41,7 @@ def clean_llm_output(text: str) -> str:
     text = (text or "").strip()
     text = _FENCE.sub("", text).strip()
     text = _LABEL.sub("", text).strip()
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'“”":
+    if len(text) >= 2 and (text[0], text[-1]) in _QUOTE_PAIRS:
         text = text[1:-1].strip()
     return text
 

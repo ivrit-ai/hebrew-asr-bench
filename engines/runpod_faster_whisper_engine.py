@@ -15,7 +15,7 @@ def create_app(**kwargs) -> Callable:
     runpod.api_key = os.environ["RUNPOD_API_KEY"]
     endpoint = runpod.Endpoint(os.environ["RUNPOD_ENDPOINT"])
 
-    def transcribe(entry):
+    def transcribe_one(entry):
         # Convert audio to MP3 format
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
@@ -42,5 +42,10 @@ def create_app(**kwargs) -> Callable:
         except Exception as e:
             print(f"Exception calling runpod: {e}")
             raise e
+
+    def transcribe(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_one(entry) for entry in entries]
 
     return transcribe
