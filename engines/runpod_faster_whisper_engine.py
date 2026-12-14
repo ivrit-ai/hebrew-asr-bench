@@ -6,9 +6,12 @@ import os
 import time
 import runpod
 from typing import Dict, Any, Callable, Tuple
+from dotenv import load_dotenv
 
 
 def create_app(**kwargs) -> Callable:
+    load_dotenv()
+
     model_path = kwargs.get("model_path")
 
     # Initialize runpod

@@ -23,6 +23,33 @@ def test_every_engine_has_a_test():
     assert engines == tested, f"engines without a test: {sorted(set(engines) - set(tested))}"
 
 
+API_ENGINES = [
+    "amazon_transcribe", "assemblyai", "azure_fast_transcription", "deepgram", "elevenlabs", "gemini",
+    "google_chirp3", "google_speech", "openai_api", "openai_audio_llm", "runpod_faster_whisper", "soniox",
+    "speechmatics", "yoob",
+]
+
+
+@pytest.mark.parametrize("name", API_ENGINES)
+def test_api_engine_loads_dotenv(name):
+    """Keys in .env must reach every API engine; a missing load_dotenv() fails only at run time."""
+    source = (ENGINES_DIR / f"{name}_engine.py").read_text(encoding="utf-8")
+    assert "load_dotenv()" in source
+
+
+def test_env_example_lists_every_key():
+    import re
+
+    keys = set()
+    for path in ENGINES_DIR.glob("*_engine.py"):
+        keys |= set(re.findall(r'os\.environ(?:\.get\(|\[)"([A-Z0-9_]+)"', path.read_text(encoding="utf-8")))
+    keys -= {"SHERPA_ONNX_NUM_THREADS"}  # a tuning knob, not a credential
+    keys |= {"SPEECHMATICS_API_KEY", "GEMINI_API_KEY"}  # read by the SDKs themselves
+    example = (ENGINES_DIR.parent / ".env.example").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^([A-Z0-9_]+)=", example, flags=re.M))
+    assert keys <= listed, f"missing from .env.example: {sorted(keys - listed)}"
+
+
 # --- Commercial APIs -------------------------------------------------------------------------
 
 

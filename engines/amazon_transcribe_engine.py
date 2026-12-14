@@ -10,6 +10,7 @@ from typing import Dict, Any, Callable, Tuple
 from amazon_transcribe.client import TranscribeStreamingClient
 from amazon_transcribe.handlers import TranscriptResultStreamHandler
 from amazon_transcribe.model import TranscriptEvent
+from dotenv import load_dotenv
 
 
 def ensure_transcription_bucket(s3_client):
@@ -67,6 +68,8 @@ def _per_entry(transcribe_one: Callable) -> Callable:
 
 
 def create_app(**kwargs) -> Callable:
+    load_dotenv()
+
     model_type = kwargs.get("model_path")  # 'batch' or 'stream'
     transcribe_client = boto3.client("transcribe")
 

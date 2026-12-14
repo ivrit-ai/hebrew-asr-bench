@@ -6,9 +6,12 @@ import librosa
 import time
 from typing import Dict, Any, Callable, Tuple
 from google.cloud import speech, storage
+from dotenv import load_dotenv
 
 
 def create_app(**kwargs) -> Callable:
+    load_dotenv()
+
     speech_client = speech.SpeechClient()
     storage_client = storage.Client()
     bucket_name = "stt-evaluation-audio-bucket"
