@@ -26,7 +26,7 @@ def test_every_engine_has_a_test():
 API_ENGINES = [
     "amazon_transcribe", "assemblyai", "azure_fast_transcription", "deepgram", "elevenlabs", "gemini",
     "google_chirp3", "google_speech", "openai_api", "openai_audio_llm", "runpod_faster_whisper", "soniox",
-    "speechmatics", "yoob",
+    "speechmatics", "yoob", "speechmatics_rt", "elevenlabs_rt", "deepgram_rt", "assemblyai_rt", "openai_rt",
 ]
 
 
@@ -404,6 +404,7 @@ def test_soniox(monkeypatch):
     _, transcribe = load_engine("soniox", fakes, model_path="stt-async-v4")
     assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
     assert stt.transcribe_and_wait_with_tokens.call_args.kwargs["model"] == "stt-async-v4"
+    assert fakes["soniox.types"].CreateTranscriptionConfig.call_args.kwargs == {"language_hints": ["he"]}
 
 
 def test_soniox_realtime(monkeypatch):
@@ -425,6 +426,7 @@ def test_soniox_realtime(monkeypatch):
     assert extra["finalize_latency_s"] is not None
     config = fakes["soniox.types"].RealtimeSTTConfig.call_args.kwargs
     assert config["audio_format"] == "pcm_s16le" and config["sample_rate"] == 16000
+    assert config["language_hints"] == ["he"]
 
 
 def test_soniox_realtime_unfinished_session_raises(monkeypatch):
@@ -614,3 +616,257 @@ def test_whisper_cpp():
     _, transcribe = load_engine("whisper_cpp", fakes, model_path="m", device="cpu")
     assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
     assert fakes["ivrit"].load_model.call_args.kwargs == {"engine": "whisper-cpp", "model": "m", "device": "cpu"}
+
+
+# --- Real-time (websocket) engines -----------------------------------------------------------
+
+LATENCY_KEYS = {"ttft_s", "time_to_first_final_s", "finalize_latency_s", "audio_send_s"}
+
+
+def _rt_engine(name, model_path, ws, monkeypatch, env):
+    """Load a websocket engine with `connect` replaced by one returning `ws`; returns (transcribe, calls)."""
+    from conftest import fake_connect
+
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    calls = []
+    fakes = stub_modules("websockets.sync.client")
+    fakes["websockets.sync.client"].connect = fake_connect(ws, calls)
+    _, transcribe = load_engine(name, fakes, model_path=model_path)
+    return transcribe, calls
+
+
+def _first_audio(predicate):
+    """A script step: reply once, on the first client message matching predicate."""
+    state = {"done": False}
+
+    def step(sent):
+        if not state["done"] and predicate(sent):
+            state["done"] = True
+            return True
+        return False
+
+    return step
+
+
+def _check_latencies(extra):
+    assert extra["mode"] == "realtime"
+    assert LATENCY_KEYS <= set(extra)
+    assert extra["ttft_s"] is not None and extra["time_to_first_final_s"] is not None
+
+
+def test_speechmatics_rt(monkeypatch):
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return [{"message": "AddPartialTranscript", "metadata": {"transcript": "של"}}] if first_audio(sent) else []
+        msg = json.loads(sent)
+        if msg["message"] == "StartRecognition":
+            return [{"message": "RecognitionStarted", "id": "sess-1"}]
+        if msg["message"] == "EndOfStream":
+            # Multilingual sessions send metadata.transcript without spaces: the text must come from results.
+            words = [
+                {"type": "word", "alternatives": [{"content": "שלום"}]},
+                {"type": "word", "alternatives": [{"content": "עולם"}]},
+                {"type": "punctuation", "attaches_to": "previous", "alternatives": [{"content": "."}]},
+            ]
+            return [
+                {"message": "AddTranscript", "metadata": {"transcript": "שלוםעולם."}, "results": words},
+                {"message": "AddTranscript", "metadata": {"transcript": ""}, "results": []},
+                {"message": "EndOfTranscript"},
+            ]
+        return []
+
+    from conftest import FakeWebSocket
+
+    ws = FakeWebSocket(script)
+    transcribe, calls = _rt_engine("speechmatics_rt", "melia-1", ws, monkeypatch, {"SPEECHMATICS_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם."])
+    assert calls[0]["url"] == "wss://eu.rt.speechmatics.com/v2"
+    assert calls[0]["headers"]["Authorization"] == "Bearer k"
+    start, end = ws.json_sent()[0], ws.json_sent()[-1]
+    assert start["transcription_config"]["model"] == "melia-1"
+    assert start["transcription_config"]["language"] == "multi"
+    assert start["transcription_config"]["language_hints"] == ["he"]
+    assert start["audio_format"] == {"type": "raw", "encoding": "pcm_s16le", "sample_rate": 16000}
+    assert end == {"message": "EndOfStream", "last_seq_no": sum(isinstance(m, bytes) for m in ws.sent)}
+    assert len(ws.audio_sent()) == 16000  # 0.5 s of 16-bit 16 kHz
+    _check_latencies(extras[0])
+    assert extras[0]["session_id"] == "sess-1"
+
+
+def test_speechmatics_rt_language_for_monolingual_models():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("smrt", ENGINES_DIR / "speechmatics_rt_engine.py")
+    with mock.patch.dict("sys.modules", {**stub_modules("websockets.sync.client", "dotenv")}):
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    config = module.start_message("enhanced")["transcription_config"]
+    assert config["language"] == "he" and "language_hints" not in config
+
+
+def test_elevenlabs_rt(monkeypatch):
+    import base64
+
+    from conftest import FakeWebSocket
+
+    import threading
+
+    first_audio = _first_audio(lambda s: not json.loads(s)["commit"])
+
+    def drained():
+        # Mid-stream messages reach the receiver long before the clip ends in a live session; here the
+        # sender is not paced, so wait for the receiver to handle them before the next chunk.
+        while ws._queue:
+            threading.Event().wait(0.01)
+        threading.Event().wait(0.05)
+
+    def script(sent):
+        msg = json.loads(sent)
+        if msg["commit"]:
+            return [{"message_type": "committed_transcript", "text": "עולם"}]
+        if first_audio(sent):
+            # A server auto-commit mid-stream is kept, not mistaken for the answer to our final commit.
+            return [{"message_type": "partial_transcript", "text": "של"}, {"message_type": "committed_transcript", "text": "שלום"}]
+        drained()
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"message_type": "session_started", "session_id": "s1"}])
+    transcribe, calls = _rt_engine("elevenlabs_rt", "scribe_v3_live", ws, monkeypatch, {"ELEVENLABS_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["xi-api-key"] == "k"
+    url = calls[0]["url"]
+    assert url.startswith("wss://api.elevenlabs.io/v1/speech-to-text/realtime?")
+    for param in ("model_id=scribe_v3_live", "language_code=heb", "audio_format=pcm_16000", "commit_strategy=manual"):
+        assert param in url
+    chunks = ws.json_sent()
+    assert chunks[-1] == {"message_type": "input_audio_chunk", "audio_base_64": "", "commit": True, "sample_rate": 16000}
+    assert sum(len(base64.b64decode(c["audio_base_64"])) for c in chunks) == 16000
+    _check_latencies(extras[0])
+    assert extras[0]["commits"] == 2 and extras[0]["session_id"] == "s1"
+
+
+def test_elevenlabs_rt_raises_on_error(monkeypatch):
+    from conftest import FakeWebSocket
+
+    ws = FakeWebSocket(opening=[{"message_type": "quota_exceeded", "error": "no credits"}])
+    transcribe, _ = _rt_engine("elevenlabs_rt", "scribe_v3_live", ws, monkeypatch, {"ELEVENLABS_API_KEY": "k"})
+    with pytest.raises(RuntimeError, match="quota_exceeded"):
+        transcribe([make_entry(0.5)])
+
+
+def test_deepgram_rt(monkeypatch):
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def results(text, is_final):
+        return {"type": "Results", "is_final": is_final, "channel": {"alternatives": [{"transcript": text}]},
+                "metadata": {"model_info": {"name": "general-nova-3"}}}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return [results("של", False), results("שלום", True)] if first_audio(sent) else []
+        if json.loads(sent) == {"type": "CloseStream"}:
+            return [results("עולם", True), {"type": "Metadata", "request_id": "r1", "duration": 0.5}]
+        return []
+
+    ws = FakeWebSocket(script)
+    transcribe, calls = _rt_engine("deepgram_rt", "nova-3", ws, monkeypatch, {"DEEPGRAM_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5, sr=8000)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["Authorization"] == "Token k"
+    url = calls[0]["url"]
+    for param in ("model=nova-3", "language=he", "encoding=linear16", "sample_rate=16000", "interim_results=true"):
+        assert param in url
+    assert len(ws.audio_sent()) == 16000  # resampled from 8 kHz
+    _check_latencies(extras[0])
+    assert extras[0]["request_id"] == "r1" and extras[0]["billed_duration_s"] == 0.5
+
+
+def test_assemblyai_rt(monkeypatch):
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def turn(order, text, end):
+        return {"type": "Turn", "turn_order": order, "transcript": text, "end_of_turn": end}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            # Turn 0 is superseded by its final version; only the latest per turn_order counts.
+            return [turn(0, "של", False), turn(0, "שלום", True)] if first_audio(sent) else []
+        if json.loads(sent) == {"type": "Terminate"}:
+            return [turn(1, "עולם", True), {"type": "Termination", "audio_duration_seconds": 0.5}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "Begin", "id": "s1", "configuration": {"model": "assemblyai-stt-3-7-realtime"}}])
+    transcribe, calls = _rt_engine("assemblyai_rt", None, ws, monkeypatch, {"ASSEMBLYAI_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["Authorization"] == "k"  # no Bearer prefix
+    url = calls[0]["url"]
+    assert url.startswith("wss://streaming.assemblyai.com/v3/ws?")
+    for param in ("speech_model=assemblyai-stt-3-7-realtime", "sample_rate=16000", "encoding=pcm_s16le"):
+        assert param in url
+    assert "language_codes" not in url
+    # Chunks must be 20-1000 ms; the last one may be shorter only if the clip is.
+    assert all(len(m) == 3200 for m in ws.sent if isinstance(m, bytes))
+    _check_latencies(extras[0])
+    assert extras[0]["turns"] == 2 and extras[0]["model_used"] == "assemblyai-stt-3-7-realtime"
+
+
+def test_openai_rt(monkeypatch):
+    import base64
+
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: json.loads(s)["type"] == "input_audio_buffer.append")
+    item = "conversation.item.input_audio_transcription"
+
+    def script(sent):
+        kind = json.loads(sent)["type"]
+        if kind == "session.update":
+            return [{"type": "session.updated"}]
+        if kind == "input_audio_buffer.append":
+            return [{"type": f"{item}.delta", "delta": "של"}] if first_audio(sent) else []
+        if kind == "input_audio_buffer.commit":
+            return [{"type": "input_audio_buffer.committed", "item_id": "i1"},
+                    {"type": f"{item}.completed", "item_id": "i1", "transcript": "שלום עולם",
+                     "usage": {"type": "duration", "seconds": 0.5}}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "session.created"}])
+    transcribe, calls = _rt_engine("openai_rt", "gpt-live-transcribe", ws, monkeypatch, {"OPENAI_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["url"] == "wss://api.openai.com/v1/realtime?intent=transcription"
+    assert calls[0]["headers"]["Authorization"] == "Bearer k"
+    sent = ws.json_sent()
+    audio_input = sent[0]["session"]["audio"]["input"]
+    assert sent[0]["session"]["type"] == "transcription"
+    assert audio_input["format"] == {"type": "audio/pcm", "rate": 24000}
+    assert audio_input["transcription"] == {"model": "gpt-live-transcribe", "languages": ["he"]}
+    assert audio_input["turn_detection"] is None
+    assert sent[-1] == {"type": "input_audio_buffer.commit"}
+    audio = b"".join(base64.b64decode(m["audio"]) for m in sent if m["type"] == "input_audio_buffer.append")
+    assert len(audio) == 24000  # 0.5 s at 24 kHz, 16-bit
+    _check_latencies(extras[0])
+    assert json.loads(extras[0]["usage"]) == {"type": "duration", "seconds": 0.5}
+
+
+def test_openai_rt_single_language_models_and_failures(monkeypatch):
+    from conftest import FakeWebSocket
+
+    def script(sent):
+        if json.loads(sent)["type"] == "session.update":
+            return [{"type": "session.updated"}]
+        if json.loads(sent)["type"] == "input_audio_buffer.commit":
+            return [{"type": "conversation.item.input_audio_transcription.failed",
+                     "error": {"code": "audio_unintelligible", "message": "x"}}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "session.created"}])
+    transcribe, _ = _rt_engine("openai_rt", "gpt-realtime-whisper", ws, monkeypatch, {"OPENAI_API_KEY": "k"})
+    with pytest.raises(RuntimeError, match="audio_unintelligible"):
+        transcribe([make_entry(0.5)])
+    assert ws.json_sent()[0]["session"]["audio"]["input"]["transcription"] == {"model": "gpt-realtime-whisper", "language": "he"}

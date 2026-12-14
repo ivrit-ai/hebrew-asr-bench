@@ -8,7 +8,9 @@ import soundfile
 from dotenv import load_dotenv
 from retry import retry
 from soniox.client import SonioxClient
-from soniox.types import RealtimeSTTConfig
+from soniox.types import CreateTranscriptionConfig, RealtimeSTTConfig
+
+LANGUAGE_HINTS = ["he"]
 
 
 def create_app(**kwargs) -> Callable:
@@ -37,6 +39,7 @@ def create_app(**kwargs) -> Callable:
             result = client.stt.transcribe_and_wait_with_tokens(
                 file=wav_buffer,
                 model=model_path,
+                config=CreateTranscriptionConfig(language_hints=LANGUAGE_HINTS),
                 delete_after=True,
             )
             transcription_time = time.time() - start_time
@@ -68,6 +71,7 @@ def create_app(**kwargs) -> Callable:
 
         config = RealtimeSTTConfig(
             model=model_path,
+            language_hints=LANGUAGE_HINTS,
             audio_format="pcm_s16le",
             sample_rate=entry["audio"]["sampling_rate"],
             num_channels=1,

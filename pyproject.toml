@@ -43,6 +43,8 @@ api = [
     "amazon-transcribe",
     "runpod",
     "pydub",
+    # Real-time engines (*_rt_engine.py) talk to the vendor websockets directly.
+    "websockets>=13",
 ]
 local = [
     "faster-whisper",
@@ -51,6 +53,8 @@ local = [
     "ivrit",
     "sherpa-onnx",
     "pydub",
+    # Real-time engines (*_rt_engine.py) talk to the vendor websockets directly.
+    "websockets>=13",
 ]
 nemo = ["nemo_toolkit[asr]"]
 hf-new = ["transformers>=4.57"]

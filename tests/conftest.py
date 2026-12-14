@@ -99,3 +99,66 @@ def assert_contract(results, n, texts=None):
 def no_sleep(monkeypatch):
     """`retry` and polling loops call time.sleep; tests never need to wait."""
     monkeypatch.setattr(time, "sleep", lambda *_: None)
+
+
+class FakeWebSocket:
+    """Stand-in for a websockets sync connection.
+
+    `script(sent)` is called for every client message (str or bytes) and returns server messages to
+    queue (dicts are sent as JSON). `opening` messages are queued at connect time.
+    """
+
+    def __init__(self, script=None, opening=()):
+        import threading
+
+        self.sent = []
+        self.closed = False
+        self._queue = []
+        self._cond = threading.Condition()
+        self._script = script or (lambda sent: [])
+        for message in opening:
+            self._push(message)
+
+    def _push(self, message):
+        with self._cond:
+            self._queue.append(json.dumps(message) if isinstance(message, dict) else message)
+            self._cond.notify_all()
+
+    def send(self, message, text=None):
+        self.sent.append(message)
+        for reply in self._script(message) or []:
+            self._push(reply)
+
+    def recv(self, timeout=None, decode=None):
+        with self._cond:
+            if not self._queue:
+                self._cond.wait(timeout)
+            if not self._queue:
+                raise TimeoutError
+            return self._queue.pop(0)
+
+    def close(self, *args, **kwargs):
+        self.closed = True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def json_sent(self):
+        """Client text messages decoded from JSON."""
+        return [json.loads(m) for m in self.sent if isinstance(m, str)]
+
+    def audio_sent(self):
+        return b"".join(m for m in self.sent if isinstance(m, (bytes, bytearray)))
+
+
+def fake_connect(ws, calls):
+    """A replacement for websockets.sync.client.connect that records (url, headers) and returns ws."""
+
+    def connect(url, additional_headers=None, **kwargs):
+        calls.append({"url": url, "headers": dict(additional_headers or {}), **kwargs})
+        return ws
+
+    return connect

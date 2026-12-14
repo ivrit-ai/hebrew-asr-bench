@@ -183,3 +183,15 @@ def test_fingerprint_covers_scoring_packages(monkeypatch):
     before = summarize.normalizer_fingerprint()
     monkeypatch.setattr(summarize, "scoring_versions", lambda: {"openai-whisper": "999", "hebrew": "x", "jiwer": "y"})
     assert summarize.normalizer_fingerprint() != before
+
+
+def test_registry_engine_specific_key_wins():
+    from summarize import lookup_model
+
+    registry = {
+        "enhanced": {"category": "commercial", "engine": "speechmatics_engine.py", "display_name": "Speechmatics Enhanced"},
+        "speechmatics_rt_engine.py::enhanced": {"category": "commercial", "display_name": "Speechmatics Enhanced (real-time)"},
+    }
+    assert lookup_model(registry, "enhanced", "speechmatics_engine.py")["display_name"] == "Speechmatics Enhanced"
+    assert lookup_model(registry, "enhanced", "speechmatics_rt_engine.py")["display_name"] == "Speechmatics Enhanced (real-time)"
+    assert lookup_model(registry, "enhanced", "deepgram_engine.py") == {}

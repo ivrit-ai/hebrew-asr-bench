@@ -23,7 +23,7 @@ def _as_json(obj):
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
-    model_path = kwargs.get("model_path", "whisper-1")  # Default to whisper-1 if not specified
+    model_path = kwargs.get("model_path") or "gpt-transcribe"  # whisper-1 and gpt-4o-*-transcribe shut down 2027-02-26
     
     print('Initializing OpenAI client, model_path: ', model_path)
 

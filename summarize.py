@@ -105,8 +105,11 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
 
 
 def lookup_model(registry: dict, base: str, engine: str | None) -> dict:
-    """Registry entry for a model id. An entry with an `engine` field only matches runs of that engine,
-    since generic ids such as "enhanced" or "batch" exist at more than one vendor."""
+    """Registry entry for a model id. A key "<engine file>::<model id>" wins over the bare id, so the same id
+    can be listed once per engine (e.g. batch and real-time). An entry with an `engine` field only matches runs
+    of that engine, since generic ids such as "enhanced" or "batch" exist at more than one vendor."""
+    if engine and f"{engine}::{base}" in registry:
+        return registry[f"{engine}::{base}"] or {}
     entry = registry.get(base) or {}
     if entry.get("engine") and engine and entry["engine"] != engine:
         return {}

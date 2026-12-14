@@ -3,6 +3,8 @@
 # display_name is optional; it defaults to the model id.
 # engine (optional) restricts an entry to one engine file: use it for generic ids such as
 # "enhanced" or "fast" that more than one vendor could use.
+# A key "<engine file>::<model id>" wins over the bare id: it lists the same id again for another engine,
+# such as the real-time engine of the same vendor.
 
 # Commercial ASR APIs
 assemblyai-stt-3-7: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI STT 3.7}
@@ -10,15 +12,36 @@ universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: 
 enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}
 standard: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Standard}
 melia-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Melia-1}
+oak-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Oak-1 (medical)}
 fast: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure fast transcription}
 llm-speech: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure LLM Speech}
 MAI-Transcribe-2.5: {category: commercial}
 chirp_3: {category: commercial, display_name: Google Chirp 3}
+gemini-transcribe-1: {category: commercial, display_name: Gemini Transcribe 1}
 gemini-3.5-transcribe: {category: commercial}
 gpt-transcribe: {category: commercial}
 whisper-1: {category: commercial, display_name: OpenAI whisper-1}
+gpt-4o-transcribe: {category: commercial}
 scribe_v3: {category: commercial, display_name: ElevenLabs Scribe v3}
+scribe_v2: {category: commercial, display_name: ElevenLabs Scribe v2}
 nova-3: {category: commercial, engine: deepgram_engine.py, display_name: Deepgram Nova-3}
+whisper-large: {category: commercial, engine: deepgram_engine.py, display_name: Deepgram Whisper Large}
+stt-async-v6: {category: commercial, display_name: Soniox v6}
+
+# Real-time (streaming) APIs: audio sent at real-time pace, latencies in the per-clip results
+stt-rt-v6: {category: commercial, display_name: Soniox v6 (real-time)}
+gpt-live-transcribe: {category: commercial, display_name: OpenAI gpt-live-transcribe (real-time)}
+gpt-realtime-whisper: {category: commercial, display_name: OpenAI gpt-realtime-whisper (real-time)}
+scribe_v3_live: {category: commercial, display_name: ElevenLabs Scribe v3 Live (real-time)}
+scribe_v2_realtime: {category: commercial, display_name: ElevenLabs Scribe v2 (real-time)}
+assemblyai-stt-3-7-realtime: {category: commercial, display_name: AssemblyAI STT 3.7 (real-time)}
+assemblyai-stt-3-7-realtime-agent: {category: commercial, display_name: AssemblyAI STT 3.7 agent (real-time)}
+universal-3-6-pro: {category: commercial, engine: assemblyai_rt_engine.py, display_name: AssemblyAI Universal-3.6 Pro (real-time)}
+deepgram_rt_engine.py::nova-3: {category: commercial, display_name: Deepgram Nova-3 (real-time)}
+speechmatics_rt_engine.py::standard: {category: commercial, display_name: Speechmatics Standard (real-time)}
+speechmatics_rt_engine.py::enhanced: {category: commercial, display_name: Speechmatics Enhanced (real-time)}
+speechmatics_rt_engine.py::melia-1: {category: commercial, display_name: Speechmatics Melia-1 (real-time)}
+speechmatics_rt_engine.py::oak-1: {category: commercial, display_name: Speechmatics Oak-1 (medical, real-time)}
 
 # General LLMs that take audio (run with @empty, @en, @he)
 gemini-3.8-flash: {category: audio-llm}

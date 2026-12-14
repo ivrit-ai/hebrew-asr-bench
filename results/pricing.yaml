@@ -18,8 +18,10 @@ entries:
 
   # AssemblyAI: https://www.assemblyai.com/pricing (derived hr/60; realtime billed per session hour incl. idle time)
   - {provider: assemblyai, model: assemblyai-stt-3-7, mode: batch, usd_per_audio_minute: 0.0035, hebrew_listed: true, source: "https://www.assemblyai.com/pricing"}
-  - {provider: assemblyai, model: universal-2, mode: batch, usd_per_audio_minute: 0.0025, hebrew_listed: true, source: "https://www.assemblyai.com/pricing"}
+  - {provider: assemblyai, model: universal-2, mode: batch, usd_per_audio_minute: 0.0025, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "on 2026-12-15 a Hebrew request with speech_models [universal-2] reported speech_model_used universal-3-5-pro (undocumented); check engine_speech_model in the results"}
   - {provider: assemblyai, model: assemblyai-stt-3-7-realtime, mode: realtime, usd_per_audio_minute: 0.005, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "billed per session time"}
+  - {provider: assemblyai, model: assemblyai-stt-3-7-realtime-agent, mode: realtime, usd_per_audio_minute: null, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "price not checked"}
+  - {provider: assemblyai, model: universal-3-6-pro, mode: realtime, usd_per_audio_minute: null, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "price not checked"}
 
   # Speechmatics: https://www.speechmatics.com/pricing (derived hr/60, billed per second; 33% off with model-training opt-in)
   - {provider: speechmatics, model: melia-1, mode: batch, usd_per_audio_minute: 0.004, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
@@ -51,6 +53,7 @@ entries:
   # Google
   - {provider: google-cloud, model: chirp_3, mode: batch, usd_per_audio_minute: 0.016, hebrew_listed: true, source: "https://cloud.google.com/speech-to-text/pricing", notes: "v2 Standard group, first volume tier; dynamic batch 0.003"}
   - {provider: google-gemini, model: gemini-3.5-transcribe, mode: batch, usd_per_audio_minute: 0.005, token_pricing: {audio_input_per_1m: 2.00, text_output_per_1m: 12.00}, source: "https://aistudio.google.com/docs/pricing", notes: "previous generation; gemini-transcribe-1 is 0.0032"}
+  - {provider: google-gemini, model: gemini-transcribe-1, mode: batch, usd_per_audio_minute: null, source: "https://aistudio.google.com/docs/models/gemini-transcribe-1", notes: "current stable transcription model; price not checked"}
   - {provider: google-gemini, model: gemini-3.8-flash, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 0.75, text_output_per_1m: 3.75}, source: "https://aistudio.google.com/docs/pricing", notes: "valid through 2026-12-31; 1.50/7.50 from 2027-01-01"}
 
   # Azure: from the Retail Prices API (https://prices.azure.com/api/retail/prices), eastus

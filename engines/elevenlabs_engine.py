@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
-    model_path = kwargs.get("model_path", "scribe_v1")  # Default to scribe_v1 if not specified
+    model_path = kwargs.get("model_path") or "scribe_v3"  # scribe_v1 is deprecated
     
     print('Initializing ElevenLabs client, model_path: ', model_path)
 

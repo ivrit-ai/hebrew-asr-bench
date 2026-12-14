@@ -59,19 +59,29 @@ even with `--batch-size 1`. `tests/test_engines.py` checks this for every engine
 | Engine file | `--model` examples | Credentials |
 | --- | --- | --- |
 | `assemblyai_engine.py` | `assemblyai-stt-3-7`, `universal-2` | `ASSEMBLYAI_API_KEY` |
-| `speechmatics_engine.py` | `enhanced`, `standard`, `melia-1` | `SPEECHMATICS_API_KEY` |
+| `assemblyai_rt_engine.py` | `assemblyai-stt-3-7-realtime`, `assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro` | `ASSEMBLYAI_API_KEY` |
+| `speechmatics_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
+| `speechmatics_rt_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
 | `azure_fast_transcription_engine.py` | `fast`, `llm-speech`, `MAI-Transcribe-2.5` | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_ENDPOINT` |
 | `google_chirp3_engine.py` | `chirp_3` | `GOOGLE_CLOUD_PROJECT` + ADC, `CHIRP3_GCS_BUCKET` for clips over 55 s |
 | `google_speech_engine.py` | (STT v1) | ADC |
-| `gemini_engine.py` | `gemini-3.5-transcribe`, `gemini-3.8-flash@he` | `GEMINI_API_KEY` |
-| `openai_api_engine.py` | `gpt-transcribe`, `whisper-1` | `OPENAI_API_KEY` |
+| `gemini_engine.py` | `gemini-transcribe-1`, `gemini-3.5-transcribe`, `gemini-3.8-flash@he` | `GEMINI_API_KEY` |
+| `openai_api_engine.py` | `gpt-transcribe` (`whisper-1`, `gpt-4o-transcribe` until 2027-02-26) | `OPENAI_API_KEY` |
+| `openai_rt_engine.py` | `gpt-live-transcribe`, `gpt-realtime-whisper` | `OPENAI_API_KEY` |
 | `openai_audio_llm_engine.py` | `gpt-audio-1.5@he` | `OPENAI_API_KEY` |
-| `elevenlabs_engine.py` | `scribe_v3` | `ELEVENLABS_API_KEY` |
-| `deepgram_engine.py` | `nova-3` | `DEEPGRAM_API_KEY` |
-| `soniox_engine.py` | `stt-async-v4`, `stt-rt-v4` | `SONIOX_API_KEY` |
+| `elevenlabs_engine.py` | `scribe_v3`, `scribe_v2` | `ELEVENLABS_API_KEY` |
+| `elevenlabs_rt_engine.py` | `scribe_v3_live`, `scribe_v2_realtime` | `ELEVENLABS_API_KEY` |
+| `deepgram_engine.py` | `nova-3`, `whisper-large` | `DEEPGRAM_API_KEY` |
+| `deepgram_rt_engine.py` | `nova-3` (Deepgram's Whisper does not stream; Flux has no Hebrew) | `DEEPGRAM_API_KEY` |
+| `soniox_engine.py` | `stt-async-v6`, `stt-rt-v6` | `SONIOX_API_KEY` |
 | `yoob_engine.py` | Yoob model id | `YOOB_API_KEY` |
 | `amazon_transcribe_engine.py` | `batch`, `stream` | AWS credentials |
 | `runpod_faster_whisper_engine.py` | CT2 model id | `RUNPOD_API_KEY`, `RUNPOD_ENDPOINT` |
+
+Real-time engines (`*_rt_engine.py`, and `stt-rt-*` in `soniox_engine.py`) stream audio at real-time pace over the
+vendor's websocket and add `ttft_s`, `time_to_first_final_s`, `finalize_latency_s` and `audio_send_s` to each row
+(see `engines/realtime_common.py`). Batch engines add request ids, billed duration and the model version where
+the API returns them.
 
 For general audio LLMs (Gemini Flash, gpt-audio) the part after `@` picks the prompt: `empty` (audio only), `en` or `he`.
 Run all three and report the mean and the range; sampling settings are left at each vendor's defaults.

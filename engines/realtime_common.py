@@ -1,0 +1,122 @@
+"""Shared pieces for real-time (streaming) engines: audio prep, real-time paced sending, latency marks.
+
+Every real-time engine measures the same things, from the moment the first audio byte is sent:
+  ttft_s                 first text of any kind (partial or final)
+  time_to_first_final_s  first final / committed text
+  finalize_latency_s     from the last audio byte sent to the end of the final transcript
+  audio_send_s           how long sending took (about the clip length, since audio is paced)
+"""
+
+import json
+import threading
+import time
+from typing import Callable
+
+import numpy as np
+
+# Extra time allowed after the last audio byte for the final transcript to arrive.
+FINALIZE_TIMEOUT_S = 30.0
+
+
+def to_pcm16(entry, target_sr: int) -> bytes:
+    """Mono little-endian 16-bit PCM at target_sr."""
+    array = np.asarray(entry["audio"]["array"], dtype=np.float32)
+    if array.ndim > 1:
+        array = array.mean(axis=1)
+    sr = entry["audio"]["sampling_rate"]
+    if sr != target_sr:
+        import librosa
+
+        array = librosa.resample(array, orig_sr=sr, target_sr=target_sr)
+    return (np.clip(array, -1.0, 1.0) * 32767).astype("<i2").tobytes()
+
+
+class StreamClock:
+    """Monotonic timestamps of stream events. Thread-safe; each mark keeps its first value."""
+
+    def __init__(self):
+        self._marks = {}
+        self._lock = threading.Lock()
+
+    def mark(self, name: str) -> None:
+        with self._lock:
+            self._marks.setdefault(name, time.monotonic())
+
+    def get(self, name: str):
+        return self._marks.get(name)
+
+    def text(self, is_final: bool) -> None:
+        """Call whenever the server returns non-empty text."""
+        self.mark("first_text")
+        if is_final:
+            self.mark("first_final")
+
+    def latencies(self) -> dict:
+        m = self._marks
+
+        def span(a, b):
+            return round(m[b] - m[a], 4) if a in m and b in m else None
+
+        return {
+            "ttft_s": span("audio_start", "first_text"),
+            "time_to_first_final_s": span("audio_start", "first_final"),
+            "finalize_latency_s": span("audio_end", "finished"),
+            "audio_send_s": span("audio_start", "audio_end"),
+        }
+
+
+def paced_chunks(pcm: bytes, sample_rate: int, chunk_ms: int, clock: StreamClock):
+    """Yield chunk_ms slices of 16-bit PCM at real-time pace, marking the first and last audio sent."""
+    chunk_bytes = sample_rate * 2 * chunk_ms // 1000
+    start = time.monotonic()
+    for n, i in enumerate(range(0, len(pcm), chunk_bytes)):
+        time.sleep(max(0.0, start + n * chunk_ms / 1000 - time.monotonic()))
+        clock.mark("audio_start")
+        yield pcm[i : i + chunk_bytes]
+    clock.mark("audio_end")
+
+
+def run_session(ws, send_audio: Callable[[], None], on_message: Callable[[object], bool], clock: StreamClock,
+                audio_seconds: float, finalize_timeout: float = FINALIZE_TIMEOUT_S) -> None:
+    """Send audio in a thread while reading server messages here, until on_message returns True.
+
+    send_audio() streams the audio and the end-of-stream signal. on_message(msg) handles one message
+    (str or bytes) and returns True once the final transcript is complete. Raises on sender errors,
+    on the connection closing early, and when the final transcript is late.
+    """
+    from websockets.exceptions import ConnectionClosed
+
+    errors = []
+
+    def sender():
+        try:
+            send_audio()
+        except Exception as exc:  # surfaced in the receive loop
+            errors.append(exc)
+
+    threading.Thread(target=sender, daemon=True).start()
+    deadline = time.monotonic() + audio_seconds + finalize_timeout
+    while True:
+        if errors:
+            raise errors[0]
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"no final transcript {finalize_timeout:.0f}s after the audio ended")
+        try:
+            message = ws.recv(timeout=0.5)
+        except TimeoutError:
+            continue
+        except ConnectionClosed as exc:
+            if errors:
+                raise errors[0] from exc
+            raise RuntimeError(f"connection closed before the final transcript: {exc}") from exc
+        if on_message(message):
+            clock.mark("finished")
+            return
+
+
+def loads(message) -> dict:
+    return json.loads(message if isinstance(message, str) else message.decode("utf-8"))
+
+
+def join_text(parts) -> str:
+    return " ".join(p.strip() for p in parts if p and p.strip())
