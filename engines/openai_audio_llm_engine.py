@@ -17,6 +17,7 @@ from typing import Callable
 
 import soundfile
 from dotenv import load_dotenv
+import openai
 from openai import OpenAI
 from retry import retry
 
@@ -51,6 +52,10 @@ def _as_json(obj):
     return json.dumps(obj, default=str, ensure_ascii=False)
 
 
+class QuotaExceeded(RuntimeError):
+    """The account has no credit left: retrying cannot help."""
+
+
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
@@ -64,7 +69,10 @@ def create_app(**kwargs) -> Callable:
     print(f"Initializing OpenAI audio chat model {model}, prompt variant '{variant}'")
     client = OpenAI()
 
-    @retry(tries=5, delay=2, backoff=2, max_delay=60)
+    # Retry rate limits and transient server errors; an empty account (insufficient_quota) fails at once.
+    retryable = (openai.RateLimitError, openai.APIConnectionError, openai.APITimeoutError, openai.InternalServerError)
+
+    @retry(exceptions=retryable, tries=5, delay=2, backoff=2, max_delay=60)
     def transcribe_one(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
@@ -78,11 +86,16 @@ def create_app(**kwargs) -> Callable:
             content.insert(0, {"type": "text", "text": prompt})
 
         start_time = time.time()
-        response = client.chat.completions.create(
-            model=model,
-            modalities=["text"],
-            messages=[{"role": "user", "content": content}],
-        )
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                modalities=["text"],
+                messages=[{"role": "user", "content": content}],
+            )
+        except openai.RateLimitError as exc:
+            if getattr(exc, "code", None) == "insufficient_quota" or "no credits" in str(exc).lower():
+                raise QuotaExceeded(str(exc)) from exc
+            raise
         transcription_time = time.time() - start_time
 
         extra = {

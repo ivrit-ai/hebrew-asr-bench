@@ -346,6 +346,36 @@ def test_openai_audio_llm(variant, has_prompt):
     assert content[-1]["input_audio"]["format"] == "wav"
 
 
+def _openai_with_errors():
+    fakes = stub_modules("openai")
+    errors = {name: type(name, (Exception,), {}) for name in
+              ("RateLimitError", "APIConnectionError", "APITimeoutError", "InternalServerError")}
+    for name, cls in errors.items():
+        setattr(fakes["openai"], name, cls)
+    return fakes, errors
+
+
+def test_openai_audio_llm_no_retry_without_credit():
+    fakes, errors = _openai_with_errors()
+    quota = errors["RateLimitError"]("Error code: 429 - You have no credits remaining.")
+    quota.code = "insufficient_quota"
+    create = fakes["openai"].OpenAI.return_value.chat.completions.create
+    create.side_effect = quota
+    module, transcribe = load_engine("openai_audio_llm", fakes, model_path="gpt-audio-1.5@he")
+    with pytest.raises(module.QuotaExceeded):
+        transcribe([make_entry()])
+    assert create.call_count == 1
+
+
+def test_openai_audio_llm_retries_rate_limits():
+    fakes, errors = _openai_with_errors()
+    create = fakes["openai"].OpenAI.return_value.chat.completions.create
+    create.side_effect = [errors["RateLimitError"]("slow down"), NS(choices=[NS(message=NS(content="שלום"))])]
+    _, transcribe = load_engine("openai_audio_llm", fakes, model_path="gpt-audio-1.5@he")
+    assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    assert create.call_count == 2
+
+
 def test_openai_audio_llm_none_content():
     fakes = stub_modules("openai")
     fakes["openai"].OpenAI.return_value.chat.completions.create.return_value = NS(
