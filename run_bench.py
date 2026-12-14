@@ -154,13 +154,15 @@ def main():
     if os.path.exists(run_meta_path):
         with open(run_meta_path, encoding="utf-8") as f:
             run_meta = json.load(f)
-    run_meta.update(
-        {
-            "model": args.model,
-            "engine": engine_path.name,
-            "date": datetime.date.today().isoformat(),
-        }
-    )
+    if run_meta and (run_meta.get("model"), run_meta.get("engine")) != (args.model, engine_path.name):
+        # The CSVs here belong to another model or engine; reusing them would mislabel its scores.
+        if not args.overwrite:
+            raise SystemExit(
+                f"{args.output_dir} holds results for {run_meta.get('model')!r} ({run_meta.get('engine')}). "
+                "Use another --output-dir, or --overwrite to replace them."
+            )
+        run_meta = {}
+    run_meta.update({"model": args.model, "engine": engine_path.name})
     run_meta.setdefault("datasets", {})
 
     # Iterate over datasets and run evaluation
@@ -173,6 +175,11 @@ def main():
             continue
 
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
+        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
+        reused = os.path.exists(output_file) and not args.overwrite
+        hf_id, _, rest = ds_path.partition(":")
+        # Hub head just before loading: what load_dataset resolves to when online.
+        revision = None if reused else dataset_revision(hf_id)
 
         print(f"Evaluating {ds_path}...")
 
@@ -211,13 +218,17 @@ def main():
             print(f"Error evaluating {ds_path}: {e}")
             continue
 
-        hf_id, _, rest = ds_path.partition(":")
+        if reused and ds_output_name in run_meta["datasets"]:
+            continue
         run_meta["datasets"][ds_output_name] = {
             "hf_id": hf_id,
             "config": ds_name,
             "split": rest.split(":")[0] or "test",
-            "revision": dataset_revision(hf_id),
+            "revision": revision,
+            "date": None if reused else datetime.date.today().isoformat(),
         }
+        dates = [d["date"] for d in run_meta["datasets"].values() if d.get("date")]
+        run_meta["date"] = max(dates) if dates else None
         with open(run_meta_path, "w", encoding="utf-8") as f:
             json.dump(run_meta, f, indent=2)
 

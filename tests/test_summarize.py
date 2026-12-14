@@ -127,3 +127,59 @@ def test_main_writes_summary(results, monkeypatch):
     summarize.main()
     data = json.loads((results / "summary.json").read_text(encoding="utf-8"))
     assert len(data["runs"]) == 4
+
+
+def test_duplicate_variant_runs_count_once(results):
+    write_run(results, "llm-he-rerun", "gpt-audio-1.5@he", "openai_audio_llm_engine.py", [(r, r) for r, _ in ROWS])
+    meta = json.loads((results / "llm-he-rerun" / "run.json").read_text(encoding="utf-8"))
+    meta["date"] = "2026-12-15"
+    (results / "llm-he-rerun" / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+    (agg,) = summarize.build_summary(results, results / "models.yaml", resamples=50)["aggregates"]
+    assert agg["variants"] == ["en", "he"]
+    assert agg["runs"] == ["llm-en", "llm-he-rerun"]  # the later @he run replaces the earlier one
+    assert agg["datasets"]["fleurs"]["n_variants"] == 2
+    assert agg["datasets"]["fleurs"]["wer_mean"] == 0.0
+
+
+def test_bare_audio_llm_id_is_default_variant(results):
+    write_run(results, "llm-bare", "gpt-audio-1.5", "openai_audio_llm_engine.py", ROWS)
+    summary = summarize.build_summary(results, results / "models.yaml", resamples=50)
+    bare = next(r for r in summary["runs"] if r["run"] == "llm-bare")
+    assert bare["prompt_variant"] == "he"
+
+
+def test_registry_entry_pinned_to_engine(tmp_path):
+    (tmp_path / "models.yaml").write_text(
+        "enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}\n",
+        encoding="utf-8",
+    )
+    write_run(tmp_path, "sm", "enhanced", "speechmatics_engine.py", ROWS)
+    write_run(tmp_path, "dg", "enhanced", "deepgram_engine.py", ROWS)
+    runs = {r["run"]: r for r in summarize.build_summary(tmp_path, tmp_path / "models.yaml", resamples=50)["runs"]}
+    assert runs["sm"]["display_name"] == "Speechmatics Enhanced"
+    assert runs["dg"]["display_name"] == "enhanced" and runs["dg"]["category"] == "unknown"
+
+
+def test_bad_csv_is_skipped_not_fatal(results):
+    (results / "open" / "broken.csv").write_text("", encoding="utf-8")
+    (results / "empty-run").mkdir()
+    (results / "empty-run" / "fleurs.csv").write_text("", encoding="utf-8")
+    summary = summarize.build_summary(results, results / "models.yaml", resamples=50)
+    runs = {r["run"]: r for r in summary["runs"]}
+    assert "empty-run" not in runs
+    assert set(runs["open"]["datasets"]) == {"fleurs"}
+
+
+def test_csv_model_wins_over_stale_run_json(results):
+    meta_path = results / "open" / "run.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["model"] = "someone-else"
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    assert runs["open"]["model"] == "my-open"
+
+
+def test_fingerprint_covers_scoring_packages(monkeypatch):
+    before = summarize.normalizer_fingerprint()
+    monkeypatch.setattr(summarize, "scoring_versions", lambda: {"openai-whisper": "999", "hebrew": "x", "jiwer": "y"})
+    assert summarize.normalizer_fingerprint() != before

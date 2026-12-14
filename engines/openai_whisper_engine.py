@@ -6,6 +6,7 @@ from typing import Callable, Tuple
 
 import pydub
 import soundfile
+import torch
 import whisper
 from transformers import WhisperForConditionalGeneration
 
@@ -47,6 +48,8 @@ def create_app(**kwargs) -> Callable:
         model = copy_hf_model_weights_to_openai_model_weights(tuned_model, model)
 
     device: str = kwargs.get("device", None)
+    if device == "auto":  # run_bench's default; not a torch device
+        device = "cuda" if torch.cuda.is_available() else "cpu"
     if device:
         model.to(device)
 

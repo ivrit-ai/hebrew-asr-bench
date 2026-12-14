@@ -110,8 +110,13 @@ python summarize.py            # writes results/summary.json
 
 `summary.json` has one entry per run (model, engine, category, prompt variant, date, and per dataset: WER, a 95%
 bootstrap CI over utterances, utterance and word counts, and the dataset's Hub revision), plus `aggregates` with the
-mean, min and max over prompt variants for audio LLMs. WER is recomputed from the raw texts with the pinned normalizer;
-`normalizer_sha` changes if the normalizer ever does.
+mean, min and max over prompt variants for audio LLMs (one run per variant, the latest if a variant was run twice).
+WER is recomputed from the raw texts with the pinned normalizer; `normalizer_sha` changes if the normalizer source or
+the versions of openai-whisper, hebrew or jiwer change.
+
+One output directory holds one model: `run_bench.py` refuses to write another model's results into it unless you
+pass `--overwrite`. In `models.yaml`, give generic ids such as `enhanced` or `fast` an `engine:` field so another
+vendor's model with the same id isn't mislabelled.
 
 ## Tests
 

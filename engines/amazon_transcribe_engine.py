@@ -28,8 +28,8 @@ def ensure_transcription_bucket(s3_client):
     return bucket_name
 
 
-async def process_stream_audio(audio_bytes):
-    client = TranscribeStreamingClient(region="us-west-2")
+async def process_stream_audio(audio_bytes, region):
+    client = TranscribeStreamingClient(region=region)
     stream = await client.start_stream_transcription(
         language_code="he-IL",
         media_sample_rate_hz=16000,
@@ -117,6 +117,7 @@ def create_app(**kwargs) -> Callable:
         return _per_entry(transcribe_batch)
 
     elif model_type == "stream":
+        stream_region = boto3.session.Session().region_name or "us-west-2"
 
         def transcribe_stream(entry):
             audio_data = librosa.resample(
@@ -125,12 +126,13 @@ def create_app(**kwargs) -> Callable:
             if len(audio_data) / 16000 < 0.5:
                 return "", 0.0
 
-            wav_buffer = io.BytesIO()
-            soundfile.write(wav_buffer, audio_data, 16000, format="WAV")
-            audio_bytes = wav_buffer.getvalue()
+            # Streaming takes raw PCM: a WAV header would be read as audio samples.
+            pcm_buffer = io.BytesIO()
+            soundfile.write(pcm_buffer, audio_data, 16000, format="RAW", subtype="PCM_16")
+            audio_bytes = pcm_buffer.getvalue()
 
             start_time = time.time()
-            result = asyncio.run(process_stream_audio(audio_bytes))
+            result = asyncio.run(process_stream_audio(audio_bytes, stream_region))
             transcription_time = time.time() - start_time
             return result, transcription_time
 

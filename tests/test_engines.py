@@ -214,6 +214,8 @@ def test_gemini_unknown_variant_rejected():
         ("תמלול: שלום", "שלום"),
         ('"שלום"', "שלום"),
         ("“שלום”", "שלום"),
+        ("„שלום”", "שלום"),
+        ("“שלום“", "שלום"),
         ("```text\nשלום\n```", "שלום"),
         (None, ""),
         ("צה\"ל", "צה\"ל"),  # gershayim inside a word stays
@@ -484,6 +486,35 @@ def test_omnilingual():
     _, transcribe = load_engine("omnilingual", fakes, model_path="omniASR_LLM_7B", device="cpu")
     assert_contract(transcribe([make_entry(), make_entry()]), 2, ["שלום", "עולם"])
     assert pipeline.transcribe.call_args.kwargs["lang"] == ["heb_Hebr", "heb_Hebr"]
+
+
+def test_amazon_transcribe_stream_sends_raw_pcm(monkeypatch):
+    fakes = {
+        **stub_modules("boto3", "requests", "amazon_transcribe.client", "amazon_transcribe.handlers", "amazon_transcribe.model"),
+        **fake_librosa(),
+    }
+    fakes["boto3"].session.Session.return_value.region_name = "eu-west-1"
+    module, transcribe = load_engine("amazon_transcribe", fakes, model_path="stream")
+    sent = {}
+
+    async def fake_stream(audio_bytes, region):
+        sent.update(n=len(audio_bytes), region=region)
+        return "שלום"
+
+    monkeypatch.setattr(module, "process_stream_audio", fake_stream)
+    assert_contract(transcribe([make_entry(1.0)]), 1, ["שלום"])
+    assert sent == {"n": 16000 * 2, "region": "eu-west-1"}  # 16-bit samples only, no WAV header
+
+
+@pytest.mark.parametrize("device", [None, "auto"])
+def test_openai_whisper_device(device):
+    fakes = stub_modules("whisper", "transformers", "pydub")
+    load_engine("openai_whisper", fakes, model_path="large-v3", device=device)
+    to = fakes["whisper"].load_model.return_value.to
+    if device is None:
+        to.assert_not_called()
+    else:
+        assert to.call_args.args[0] in ("cpu", "cuda")
 
 
 def test_openai_whisper(tmp_path, monkeypatch):

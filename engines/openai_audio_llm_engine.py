@@ -27,7 +27,7 @@ PROMPTS = {
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 _LABEL = re.compile(r"^(transcript(ion)?|תמלול)\s*:\s*", re.IGNORECASE)
-_QUOTE_PAIRS = {('"', '"'), ("'", "'"), ("“", "”"), ("”", "”"), ("„", "“"), ("«", "»")}
+_QUOTE_PAIRS = {('"', '"'), ("'", "'"), ("“", "”"), ("“", "“"), ("”", "”"), ("„", "“"), ("„", "”"), ("«", "»")}
 
 
 def clean_llm_output(text: str) -> str:

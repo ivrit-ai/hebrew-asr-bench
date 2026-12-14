@@ -14,6 +14,7 @@ bootstrap over utterances (corpus WER of each resample).
 import argparse
 import datetime as dt
 import hashlib
+import importlib.metadata
 import inspect
 import json
 import sys
@@ -28,10 +29,25 @@ import evaluate_model
 
 SCHEMA_VERSION = 1
 CATEGORIES = {"open", "commercial", "audio-llm"}
+# Engines that use this prompt variant when --model has no "@variant".
+DEFAULT_VARIANT = "he"
+# Packages whose behaviour changes normalized text or WER.
+SCORING_PACKAGES = ("openai-whisper", "hebrew", "jiwer")
+
+
+def scoring_versions() -> dict:
+    versions = {}
+    for name in SCORING_PACKAGES:
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
+    return versions
 
 
 def normalizer_fingerprint() -> str:
-    """Hash of the normalizer source, so the page can tell when scores stop being comparable."""
+    """Hash of the normalizer source and the versions of the packages it relies on,
+    so the page can tell when scores stop being comparable."""
     source = "".join(
         inspect.getsource(obj)
         for obj in (
@@ -40,6 +56,7 @@ def normalizer_fingerprint() -> str:
             evaluate_model.HebrewTextNormalizer,
         )
     )
+    source += json.dumps(scoring_versions(), sort_keys=True)
     return hashlib.sha256(source.encode("utf-8")).hexdigest()[:16]
 
 
@@ -87,6 +104,15 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
     }
 
 
+def lookup_model(registry: dict, base: str, engine: str | None) -> dict:
+    """Registry entry for a model id. An entry with an `engine` field only matches runs of that engine,
+    since generic ids such as "enhanced" or "batch" exist at more than one vendor."""
+    entry = registry.get(base) or {}
+    if entry.get("engine") and engine and entry["engine"] != engine:
+        return {}
+    return entry
+
+
 def split_variant(model: str) -> tuple[str, str | None]:
     base, _, variant = model.partition("@")
     return base, (variant or None)
@@ -100,12 +126,17 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
     dataset_meta = meta.get("datasets", {})
 
     datasets = {}
-    model = meta.get("model")
-    engine = meta.get("engine")
+    csv_models, csv_engines = set(), set()
     for csv in csvs:
-        scored = score_csv(csv, normalizer, resamples, seed)
-        model = model or scored["_model"]
-        engine = engine or scored["_engine"]
+        try:
+            scored = score_csv(csv, normalizer, resamples, seed)
+        except Exception as exc:  # empty, truncated or unrelated CSV: skip it, keep the rest of the summary
+            print(f"Warning: skipping {csv}: {exc}", file=sys.stderr)
+            continue
+        if scored["_model"] is not None:
+            csv_models.add(str(scored["_model"]))
+        if scored["_engine"] is not None:
+            csv_engines.add(Path(str(scored["_engine"]).replace("\\", "/")).name)
         info = dataset_meta.get(csv.stem, {})
         datasets[csv.stem] = {
             "wer": scored["wer"],
@@ -116,15 +147,32 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
             "config": info.get("config"),
             "split": info.get("split", scored["_split"]),
             "revision": info.get("revision"),
+            "date": info.get("date"),
         }
 
+    if not datasets:
+        print(f"Warning: skipping {run_dir}: no usable CSV", file=sys.stderr)
+        return None
+    # The CSVs are the scores, so their own model column wins over run.json.
+    if len(csv_models) > 1:
+        print(f"Warning: skipping {run_dir}: CSVs from several models {sorted(csv_models)}", file=sys.stderr)
+        return None
+    model = next(iter(csv_models), None) or meta.get("model")
     if model is None:
-        raise ValueError(f"{run_dir}: model unknown (no run.json and no 'model' column)")
+        print(f"Warning: skipping {run_dir}: model unknown (no run.json and no 'model' column)", file=sys.stderr)
+        return None
+    if meta.get("model") and meta["model"] != model:
+        print(f"Warning: {run_dir}: run.json says {meta['model']!r} but the CSVs say {model!r}", file=sys.stderr)
+    engine = next(iter(sorted(csv_engines)), None) or meta.get("engine")
+    engine = Path(engine).name if engine else None
+
     base, variant = split_variant(str(model))
-    entry = registry.get(base) or {}
+    entry = lookup_model(registry, base, engine)
     category = entry.get("category", "unknown")
     if category not in CATEGORIES:
-        print(f"Warning: {base!r} has category {category!r}; add it to models.yaml", file=sys.stderr)
+        print(f"Warning: {base!r} ({engine}) has category {category!r}; add it to models.yaml", file=sys.stderr)
+    if category == "audio-llm" and variant is None:
+        variant = DEFAULT_VARIANT  # what the engine sends when no @variant is given
 
     return {
         "run": run_dir.name,
@@ -132,19 +180,27 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
         "base_model": base,
         "display_name": entry.get("display_name", base),
         "prompt_variant": variant,
-        "engine": Path(str(engine)).name if engine else None,
+        "engine": engine,
         "category": category,
-        "date": meta.get("date"),
+        "date": meta.get("date") or max((d["date"] for d in datasets.values() if d.get("date")), default=None),
         "datasets": datasets,
     }
 
 
 def aggregate_variants(runs: list[dict]) -> list[dict]:
     """Mean and range over prompt variants of the same model (audio-LLM protocol)."""
-    groups: dict[str, list[dict]] = {}
+    latest: dict[tuple[str, str], dict] = {}
     for run in runs:
-        if run["prompt_variant"] is not None:
-            groups.setdefault(run["base_model"], []).append(run)
+        if run["prompt_variant"] is None:
+            continue
+        key = (run["base_model"], run["prompt_variant"])
+        if key in latest:
+            print(f"Warning: {key[0]}@{key[1]} has several runs; the aggregate uses the latest", file=sys.stderr)
+        if key not in latest or (run["date"] or "", run["run"]) > (latest[key]["date"] or "", latest[key]["run"]):
+            latest[key] = run
+    groups: dict[str, list[dict]] = {}
+    for (base, _), run in sorted(latest.items()):
+        groups.setdefault(base, []).append(run)
 
     aggregates = []
     for base, members in sorted(groups.items()):
@@ -165,6 +221,7 @@ def aggregate_variants(runs: list[dict]) -> list[dict]:
                 "category": members[0]["category"],
                 "engine": members[0]["engine"],
                 "variants": sorted(m["prompt_variant"] for m in members),
+                "runs": sorted(m["run"] for m in members),
                 "datasets": datasets,
             }
         )
@@ -187,6 +244,7 @@ def build_summary(results_dir: Path, registry_path: Path | None, resamples: int 
         "schema_version": SCHEMA_VERSION,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "normalizer_sha": normalizer_fingerprint(),
+        "scoring_packages": scoring_versions(),
         "bootstrap": {"resamples": resamples, "level": 0.95, "seed": seed, "unit": "utterance"},
         "runs": runs,
         "aggregates": aggregate_variants(runs),

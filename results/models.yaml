@@ -1,25 +1,32 @@
 # Leaderboard category per model id (the part of --model before any "@variant").
 # category: open | commercial | audio-llm
 # display_name is optional; it defaults to the model id.
+# engine (optional) restricts an entry to one engine file: use it for generic ids such as
+# "enhanced" or "fast" that more than one vendor could use.
 
 # Commercial ASR APIs
-assemblyai-stt-3-7: {category: commercial, display_name: AssemblyAI STT 3.7}
-universal-2: {category: commercial, display_name: AssemblyAI Universal-2}
-enhanced: {category: commercial, display_name: Speechmatics Enhanced}
-melia-1: {category: commercial, display_name: Speechmatics Melia-1}
-fast: {category: commercial, display_name: Azure fast transcription}
-llm-speech: {category: commercial, display_name: Azure LLM Speech}
+assemblyai-stt-3-7: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI STT 3.7}
+universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-2}
+enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}
+standard: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Standard}
+melia-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Melia-1}
+fast: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure fast transcription}
+llm-speech: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure LLM Speech}
 MAI-Transcribe-2.5: {category: commercial}
 chirp_3: {category: commercial, display_name: Google Chirp 3}
 gemini-3.5-transcribe: {category: commercial}
 gpt-transcribe: {category: commercial}
 whisper-1: {category: commercial, display_name: OpenAI whisper-1}
 scribe_v3: {category: commercial, display_name: ElevenLabs Scribe v3}
-nova-3: {category: commercial, display_name: Deepgram Nova-3}
+nova-3: {category: commercial, engine: deepgram_engine.py, display_name: Deepgram Nova-3}
 
 # General LLMs that take audio (run with @empty, @en, @he)
 gemini-3.8-flash: {category: audio-llm}
 gpt-audio-1.5: {category: audio-llm}
+
+# Amazon Transcribe: --model is the mode
+batch: {category: commercial, engine: amazon_transcribe_engine.py, display_name: Amazon Transcribe}
+stream: {category: commercial, engine: amazon_transcribe_engine.py, display_name: Amazon Transcribe (streaming)}
 
 # Open models
 dm15/parakeet-tdt-0.6b-hebrew: {category: open}
