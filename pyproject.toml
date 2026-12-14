@@ -1,0 +1,74 @@
+[project]
+name = "hebrew-asr-bench"
+version = "0.1.0"
+description = "Hebrew ASR benchmark: evaluation code and results for the ivrit.ai leaderboard"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+# Install with pip >= 25.1:  pip install --group core --group api
+# NeMo and newer-transformers models conflict with the core pins: use a separate env for each.
+[dependency-groups]
+core = [
+    # datasets 4 dropped loading scripts; evaluate_model.py still passes trust_remote_code=True.
+    "datasets<4.0.0",
+    "jiwer",
+    "pandas",
+    "numpy",
+    "soundfile",
+    "librosa",
+    "tqdm",
+    "torch",
+    # HebrewTextNormalizer uses whisper.normalizers.BasicTextNormalizer.
+    "openai-whisper",
+    "hebrew",
+    "huggingface_hub",
+    "python-dotenv",
+    "retry",
+    "requests",
+    "pyyaml",
+]
+api = [
+    "openai",
+    "elevenlabs",
+    "deepgram-sdk",
+    "soniox",
+    "assemblyai",
+    "speechmatics-batch",
+    "google-genai",
+    "google-cloud-speech",
+    "google-cloud-storage",
+    "boto3",
+    "amazon-transcribe",
+    "runpod",
+    "pydub",
+]
+local = [
+    "faster-whisper",
+    "ctranslate2",
+    "transformers==4.48.1",
+    "ivrit",
+    "sherpa-onnx",
+    "pydub",
+]
+nemo = ["nemo_toolkit[asr]"]
+hf-new = ["transformers>=4.57"]
+test = [
+    { include-group = "core" },
+    "pytest",
+    "pytest-timeout",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 120
+
+[tool.black]
+line-length = 120
+
+[tool.isort]
+profile = "black"
