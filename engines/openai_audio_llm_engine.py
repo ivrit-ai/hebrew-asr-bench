@@ -10,6 +10,7 @@ Environment: OPENAI_API_KEY.
 
 import base64
 import io
+import json
 import re
 import time
 from typing import Callable
@@ -37,6 +38,17 @@ def clean_llm_output(text: str) -> str:
     if len(text) >= 2 and (text[0], text[-1]) in _QUOTE_PAIRS:
         text = text[1:-1].strip()
     return text
+
+
+def _as_json(obj):
+    """Usage/metadata objects from SDK responses as a JSON string for the results CSV (None if absent)."""
+    if obj is None:
+        return None
+    if hasattr(obj, "model_dump"):
+        obj = obj.model_dump()
+    elif hasattr(obj, "dict") and callable(obj.dict):
+        obj = obj.dict()
+    return json.dumps(obj, default=str, ensure_ascii=False)
 
 
 def create_app(**kwargs) -> Callable:
@@ -73,7 +85,13 @@ def create_app(**kwargs) -> Callable:
         )
         transcription_time = time.time() - start_time
 
-        return clean_llm_output(response.choices[0].message.content), transcription_time
+        extra = {
+            "mode": "chat-audio",
+            "usage": _as_json(getattr(response, "usage", None)),
+            "model_version": getattr(response, "model", None),
+            "raw_chars": len(response.choices[0].message.content or ""),
+        }
+        return clean_llm_output(response.choices[0].message.content), transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):

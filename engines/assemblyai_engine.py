@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import time
 from typing import Callable
@@ -7,6 +8,17 @@ import assemblyai as aai
 import soundfile
 from dotenv import load_dotenv
 from retry import retry
+
+
+def _as_json(obj):
+    """Usage/metadata objects from SDK responses as a JSON string for the results CSV (None if absent)."""
+    if obj is None:
+        return None
+    if hasattr(obj, "model_dump"):
+        obj = obj.model_dump()
+    elif hasattr(obj, "dict") and callable(obj.dict):
+        obj = obj.dict()
+    return json.dumps(obj, default=str, ensure_ascii=False)
 
 
 def create_app(**kwargs) -> Callable:
@@ -34,7 +46,14 @@ def create_app(**kwargs) -> Callable:
         if transcript.status == aai.TranscriptStatus.error:
             raise RuntimeError(f"AssemblyAI transcription failed: {transcript.error}")
 
-        return transcript.text or "", transcription_time
+        response = getattr(transcript, "json_response", None) or {}
+        extra = {
+            "mode": "batch",
+            "transcript_id": getattr(transcript, "id", None),
+            "speech_model": response.get("speech_model_used") or response.get("speech_model"),
+            "billed_duration_s": response.get("audio_duration"),
+        }
+        return transcript.text or "", transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):

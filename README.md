@@ -118,6 +118,30 @@ One output directory holds one model: `run_bench.py` refuses to write another mo
 pass `--overwrite`. In `models.yaml`, give generic ids such as `enhanced` or `fast` an `engine:` field so another
 vendor's model with the same id isn't mislabelled.
 
+### Where things live
+
+- **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
+  `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
+- **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
+- **Per-clip outputs:** an HF dataset repo, via `publish_results.py`:
+
+```bash
+python publish_results.py --stage publish/                                   # stage and check only
+python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
+```
+
+The ivrit.ai test sets (`ivrit-ai/eval-d1`, `ivrit-ai/eval-whatsapp`) are private. Their references are never
+published: by default those sets get no per-clip file at all (the aggregate WER is in `summary.json`), and
+`--private-outputs` adds model outputs only, without references, error counts or metadata. The script refuses to
+upload if any staged file breaks this.
+
+### Engine metadata and timing
+
+An engine may return `(text, seconds, extra)`; `extra` is a dict stored as `engine_<key>` columns. API engines
+report the mode, token usage or billed duration and the model version when the API returns them. Real-time engines
+report `ttft_s` (first token after the first audio byte), `time_to_first_final_s` and `finalize_latency_s` (from the
+last audio byte to the final result). List prices per model and mode are in `results/pricing.yaml`.
+
 ## Tests
 
 ```bash

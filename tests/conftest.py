@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 import time
 from pathlib import Path
@@ -74,15 +75,24 @@ def load_engine(name, fakes=None, model_path=None, **kwargs):
 
 
 def assert_contract(results, n, texts=None):
-    """The contract evaluate_model.process_entry relies on: a list of (str, float), one per entry."""
+    """The contract evaluate_model.process_entry relies on: a list with one (str, float) or
+    (str, float, dict) per entry. Returns the extra dicts."""
     assert isinstance(results, list), f"expected list, got {type(results).__name__}"
     assert len(results) == n
-    for text, seconds in results:
+    extras = []
+    for result in results:
+        assert isinstance(result, tuple) and len(result) in (2, 3)
+        text, seconds = result[0], result[1]
         assert isinstance(text, str)
         assert isinstance(seconds, float)
         assert seconds >= 0
+        extra = result[2] if len(result) == 3 else {}
+        assert isinstance(extra, dict)
+        json.dumps(extra)  # must be serializable into the results CSV
+        extras.append(extra)
     if texts is not None:
-        assert [t for t, _ in results] == texts
+        assert [r[0] for r in results] == texts
+    return extras
 
 
 @pytest.fixture(autouse=True)

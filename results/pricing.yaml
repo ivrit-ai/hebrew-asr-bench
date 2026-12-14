@@ -1,0 +1,63 @@
+# List prices for the APIs in the bench, from each vendor's official pricing page or docs.
+# Pay-as-you-go / standard rates, USD. null = not stated on an official page.
+# Values marked "derived (hr/60)" were converted from an hourly list price.
+# Check `source` before publishing a cost column: prices and promos change.
+retrieved: 2026-12-15
+entries:
+  # OpenAI: https://developers.openai.com/api/docs/pricing (per-minute values are OpenAI's own estimates; billing is by tokens)
+  - {provider: openai, model: whisper-1, mode: batch, usd_per_audio_minute: 0.006, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-4o-transcribe, mode: batch, usd_per_audio_minute: 0.006, token_pricing: {audio_input_per_1m: 6.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-4o-mini-transcribe, mode: batch, usd_per_audio_minute: 0.003, token_pricing: {audio_input_per_1m: 3.00, text_input_per_1m: 1.25, text_output_per_1m: 5.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-transcribe, mode: batch, usd_per_audio_minute: 0.0045, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-4o-transcribe-diarize, mode: batch, usd_per_audio_minute: 0.006, token_pricing: {audio_input_per_1m: 6.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-live-transcribe, mode: realtime, usd_per_audio_minute: 0.017, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-realtime-whisper, mode: realtime, usd_per_audio_minute: 0.017, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-audio-1.5, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 32.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-audio, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 32.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-audio-mini, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 10.00, text_input_per_1m: 0.60, text_output_per_1m: 2.40}, source: "https://developers.openai.com/api/docs/pricing"}
+
+  # AssemblyAI: https://www.assemblyai.com/pricing (derived hr/60; realtime billed per session hour incl. idle time)
+  - {provider: assemblyai, model: assemblyai-stt-3-7, mode: batch, usd_per_audio_minute: 0.0035, hebrew_listed: true, source: "https://www.assemblyai.com/pricing"}
+  - {provider: assemblyai, model: universal-2, mode: batch, usd_per_audio_minute: 0.0025, hebrew_listed: true, source: "https://www.assemblyai.com/pricing"}
+  - {provider: assemblyai, model: assemblyai-stt-3-7-realtime, mode: realtime, usd_per_audio_minute: 0.005, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "billed per session time"}
+
+  # Speechmatics: https://www.speechmatics.com/pricing (derived hr/60, billed per second; 33% off with model-training opt-in)
+  - {provider: speechmatics, model: melia-1, mode: batch, usd_per_audio_minute: 0.004, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+  - {provider: speechmatics, model: standard, mode: batch, usd_per_audio_minute: 0.0075, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+  - {provider: speechmatics, model: enhanced, mode: batch, usd_per_audio_minute: 0.0125, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+  - {provider: speechmatics, model: oak-1, mode: batch, usd_per_audio_minute: 0.005, hebrew_listed: true, source: "https://www.speechmatics.com/pricing", notes: "medical model"}
+  - {provider: speechmatics, model: melia-1, mode: realtime, usd_per_audio_minute: 0.0067, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+  - {provider: speechmatics, model: standard, mode: realtime, usd_per_audio_minute: 0.0075, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+  - {provider: speechmatics, model: enhanced, mode: realtime, usd_per_audio_minute: 0.0133, hebrew_listed: true, source: "https://www.speechmatics.com/pricing"}
+
+  # ElevenLabs: https://elevenlabs.io/pricing/api (derived hr/60, per second, no minimum; silence is billed)
+  - {provider: elevenlabs, model: scribe_v3, mode: batch, usd_per_audio_minute: 0.00333, hebrew_listed: true, source: "https://elevenlabs.io/pricing/api"}
+  - {provider: elevenlabs, model: scribe_v2, mode: batch, usd_per_audio_minute: 0.00333, hebrew_listed: true, source: "https://elevenlabs.io/pricing/api"}
+  - {provider: elevenlabs, model: scribe_v1, mode: batch, usd_per_audio_minute: null, source: "https://elevenlabs.io/pricing/api", notes: "not on the pricing page"}
+  - {provider: elevenlabs, model: scribe_v3_live, mode: realtime, usd_per_audio_minute: 0.00367, hebrew_listed: true, source: "https://elevenlabs.io/pricing/api"}
+  - {provider: elevenlabs, model: scribe_v2_realtime, mode: realtime, usd_per_audio_minute: 0.00367, hebrew_listed: true, source: "https://elevenlabs.io/pricing/api"}
+
+  # Deepgram: https://deepgram.com/pricing (per second, no minimum; streaming rates labelled promo)
+  - {provider: deepgram, model: nova-3, mode: batch, usd_per_audio_minute: 0.0043, hebrew_listed: true, source: "https://deepgram.com/pricing", notes: "monolingual; multilingual 0.0052"}
+  - {provider: deepgram, model: nova-3, mode: realtime, usd_per_audio_minute: 0.0048, hebrew_listed: true, source: "https://deepgram.com/pricing", notes: "monolingual, promo; multilingual 0.0058"}
+  - {provider: deepgram, model: whisper-large, mode: batch, usd_per_audio_minute: 0.0048, hebrew_listed: true, source: "https://deepgram.com/pricing"}
+
+  # Soniox: https://soniox.com/pricing (derived hr/60)
+  - {provider: soniox, model: stt-async-v6, mode: batch, usd_per_audio_minute: 0.00167, hebrew_listed: true, source: "https://soniox.com/pricing", notes: "generic Async rate"}
+  - {provider: soniox, model: stt-async-v5, mode: batch, usd_per_audio_minute: null, hebrew_listed: true, source: "https://docs.soniox.com/stt/models", notes: "deprecated, removal 2027-02-01"}
+  - {provider: soniox, model: stt-rt-v6, mode: realtime, usd_per_audio_minute: 0.002, hebrew_listed: true, source: "https://soniox.com/pricing"}
+  - {provider: soniox, model: stt-rt-v5, mode: realtime, usd_per_audio_minute: null, hebrew_listed: true, source: "https://docs.soniox.com/stt/models", notes: "deprecated, routes to v6 after 2027-02-01"}
+
+  # Google
+  - {provider: google-cloud, model: chirp_3, mode: batch, usd_per_audio_minute: 0.016, hebrew_listed: true, source: "https://cloud.google.com/speech-to-text/pricing", notes: "v2 Standard group, first volume tier; dynamic batch 0.003"}
+  - {provider: google-gemini, model: gemini-3.5-transcribe, mode: batch, usd_per_audio_minute: 0.005, token_pricing: {audio_input_per_1m: 2.00, text_output_per_1m: 12.00}, source: "https://aistudio.google.com/docs/pricing", notes: "previous generation; gemini-transcribe-1 is 0.0032"}
+  - {provider: google-gemini, model: gemini-3.8-flash, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 0.75, text_output_per_1m: 3.75}, source: "https://aistudio.google.com/docs/pricing", notes: "valid through 2026-12-31; 1.50/7.50 from 2027-01-01"}
+
+  # Azure: from the Retail Prices API (https://prices.azure.com/api/retail/prices), eastus
+  - {provider: azure, model: fast, mode: batch, usd_per_audio_minute: 0.006, hebrew_listed: true, source: "https://prices.azure.com/api/retail/prices"}
+  - {provider: azure, model: llm-speech, mode: batch, usd_per_audio_minute: 0.006, hebrew_listed: true, source: "https://azure.microsoft.com/en-us/pricing/details/speech/", notes: "same SKU as fast transcription"}
+  - {provider: azure, model: MAI-Transcribe-2, mode: batch, usd_per_audio_minute: 0.009, hebrew_listed: true, source: "https://prices.azure.com/api/retail/prices", notes: "MAI-Transcribe-2.5 price not found"}
+
+  # AWS: https://aws.amazon.com/transcribe/pricing/ (tier table did not render: confirm the first-tier rate)
+  - {provider: aws, model: batch, mode: batch, usd_per_audio_minute: 0.006, hebrew_listed: true, source: "https://aws.amazon.com/transcribe/pricing/", notes: "unverified tier"}
+  - {provider: aws, model: stream, mode: realtime, usd_per_audio_minute: 0.01, hebrew_listed: true, source: "https://aws.amazon.com/transcribe/pricing/", notes: "unverified tier"}

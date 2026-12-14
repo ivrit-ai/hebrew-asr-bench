@@ -178,7 +178,7 @@ def main():
         # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
         reused = os.path.exists(output_file) and not args.overwrite
         hf_id, _, rest = ds_path.partition(":")
-        # Hub head just before loading: what load_dataset resolves to when online.
+        # Pin the Hub head commit and pass it to evaluate_model.py, so the recorded revision is the data scored.
         revision = None if reused else dataset_revision(hf_id)
 
         print(f"Evaluating {ds_path}...")
@@ -209,6 +209,9 @@ def main():
             cmd.append("--overwrite")
         if ds_name:
             cmd.extend(["--name", ds_name])
+        if revision:
+            # Load exactly the commit recorded in run.json.
+            cmd.extend(["--revision", revision])
         if args.benchmark_timing:
             cmd.extend(["--benchmark-timing", str(args.benchmark_timing)])
 

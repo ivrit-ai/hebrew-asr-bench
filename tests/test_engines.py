@@ -307,7 +307,8 @@ def test_openai_api(monkeypatch):
     create.return_value = NS(text="שלום")
 
     _, transcribe = load_engine("openai_api", fakes, model_path="whisper-1")
-    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert extras[0] == {"mode": "batch", "usage": None}
     assert create.call_args.kwargs["language"] == "he"
     assert "languages" not in create.call_args.kwargs
 
@@ -327,10 +328,14 @@ def test_openai_api_gpt_transcribe_uses_language_list(monkeypatch):
 def test_openai_audio_llm(variant, has_prompt):
     fakes = stub_modules("openai")
     create = fakes["openai"].OpenAI.return_value.chat.completions.create
-    create.return_value = NS(choices=[NS(message=NS(content="Transcript: שלום"))])
+    usage = mock.MagicMock()
+    usage.model_dump.return_value = {"prompt_tokens_details": {"audio_tokens": 120}}
+    create.return_value = NS(choices=[NS(message=NS(content="Transcript: שלום"))], usage=usage, model="gpt-audio-1.5-x")
 
     _, transcribe = load_engine("openai_audio_llm", fakes, model_path=f"gpt-audio-1.5@{variant}")
-    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert json.loads(extras[0]["usage"]) == {"prompt_tokens_details": {"audio_tokens": 120}}
+    assert extras[0]["model_version"] == "gpt-audio-1.5-x"
     call = create.call_args.kwargs
     assert call["model"] == "gpt-audio-1.5"
     assert call["modalities"] == ["text"]
@@ -384,7 +389,10 @@ def test_soniox_realtime(monkeypatch):
 
     session.receive_events.side_effect = lambda: events()
     _, transcribe = load_engine("soniox", fakes, model_path="stt-rt-v4")
-    assert_contract(transcribe([make_entry(0.3)]), 1, ["שלום"])
+    (extra,) = assert_contract(transcribe([make_entry(0.3)]), 1, ["שלום"])
+    assert extra["mode"] == "realtime"
+    assert extra["ttft_s"] is not None and extra["ttft_s"] <= extra["time_to_first_final_s"]
+    assert extra["finalize_latency_s"] is not None
     config = fakes["soniox.types"].RealtimeSTTConfig.call_args.kwargs
     assert config["audio_format"] == "pcm_s16le" and config["sample_rate"] == 16000
 

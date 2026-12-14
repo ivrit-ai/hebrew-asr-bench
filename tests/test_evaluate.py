@@ -110,3 +110,34 @@ def test_calculate_final_metrics_corpus_wer():
     )
     # 1 deletion + 1 deletion over 4 reference words
     assert evaluate_model.calculate_final_metrics(df).wer == pytest.approx(0.5)
+
+
+def test_process_entry_stores_engine_extra_columns():
+    entry = make_entry(text="שלום")
+    rows = evaluate_model.process_entry(
+        (
+            0,
+            entry,
+            lambda entries: [("שלום", 0.2, {"ttft_s": 0.31, "mode": "realtime"})],
+            "text",
+            evaluate_model.HebrewTextNormalizer(),
+            None,
+        )
+    )
+    assert rows[0]["engine_ttft_s"] == 0.31
+    assert rows[0]["engine_mode"] == "realtime"
+    assert rows[0]["wer"] == 0.0
+
+
+@pytest.mark.parametrize(
+    "config,revision,expected",
+    [
+        (None, None, {"trust_remote_code": True}),
+        ("he_il", "abc123", {"trust_remote_code": True, "name": "he_il", "revision": "abc123"}),
+    ],
+)
+def test_load_eval_dataset_pins_revision(monkeypatch, config, revision, expected):
+    calls = []
+    monkeypatch.setattr(evaluate_model.datasets, "load_dataset", lambda path, **kw: calls.append((path, kw)) or {"test": "ds"})
+    assert evaluate_model.load_eval_dataset("google/fleurs", config, "test", revision) == "ds"
+    assert calls == [("google/fleurs", expected)]

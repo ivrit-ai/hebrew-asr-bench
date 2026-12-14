@@ -45,6 +45,7 @@ def test_run_json(tmp_path, monkeypatch):
     assert len(calls) == 4
     fleurs_cmd = next(c for c in calls if "google/fleurs:test:transcription" in c)
     assert fleurs_cmd[fleurs_cmd.index("--name") + 1] == "he_il"
+    assert fleurs_cmd[fleurs_cmd.index("--revision") + 1] == "sha-google/fleurs"  # loads the recorded commit
 
 
 @pytest.fixture
