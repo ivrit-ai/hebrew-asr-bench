@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import datetime
 import json
 import os
 import platform
@@ -41,6 +42,14 @@ def check_access(dataset_name: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def dataset_revision(repo_id: str) -> str | None:
+    """Commit sha of the dataset on the Hub, recorded as the dataset version. None if unavailable."""
+    try:
+        return HfApi().dataset_info(repo_id).sha
+    except Exception:
+        return None
 
 
 def collect_machine_info() -> dict:
@@ -139,6 +148,21 @@ def main():
         ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
     ]
 
+    # run.json: what summarize.py needs to build the leaderboard's summary.json
+    run_meta_path = os.path.join(args.output_dir, "run.json")
+    run_meta = {}
+    if os.path.exists(run_meta_path):
+        with open(run_meta_path, encoding="utf-8") as f:
+            run_meta = json.load(f)
+    run_meta.update(
+        {
+            "model": args.model,
+            "engine": engine_path.name,
+            "date": datetime.date.today().isoformat(),
+        }
+    )
+    run_meta.setdefault("datasets", {})
+
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
         if not check_access(ds_path):
@@ -186,6 +210,16 @@ def main():
         except subprocess.CalledProcessError as e:
             print(f"Error evaluating {ds_path}: {e}")
             continue
+
+        hf_id, _, rest = ds_path.partition(":")
+        run_meta["datasets"][ds_output_name] = {
+            "hf_id": hf_id,
+            "config": ds_name,
+            "split": rest.split(":")[0] or "test",
+            "revision": dataset_revision(hf_id),
+        }
+        with open(run_meta_path, "w", encoding="utf-8") as f:
+            json.dump(run_meta, f, indent=2)
 
 
 if __name__ == "__main__":

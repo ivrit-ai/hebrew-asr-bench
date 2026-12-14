@@ -1,0 +1,27 @@
+# Leaderboard category per model id (the part of --model before any "@variant").
+# category: open | commercial | audio-llm
+# display_name is optional; it defaults to the model id.
+
+# Commercial ASR APIs
+assemblyai-stt-3-7: {category: commercial, display_name: AssemblyAI STT 3.7}
+universal-2: {category: commercial, display_name: AssemblyAI Universal-2}
+enhanced: {category: commercial, display_name: Speechmatics Enhanced}
+melia-1: {category: commercial, display_name: Speechmatics Melia-1}
+fast: {category: commercial, display_name: Azure fast transcription}
+llm-speech: {category: commercial, display_name: Azure LLM Speech}
+MAI-Transcribe-2.5: {category: commercial}
+chirp_3: {category: commercial, display_name: Google Chirp 3}
+gemini-3.5-transcribe: {category: commercial}
+gpt-transcribe: {category: commercial}
+whisper-1: {category: commercial, display_name: OpenAI whisper-1}
+scribe_v3: {category: commercial, display_name: ElevenLabs Scribe v3}
+nova-3: {category: commercial, display_name: Deepgram Nova-3}
+
+# General LLMs that take audio (run with @empty, @en, @he)
+gemini-3.8-flash: {category: audio-llm}
+gpt-audio-1.5: {category: audio-llm}
+
+# Open models
+dm15/parakeet-tdt-0.6b-hebrew: {category: open}
+thewh1teagle/parakeet-tdt-0.6b-v3-he: {category: open}
+thewh1teagle/zipformer2-66m-streaming-he: {category: open}
