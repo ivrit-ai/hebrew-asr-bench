@@ -1,0 +1,91 @@
+import importlib.util
+import sys
+import time
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ENGINES_DIR = REPO_ROOT / "engines"
+
+sys.path.insert(0, str(REPO_ROOT))
+
+
+def stub_modules(*names):
+    """Return {module_name: MagicMock} for each dotted name and its parents, with children linked as attributes.
+
+    Put the result in sys.modules so `import a.b` and `from a.b import c` resolve to mocks.
+    """
+    mods = {}
+    for name in names:
+        parts = name.split(".")
+        for i in range(1, len(parts) + 1):
+            mods.setdefault(".".join(parts[:i]), mock.MagicMock(name=".".join(parts[:i])))
+    for name, module in mods.items():
+        parent, _, child = name.rpartition(".")
+        if parent:
+            setattr(mods[parent], child, module)
+    return mods
+
+
+def fake_librosa():
+    """librosa stand-in: resample returns zeros of the right length."""
+    mods = stub_modules("librosa")
+
+    def resample(y, orig_sr, target_sr):
+        return np.zeros(int(round(len(y) * target_sr / orig_sr)), dtype=np.float32)
+
+    mods["librosa"].resample.side_effect = resample
+    return mods
+
+
+def fake_dotenv():
+    """Keep tests from reading a developer's real .env file."""
+    return stub_modules("dotenv")
+
+
+def make_entry(seconds=1.0, sr=16000, text="שלום עולם"):
+    rng = np.random.default_rng(0)
+    return {
+        "audio": {"array": (rng.standard_normal(int(seconds * sr)) * 0.01).astype(np.float32), "sampling_rate": sr},
+        "text": text,
+    }
+
+
+def load_engine(name, fakes=None, model_path=None, **kwargs):
+    """Import engines/<name>_engine.py with `fakes` in sys.modules, then call create_app().
+
+    The engine's globals keep their references to the fakes after the patch is undone.
+    """
+    fakes = {**fake_dotenv(), **(fakes or {})}
+    path = ENGINES_DIR / f"{name}_engine.py"
+    before = set(sys.modules)
+    with mock.patch.dict(sys.modules, fakes):
+        spec = importlib.util.spec_from_file_location(f"engine_{name}", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        transcribe = module.create_app(model_path=model_path, **kwargs)
+        # Real modules first imported here (e.g. torch) must survive the patch: torch can't be imported twice.
+        real = {k: v for k, v in sys.modules.items() if k not in before and k not in fakes}
+    sys.modules.update(real)
+    return module, transcribe
+
+
+def assert_contract(results, n, texts=None):
+    """The contract evaluate_model.process_entry relies on: a list of (str, float), one per entry."""
+    assert isinstance(results, list), f"expected list, got {type(results).__name__}"
+    assert len(results) == n
+    for text, seconds in results:
+        assert isinstance(text, str)
+        assert isinstance(seconds, float)
+        assert seconds >= 0
+    if texts is not None:
+        assert [t for t, _ in results] == texts
+
+
+@pytest.fixture(autouse=True)
+def no_sleep(monkeypatch):
+    """`retry` and polling loops call time.sleep; tests never need to wait."""
+    monkeypatch.setattr(time, "sleep", lambda *_: None)
