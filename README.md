@@ -41,6 +41,9 @@ python run_bench.py \
 
 It writes one CSV per dataset plus `run.json` (model, engine, date, the Hub revision of each dataset) and `machine.json`.
 
+If a run is interrupted, run the same command again without `--overwrite`: finished datasets are reused, and the
+interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed.
+
 To try an engine on a few clips first, call `evaluate_model.py` on one dataset:
 
 ```bash
@@ -145,7 +148,16 @@ python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-resu
 An engine may return `(text, seconds, extra)`; `extra` is a dict stored as `engine_<key>` columns. API engines
 report the mode, token usage or billed duration and the model version when the API returns them. Real-time engines
 report `ttft_s` (first token after the first audio byte), `time_to_first_final_s` and `finalize_latency_s` (from the
-last audio byte to the final result). List prices per model and mode are in `results/pricing.yaml`.
+last audio byte to the final result). `evaluate_model.py` adds `speech_start_s`, where speech starts in the clip.
+
+For real-time runs `summary.json` has a `timing` object per dataset (`null` for other runs) with the median, 90th
+percentile and clip count of:
+
+- `speech_to_first_text_s` and `speech_to_first_final_s`: on clips of 10 s or more, counted from the start of speech so
+  leading silence is not charged to the model. Shorter clips are left out: their text may come only when the audio ends.
+- `finalize_latency_short_s` and `finalize_latency_long_s`: end of audio to final transcript, under 10 s and from 10 s.
+
+List prices per model and mode are in `results/pricing.yaml`.
 
 ## Tests
 

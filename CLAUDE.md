@@ -28,7 +28,7 @@ python publish_results.py --stage publish/        # stage only; --push <repo> up
 ```
 
 - `--dataset` is `hf_id:split:text_column`; `--name` is the HF config.
-- `evaluate_model.py` silently reuses an existing output CSV unless given `--overwrite`.
+- `evaluate_model.py` silently reuses an existing output CSV unless given `--overwrite`. Rows are saved to `<output>.partial.jsonl` as they arrive; rerun the same command to resume an interrupted run (`--overwrite` starts over).
 - `nemo` and `hf-new` groups conflict with the `local` pins: one env each. If the checkout is in a synced folder such as Dropbox, keep the venv outside it.
 - Formatting config is black with line length 120 and isort's black profile; CI runs only pytest.
 
@@ -46,7 +46,7 @@ Data flow: `run_bench.py` → (subprocess per dataset) `evaluate_model.py` → e
 
 **Audio LLMs** (`gemini_engine.py` chat models, `openai_audio_llm_engine.py`) take a prompt variant in the model id: `@empty`, `@en`, `@he` (default `he`). Run all three; `summarize.py` aggregates mean/min/max using the latest run of each variant.
 
-**Real-time engines** use `realtime_common.py`: `paced_chunks` sends at real-time speed, `run_session` sends in a thread while reading server messages until `on_message` returns True, and `StreamClock` produces the latency fields. Each vendor signals end of stream differently; the engine docstrings describe it.
+**Real-time engines** use `realtime_common.py`: `paced_chunks` sends at real-time speed, `run_session` sends in a thread while reading server messages until `on_message` returns True, and `StreamClock` produces the latency fields. Raw engine times count from the first audio byte; `summarize.py` subtracts `speech_start_s` (measured in `evaluate_model.py`) and uses only clips of 10 s or more for first-text times. Each vendor signals end of stream differently; the engine docstrings describe it.
 
 ## Adding an engine
 

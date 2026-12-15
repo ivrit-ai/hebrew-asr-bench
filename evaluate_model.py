@@ -5,9 +5,11 @@ import concurrent.futures
 import importlib.util
 import json
 import os
+import threading
 
 import datasets
 import jiwer
+import numpy as np
 import pandas
 import torch.multiprocessing as mp
 import whisper.normalizers
@@ -54,6 +56,29 @@ def load_eval_dataset(dataset_name, config_name, split, revision=None):
     if revision:
         kwargs["revision"] = revision
     return datasets.load_dataset(dataset_name, **kwargs)[split]
+
+
+def speech_start_seconds(array, sampling_rate):
+    """Where speech starts in a clip, so that leading silence is not counted as model latency. None if not found.
+
+    Energy based: the first 100 ms window with at least 80% of its 10 ms frames loud, relative to the clip's own
+    level and noise floor. On up to 100 clips per dataset the median difference from Silero VAD was about 0.01 s.
+    """
+    array = np.asarray(array, dtype=np.float64)
+    if array.ndim > 1:
+        array = array.mean(axis=1)
+    hop = max(1, sampling_rate // 100)
+    n, window = len(array) // hop, 10
+    if n < window:
+        return None
+    level = 20 * np.log10(np.sqrt((array[: n * hop].reshape(n, hop) ** 2).mean(axis=1)) + 1e-10)
+    loud, floor = np.percentile(level, [95, 10])
+    if loud < -70:  # silent clip
+        return None
+    active = level > max(loud - 30, min(floor + 10, loud - 10))
+    share = np.convolve(active, np.ones(window) / window, "valid")
+    starts = np.nonzero((share > 0.79) & active[: len(share)])[0]
+    return round(float(starts[0] * hop / sampling_rate), 3) if len(starts) else None
 
 
 def process_entry(args):
@@ -110,6 +135,7 @@ def process_entry(args):
             "insertions": entry_metrics.insertions,
             "hits": entry_metrics.hits,
             "audio_duration": len(entry["audio"]["array"]) / entry["audio"]["sampling_rate"] if isinstance(entry["audio"], dict) else 0.0,
+            "speech_start_s": speech_start_seconds(entry["audio"]["array"], entry["audio"]["sampling_rate"]) if isinstance(entry["audio"], dict) else None,
             "transcription_time": transcription_time,
         }
         
@@ -126,6 +152,62 @@ def process_entry(args):
         entry_data_list.append(entry_data)
 
     return entry_data_list
+
+
+def process_batch(indices, entries, transcribe_fn, text_column, normalizer, benchmark_timing):
+    """process_entry for any dataset indices. process_entry numbers a batch consecutively; the ids must be the indices."""
+    rows = process_entry((indices[0], entries, transcribe_fn, text_column, normalizer, benchmark_timing))
+    for row, idx in zip(rows, indices):
+        row["id"] = idx
+    return rows
+
+
+class PartialResults:
+    """Rows saved as they arrive in <output>.partial.jsonl, so an interrupted run resumes without repeating API calls.
+
+    The first line describes the run. A file from a different run (model, engine, dataset, revision...) is discarded.
+    """
+
+    def __init__(self, output, run):
+        self.path = f"{output}.partial.jsonl"
+        self.run = run
+        self.rows = []
+
+    def load(self):
+        if not os.path.exists(self.path):
+            return
+        records = []
+        with open(self.path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    break  # cut off when the run was killed
+        if not records or records[0] != self.run:
+            print(f"Discarding {self.path}: it belongs to a different run")
+            return
+        self.rows = records[1:]
+        print(f"Resuming: {len(self.rows)} entries already done in {self.path}")
+
+    def start(self):
+        # Rewritten rather than appended to, which drops a cut-off last line.
+        temp = f"{self.path}.tmp"
+        with open(temp, "w", encoding="utf-8") as f:
+            for record in [self.run, *self.rows]:
+                f.write(self._line(record))
+        os.replace(temp, self.path)
+
+    def add(self, rows):
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.writelines(self._line(row) for row in rows)
+
+    def remove(self):
+        if os.path.exists(self.path):
+            os.remove(self.path)
+
+    @staticmethod
+    def _line(record):
+        return json.dumps(record, ensure_ascii=False, default=lambda o: o.item() if hasattr(o, "item") else str(o)) + "\n"
 
 
 def calculate_final_metrics(df: pandas.DataFrame):
@@ -246,17 +328,13 @@ def _mp_worker(
 
         if batch_size == 1:
             for idx in shard_indices:
-                entry = ds[idx]
-                batch_results = process_entry((idx, entry, transcribe_fn, text_column, normalizer, benchmark_timing))
+                batch_results = process_batch([idx], [ds[idx]], transcribe_fn, text_column, normalizer, benchmark_timing)
                 result_queue.put(batch_results)
         else:
             for i in range(0, len(shard_indices), batch_size):
                 batch_idx = shard_indices[i : i + batch_size]
                 batch = list(ds.select(batch_idx))
-                batch_results = process_entry((batch_idx[0], batch, transcribe_fn, text_column, normalizer, benchmark_timing))
-                # process_entry numbers a batch consecutively, but shards are round-robin: restore the dataset indices.
-                for row, idx in zip(batch_results, batch_idx):
-                    row["id"] = idx
+                batch_results = process_batch(batch_idx, batch, transcribe_fn, text_column, normalizer, benchmark_timing)
                 result_queue.put(batch_results)
 
     except Exception as exc:
@@ -280,6 +358,8 @@ def evaluate_model_multiprocess(
     benchmark_timing=None,
     batch_size: int = 1,
     dataset_revision=None,
+    done_rows=(),
+    on_rows=None,
 ) -> pandas.DataFrame:
     """Evaluate a model using one worker process per device.
 
@@ -304,6 +384,8 @@ def evaluate_model_multiprocess(
         benchmark_timing: If set, each entry is transcribed this many times
             and all timing values are stored.
         batch_size: Number of entries per transcription call.
+        done_rows: Rows of an earlier, interrupted run; their entries are skipped.
+        on_rows: Called with each list of new rows as it arrives.
 
     Returns:
         A :class:`pandas.DataFrame` with one row per dataset entry, sorted
@@ -321,8 +403,9 @@ def evaluate_model_multiprocess(
     # Round-robin shard assignment so load is spread evenly regardless of
     # whether entries vary in duration.
     shards = [[] for _ in range(num_workers)]
-    for i in range(ds_length):
-        shards[i % num_workers].append(i)
+    done = {row["id"] for row in done_rows}
+    for n, i in enumerate(i for i in range(ds_length) if i not in done):
+        shards[n % num_workers].append(i)
 
     result_queue = mp.Queue()
 
@@ -351,11 +434,11 @@ def evaluate_model_multiprocess(
         processes.append(p)
 
     # Collect results from all workers, tracking progress in real time
-    entries_data = []
+    entries_data = list(done_rows)
     finished_workers = 0
     errors = []
 
-    with tqdm(total=ds_length, desc=f"Processing entries ({num_workers} processes)") as pbar:
+    with tqdm(total=ds_length, initial=len(done), desc=f"Processing entries ({num_workers} processes)") as pbar:
         while finished_workers < num_workers:
             # Poll with a short timeout so we can detect dead workers
             try:
@@ -380,6 +463,8 @@ def evaluate_model_multiprocess(
                 continue
 
             entries_data.extend(result)
+            if on_rows:
+                on_rows(result)
             if result:
                 last = result[-1]
                 pbar.set_postfix(last_wer=f"{last['wer']:.5f}", last_wil=f"{last['wil']:.5f}")
@@ -398,36 +483,47 @@ def evaluate_model_multiprocess(
     return pandas.DataFrame(entries_data)
 
 
-def evaluate_model(transcribe_fn, ds, text_column, num_workers=1, benchmark_timing=None, batch_size=1):
+def evaluate_model(transcribe_fn, ds, text_column, num_workers=1, benchmark_timing=None, batch_size=1, done_rows=(), on_rows=None):
+    """Transcribe and score ds in threads. done_rows: rows of an interrupted run, whose entries are skipped.
+    on_rows is called with each list of new rows as soon as it is ready."""
     normalizer = HebrewTextNormalizer()
     entries_data = []
 
-    # Prepare arguments for parallel processing
-    if batch_size == 1:
-        process_args = [(i, ds[i], transcribe_fn, text_column, normalizer, benchmark_timing) for i in range(len(ds))]
-    else:
-        process_args = []
-        for i in range(0, len(ds), batch_size):
-            batch_indices = range(i, min(i + batch_size, len(ds)))
-            batch = list(ds.select(batch_indices))
-            process_args.append((i, batch, transcribe_fn, text_column, normalizer, benchmark_timing))
+    entries_data.extend(done_rows)
+    done = {row["id"] for row in entries_data}
+    pending = [i for i in range(len(ds)) if i not in done]
+    batches = [pending[i : i + batch_size] for i in range(0, len(pending), batch_size)]
+    load_lock = threading.Lock()
+    save_lock = threading.Lock()
+
+    def run_batch(indices):
+        # Decode audio only when a worker is free: a whole decoded dataset can take several GB.
+        with load_lock:
+            entries = [ds[i] for i in indices]
+        rows = process_batch(indices, entries, transcribe_fn, text_column, normalizer, benchmark_timing)
+        if on_rows:
+            with save_lock:
+                on_rows(rows)
+        return rows
 
     # Process entries in parallel with progress tracking
     with concurrent.futures.ThreadPoolExecutor(max_workers=num_workers) as executor:
-        # Submit tasks
-        futures = [executor.submit(process_entry, arg) for arg in process_args]
+        futures = [executor.submit(run_batch, indices) for indices in batches]
 
-        # Use tqdm to track progress
-        entries_data = []
-        with tqdm(total=len(ds), desc="Processing entries") as pbar:
-            for future in concurrent.futures.as_completed(futures):
-                batch_results = future.result()
-                entries_data.extend(batch_results)
-                if batch_results:
-                    last_wer = batch_results[-1]["wer"]
-                    last_wil = batch_results[-1]["wil"]
-                    pbar.set_postfix(last_wer=f"{last_wer:.5f}", last_wil=f"{last_wil:.5f}")
-                pbar.update(len(batch_results))
+        try:
+            with tqdm(total=len(ds), initial=len(done), desc="Processing entries") as pbar:
+                for future in concurrent.futures.as_completed(futures):
+                    batch_results = future.result()
+                    entries_data.extend(batch_results)
+                    if batch_results:
+                        last_wer = batch_results[-1]["wer"]
+                        last_wil = batch_results[-1]["wil"]
+                        pbar.set_postfix(last_wer=f"{last_wer:.5f}", last_wil=f"{last_wil:.5f}")
+                    pbar.update(len(batch_results))
+        except BaseException:
+            # Don't send (and pay for) the rest of the dataset after a failure.
+            executor.shutdown(wait=False, cancel_futures=True)
+            raise
 
     # Sort results by ID to maintain original order
     entries_data.sort(key=lambda x: x["id"])
@@ -469,6 +565,17 @@ if __name__ == "__main__":
     ds_text_column = dataset_parts[2] if len(dataset_parts) > 2 else "text"
 
     output_exists = os.path.exists(args.output)
+    partial = PartialResults(args.output, {
+        "model": args.model,
+        "engine": os.path.basename(args.engine),
+        "dataset": args.dataset,
+        "name": args.name,
+        "revision": args.revision,
+        "benchmark_timing": args.benchmark_timing,
+        "batch_size": args.batch_size,
+    })
+    if not args.overwrite:
+        partial.load()
 
     if output_exists and not args.overwrite:
         results_df = pandas.read_csv(args.output)
@@ -495,6 +602,7 @@ if __name__ == "__main__":
         ds_length = len(ds_meta)
         del ds_meta  # free before spawning to keep parent memory footprint small
 
+        partial.start()
         print(f"Beginning evaluation with {len(devices)} worker processes on devices: {devices}")
         results_df = evaluate_model_multiprocess(
             engine_path=args.engine,
@@ -508,17 +616,10 @@ if __name__ == "__main__":
             benchmark_timing=args.benchmark_timing,
             batch_size=args.batch_size,
             dataset_revision=args.revision,
+            done_rows=partial.rows,
+            on_rows=partial.add,
         )
 
-        # Add model and dataset info as columns
-        results_df["model"] = args.model
-        results_df["dataset"] = dataset_name
-        results_df["dataset_split"] = dataset_split
-        results_df["engine"] = args.engine
-        results_df["dataset_revision"] = args.revision
-
-        results_df.to_csv(args.output, encoding="utf-8", index=False)
-        print(f"Results saved to {args.output}")
     else:
         # --- Thread-based parallelism (original behavior) ---
         spec = importlib.util.spec_from_file_location("engine", args.engine)
@@ -531,9 +632,13 @@ if __name__ == "__main__":
         print(f"Loading dataset {args.dataset}...")
         ds = load_eval_dataset(dataset_name, args.name, dataset_split, args.revision)
 
+        partial.start()
         print(f"Beginning evaluation with {args.workers} workers.")
-        results_df = evaluate_model(transcribe_fn, ds, ds_text_column, args.workers, args.benchmark_timing, args.batch_size)
+        results_df = evaluate_model(transcribe_fn, ds, ds_text_column, args.workers, args.benchmark_timing, args.batch_size,
+                                    done_rows=partial.rows, on_rows=partial.add)
 
+
+    if not output_exists or args.overwrite:
         # Add model and dataset info as columns
         results_df["model"] = args.model
         results_df["dataset"] = dataset_name
@@ -541,7 +646,10 @@ if __name__ == "__main__":
         results_df["engine"] = args.engine
         results_df["dataset_revision"] = args.revision
 
-        results_df.to_csv(args.output, encoding="utf-8", index=False)
+        # Through a temporary file: a CSV cut off midway would be reused as complete.
+        results_df.to_csv(f"{args.output}.tmp", encoding="utf-8", index=False)
+        os.replace(f"{args.output}.tmp", args.output)
+        partial.remove()
         print(f"Results saved to {args.output}")
 
     # Calculate final metrics
