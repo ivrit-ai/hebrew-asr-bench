@@ -140,14 +140,14 @@
     const grid = el("g", { class: "grid" }, svg), axes = el("g", { class: "axis" }, svg);
     niceTicks(y0, y1, 5).forEach((t) => {
       el("line", { x1: m.left, x2: W - m.right, y1: sy(t), y2: sy(t) }, grid);
-      el("text", { x: m.left - 8, y: sy(t) + 4, "text-anchor": "end" }, axes, (t * 100).toFixed(0) + "%");
+      el("text", { x: m.left - 8, y: sy(t) + 4, "text-anchor": "end" }, axes, +(t * 100).toFixed(6) + "%");
     });
     const xticks = log
       ? [0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30].filter((t) => Math.log10(t) >= x0 && Math.log10(t) <= x1)
       : niceTicks(x0, x1, 6);
     xticks.forEach((t) => {
       el("line", { x1: sx(t), x2: sx(t), y1: m.top, y2: m.top + ph }, grid);
-      el("text", { x: sx(t), y: m.top + ph + 18, "text-anchor": "middle" }, axes, log ? "$" + t : t.toFixed(t < 1 ? 1 : 0));
+      el("text", { x: sx(t), y: m.top + ph + 18, "text-anchor": "middle" }, axes, (log ? "$" : "") + t);
     });
     el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: "rtl" }, svg, X_TITLES[axis]);
     el("text", { x: 16, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
@@ -168,7 +168,11 @@
       const xText = axis === "price" ? "$" + p.x.toFixed(2) + " לשעה" : p.x.toFixed(2) + " שניות";
       el("title", {}, g, `${p.r.name} · ${CAT_NAMES[p.r.category]}\nWER ${(p.y * 100).toFixed(1)}% · ${xText}`);
       if (labelled.has(p) || points.length <= 12) {
-        el("text", { class: "lbl", x: sx(p.x) + 9, y: sy(p.y) + 4 }, g, p.r.name);
+        const label = el("text", { class: "lbl", x: sx(p.x) + 9, y: sy(p.y) + 4 }, g, p.r.name);
+        if (sx(p.x) + 9 + label.getComputedTextLength() > W - 4) {  // no room on the right: put it on the left
+          label.setAttribute("x", sx(p.x) - 9);
+          label.setAttribute("text-anchor", "end");
+        }
       }
     });
   }

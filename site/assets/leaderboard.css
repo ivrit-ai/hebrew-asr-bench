@@ -54,6 +54,8 @@ main { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--gutter); }
 .controls label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
 .controls input[type="checkbox"] { accent-color: var(--accent); width: 1rem; height: 1rem; }
 .controls select, .controls input[type="search"] { background: var(--paper); border: 1px solid var(--line); border-radius: var(--button-radius); padding: .3rem .5rem; }
+.controls label { max-width: 100%; }
+.controls select { min-width: 0; max-width: 100%; }
 .controls .search { margin-inline-start: auto; }
 
 /* Table */

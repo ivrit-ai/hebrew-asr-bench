@@ -2,7 +2,7 @@
 """Build the static leaderboard site from results/summary.json.
 
     python site/build.py                                  # results/summary.json -> site/dist/
-    python site/build.py --summary tests/fixtures/site_summary.json --out /tmp/site
+    python site/build.py --summary tests/fixtures/site/summary.json --out /tmp/site
 
 Inputs:
     results/summary.json   summarize.py output: WER, CI and timing per run and dataset
@@ -227,7 +227,9 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
                 "replaces": cfg.get("replaces"),
             }
         )
-    active = [c["label"] for c in columns if c["status"] == "active"]
+    # Includes active sets that no run has yet: otherwise the mean would silently cover fewer sets.
+    active = [label for label, cfg in datasets_cfg.items() if (cfg or {}).get("status", "active") == "active"]
+    active += sorted(seen - set(datasets_cfg))
 
     for row in rows:
         have = [row["scores"][label]["wer"] for label in active if label in row["scores"]]
@@ -393,7 +395,7 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
                 continue
             cells = "".join(f'<td class="num">{pct(slices[n]["wer"]) if n in slices else "—"}</td>' for n in names)
             body.append(
-                f'<tr data-cat="{row["category"]}" data-mode="{row["mode"]}"><th scope="row" class="name" dir="auto">{e(row["name"])}</th>{cells}</tr>'
+                f'<tr data-cat="{row["category"]}" data-mode="{row["mode"]}"><th scope="row" class="name"><span dir="auto">{e(row["name"])}</span></th>{cells}</tr>'
             )
         parts.append(
             f'<h3>{e(col["name"])}</h3><div class="table-wrap"><table class="slices">'

@@ -9,25 +9,25 @@ ivrit_ai_eval_d1:
   name: eval-d1
   hf_id: ivrit-ai/eval-d1
   status: active
-  hours: 2.0
+  hours: 1.4
   domain_he: פודקאסט שיחתי, שני דוברים
 ivrit_ai_eval_whatsapp:
   name: eval-whatsapp
   hf_id: ivrit-ai/eval-whatsapp
   status: active
-  hours: 1.17
+  hours: 1.2
   domain_he: הקלטות וואטסאפ של מתנדבים
 saspeech:
   name: SASpeech
   hf_id: upai-inc/saspeech
   status: active
-  hours: 4.0
+  hours: 3.9
   domain_he: פודקאסט כלכלה ופוליטיקה
 fleurs:
   name: FLEURS
   hf_id: google/fleurs
   status: active
-  hours: 2.0
+  hours: 2.1
   domain_he: הקראה, התמלולים המקוריים
 hebrew_speech_kan:
   name: כאן

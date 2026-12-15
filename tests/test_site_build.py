@@ -1,10 +1,15 @@
 import copy
 import importlib.util
 import json
+import shutil
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+import pandas
 import pytest
+
+import summarize
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "site"
@@ -132,3 +137,55 @@ def test_word_diff_marks_errors():
     marked, errors = site_build.word_diff("אחת שתיים שלוש ארבע", "אחת שתיים, חמש ארבע שש")
     assert errors == 2
     assert "<mark" in marked and "<ins" in marked
+
+
+def test_no_mean_while_an_active_set_has_no_results_at_all(tmp_path):
+    summary = load_summary()
+    for group in (summary["runs"], summary["aggregates"]):
+        for item in group:
+            item["datasets"].pop("hebrew_speech_kan", None)
+    out, stats = build(tmp_path, summary)
+    assert stats["columns"] == 4
+    models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
+    assert all(m["wer_mean_over_active_sets"] is None for m in models)
+
+
+def test_builds_from_what_summarize_writes(tmp_path, monkeypatch):
+    """The fixture is hand-made: this catches summarize.py and the page drifting apart."""
+    results = tmp_path / "results"
+    shutil.copytree(ROOT / "results", results, ignore=lambda d, names: [n for n in names if not n.endswith(".yaml")])
+    rows = {
+        "id": [0, 1],
+        "reference_text": ["שלום עולם", "בוקר טוב"],
+        "predicted_text": ["שלום עולם", "בוקר רע"],
+        "audio_duration": [12.0, 4.0],
+        "speech_start_s": [0.5, 0.5],
+    }
+    runs = {
+        "batch": ("soniox_engine.py", "stt-async-v6", {}),
+        "live": (
+            "soniox_engine.py",
+            "stt-rt-v6",
+            {
+                "engine_ttft_s": [1.5, 1.0],
+                "engine_time_to_first_final_s": [2.5, 2.0],
+                "engine_finalize_latency_s": [0.3, 0.2],
+            },
+        ),
+    }
+    for name, (engine, model, extra) in runs.items():
+        (results / name).mkdir()
+        frame = pandas.DataFrame({**rows, **extra, "model": model, "engine": f"engines/{engine}"})
+        frame.to_csv(results / name / "fleurs.csv", index=False)
+    monkeypatch.setattr(sys, "argv", ["summarize.py", "--results-dir", str(results), "--resamples", "20"])
+    summarize.main()
+
+    out, _ = build(tmp_path, json.loads((results / "summary.json").read_text(encoding="utf-8")))
+    models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
+    found = {m["model"]: (m["mode"], m["wer"]["fleurs"], m["usd_per_audio_hour"]) for m in models}
+    assert found["stt-async-v6"] == ("batch", 0.25, pytest.approx(0.1002))
+    assert found["stt-rt-v6"] == ("realtime", 0.25, pytest.approx(0.12))
+    page = (out / "index.html").read_text(encoding="utf-8")
+    embedded = json.loads(page.split('id="lb-data">')[1].split("</script>")[0])
+    timing = next(r["timing"] for r in embedded["rows"] if r["mode"] == "realtime")
+    assert timing["fleurs"] == {"first_final": 2.0, "finalize": 0.2}
