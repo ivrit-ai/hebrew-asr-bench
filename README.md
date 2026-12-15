@@ -171,6 +171,30 @@ python publish_results.py --stage publish/                                   # s
 python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
 ```
 
+### The leaderboard page
+
+`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`, and
+`.github/workflows/pages.yml` publishes it to GitHub Pages at leaderboard.ivrit.ai whenever either file, or `site/`,
+changes on `main`. It uses the design tokens, font and logo of www.ivrit.ai (copied into `site/assets`).
+
+```bash
+python site/build.py                       # results/summary.json -> site/dist/
+python site/build.py --summary tests/fixtures/site/summary.json --samples tests/fixtures/site/samples --demo
+```
+
+- `site/datasets.yaml`: column order, Hebrew names and `status` of each dataset label. When a cleaned version of a set
+  is ready, add it as a new label and set the old one to `legacy`: it is then hidden unless the reader asks for it,
+  and left out of the mean.
+- The table shows one row per model and engine (the latest run), audio LLMs as the mean over prompt variants, and the
+  list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
+- The chart plots WER against price or real-time latency (`timing` in `summary.json`).
+- `site/samples/*.json`: example clips with every model's output, made with `site/make_sample.py`; see
+  `site/samples/README.md`.
+- Slices: if a dataset entry in `summary.json` has `"slices": {"<name>": {"wer": ..., "n_utterances": ...}}`, the
+  page adds a table of WER per slice. `summarize.py` does not write slices yet.
+- The build also writes `leaderboard.json`, `leaderboard.csv` and `llms.txt`, and fails on unknown categories, a
+  negative WER or a WER above 5.
+
 ### Engine metadata and timing
 
 An engine may return `(text, seconds, extra)`; `extra` is a dict stored as `engine_<key>` columns. API engines

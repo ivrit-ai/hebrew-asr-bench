@@ -25,6 +25,7 @@ python run_bench.py --engine engines/<file> --model <model> --output-dir results
 python summarize.py                               # writes results/summary.json
 
 python publish_results.py --stage publish/        # stage only; --push <repo> uploads
+python site/build.py                              # leaderboard page from results/summary.json -> site/dist/
 ```
 
 - `--dataset` is `hf_id:split:text_column`; `--name` is the HF config.

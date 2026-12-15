@@ -9,3 +9,4 @@ publish/
 *.partial.jsonl.tmp
 *.responses.jsonl.gz
 *.responses.jsonl.gz.tmp
+site/dist/
