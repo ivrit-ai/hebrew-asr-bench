@@ -195,3 +195,44 @@ def test_registry_engine_specific_key_wins():
     assert lookup_model(registry, "enhanced", "speechmatics_engine.py")["display_name"] == "Speechmatics Enhanced"
     assert lookup_model(registry, "enhanced", "speechmatics_rt_engine.py")["display_name"] == "Speechmatics Enhanced (real-time)"
     assert lookup_model(registry, "enhanced", "deepgram_engine.py") == {}
+
+
+def timing_frame():
+    return pandas.DataFrame(
+        {
+            "audio_duration": [3.0, 9.9, 10.0, 20.0, 30.0, 40.0],
+            "speech_start_s": [0.0, 0.0, 1.0, 0.5, 0.0, None],  # not found in the last clip
+            "engine_ttft_s": [9.0, 9.0, 3.0, 2.5, 4.0, 5.0],
+            "engine_time_to_first_final_s": [9.0, 9.0, 5.0, 4.5, 8.0, 9.0],
+            "engine_finalize_latency_s": [0.1, 0.3, 0.4, 0.5, 0.6, None],
+        }
+    )
+
+
+def test_timing_counts_from_speech_on_long_clips_only():
+    timing = summarize.timing_stats(timing_frame())
+    assert timing["min_clip_s"] == 10.0
+    assert timing["speech_to_first_text_s"] == {"median": 2.0, "p90": 3.6, "n": 3}
+    assert timing["speech_to_first_final_s"]["median"] == 4.0
+    assert timing["finalize_latency_short_s"] == {"median": 0.2, "p90": 0.28, "n": 2}
+    assert timing["finalize_latency_long_s"]["median"] == 0.5
+    json.dumps(timing)
+
+
+def test_timing_without_long_clips_or_speech_start():
+    short = summarize.timing_stats(timing_frame().head(2))
+    assert short["speech_to_first_text_s"] == {"median": None, "p90": None, "n": 0}
+    assert short["finalize_latency_short_s"]["n"] == 2
+    old = summarize.timing_stats(timing_frame().drop(columns="speech_start_s"))
+    assert old["speech_to_first_text_s"]["n"] == 0
+    assert old["finalize_latency_long_s"]["n"] == 3
+
+
+def test_summary_has_timing_for_real_time_runs_only(results):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    frame = timing_frame().iloc[2:].reset_index(drop=True)
+    pandas.concat([df, frame], axis=1).to_csv(path, index=False, encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    assert runs["open"]["datasets"]["fleurs"]["timing"]["speech_to_first_text_s"]["n"] == 3
+    assert runs["llm-he"]["datasets"]["fleurs"]["timing"] is None

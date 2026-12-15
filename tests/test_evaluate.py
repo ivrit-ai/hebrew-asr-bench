@@ -5,6 +5,7 @@ import inspect
 import queue
 
 import datasets
+import numpy as np
 import pandas
 import pytest
 
@@ -164,3 +165,31 @@ def test_load_eval_dataset_pins_revision(monkeypatch, config, revision, expected
     monkeypatch.setattr(evaluate_model.datasets, "load_dataset", lambda path, **kw: calls.append((path, kw)) or {"test": "ds"})
     assert evaluate_model.load_eval_dataset("google/fleurs", config, "test", revision) == "ds"
     assert calls == [("google/fleurs", expected)]
+
+
+@pytest.mark.parametrize("sr", [8000, 16000, 44100])
+@pytest.mark.parametrize("silence", [0.0, 1.5])
+@pytest.mark.parametrize("noise", [0.0, 0.002])
+def test_speech_start(sr, silence, noise):
+    rng = np.random.default_rng(0)
+    lead, speech = int(silence * sr), 2 * sr
+    audio = rng.standard_normal(lead + speech) * noise
+    audio[lead:] += rng.standard_normal(speech) * 0.1
+    assert evaluate_model.speech_start_seconds(audio, sr) == pytest.approx(silence, abs=0.05)
+
+
+def test_speech_start_ignores_a_click_and_handles_no_speech():
+    sr = 16000
+    audio = np.zeros(3 * sr)
+    audio[sr // 2 : sr // 2 + 160] = 0.5  # 10 ms click
+    audio[2 * sr :] = np.random.default_rng(0).standard_normal(sr) * 0.1
+    assert evaluate_model.speech_start_seconds(audio, sr) == pytest.approx(2.0, abs=0.05)
+    assert evaluate_model.speech_start_seconds(np.zeros(sr), sr) is None
+    assert evaluate_model.speech_start_seconds(np.zeros(10), sr) is None
+
+
+def test_process_entry_records_speech_start():
+    row = evaluate_model.process_entry(
+        (0, make_entry(1.0), fake_engine([]), "text", evaluate_model.HebrewTextNormalizer(), None)
+    )[0]
+    assert row["speech_start_s"] == pytest.approx(0.0, abs=0.05)

@@ -9,6 +9,8 @@ Layout read:
 WER is recomputed from the raw texts with HebrewTextNormalizer from evaluate_model.py, so every
 run is scored with the same normalizer whatever version wrote the CSV. The 95% CI is a percentile
 bootstrap over utterances (corpus WER of each resample).
+
+Real-time runs also get latency percentiles per dataset, see timing_stats().
 """
 
 import argparse
@@ -31,6 +33,8 @@ SCHEMA_VERSION = 1
 CATEGORIES = {"open", "commercial", "audio-llm"}
 # Engines that use this prompt variant when --model has no "@variant".
 DEFAULT_VARIANT = "he"
+# Shortest clip used for time to first text / first final text.
+TIMING_MIN_CLIP_S = 10.0
 # Packages whose behaviour changes normalized text or WER.
 SCORING_PACKAGES = ("openai-whisper", "hebrew", "jiwer")
 
@@ -86,6 +90,40 @@ def bootstrap_ci(errors: np.ndarray, ref_words: np.ndarray, resamples: int, seed
     return float(lo), float(hi)
 
 
+def percentiles(values: pandas.Series) -> dict:
+    values = pandas.to_numeric(values, errors="coerce").dropna()
+    if values.empty:
+        return {"median": None, "p90": None, "n": 0}
+    return {"median": round(float(values.median()), 4), "p90": round(float(values.quantile(0.9)), 4), "n": len(values)}
+
+
+def timing_stats(df: pandas.DataFrame) -> dict | None:
+    """Latency percentiles of a real-time run; None for other runs.
+
+    Time to first text and to first final text use clips of at least TIMING_MIN_CLIP_S: on shorter ones the text may
+    come only once the audio ends, so they would measure clip length. Both count from the start of speech in the clip.
+    Finalize latency (end of audio to final transcript) is what a user waits for after speaking, so it is reported
+    for short and long clips separately.
+    """
+    if "engine_ttft_s" not in df or "audio_duration" not in df:
+        return None
+    long_clip = df["audio_duration"] >= TIMING_MIN_CLIP_S
+    # CSVs written before speech_start_s existed have no speech start: their first-text times are left out.
+    speech_start = df["speech_start_s"] if "speech_start_s" in df else pandas.Series(np.nan, index=df.index)
+
+    def column(name):
+        return pandas.to_numeric(df[name], errors="coerce") if name in df else pandas.Series(np.nan, index=df.index)
+
+    finalize = column("engine_finalize_latency_s")
+    return {
+        "min_clip_s": TIMING_MIN_CLIP_S,
+        "speech_to_first_text_s": percentiles((column("engine_ttft_s") - speech_start)[long_clip]),
+        "speech_to_first_final_s": percentiles((column("engine_time_to_first_final_s") - speech_start)[long_clip]),
+        "finalize_latency_short_s": percentiles(finalize[~long_clip]),
+        "finalize_latency_long_s": percentiles(finalize[long_clip]),
+    }
+
+
 def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
     df = pandas.read_csv(path)
     errors, ref_words = per_utterance_counts(df, normalizer)
@@ -97,6 +135,7 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
         "ci95": [lo, hi],
         "n_utterances": int(len(df)),
         "n_ref_words": int(ref_words.sum()),
+        "timing": timing_stats(df),
         "_model": df["model"].iloc[0] if "model" in df and len(df) else None,
         "_engine": df["engine"].iloc[0] if "engine" in df and len(df) else None,
         "_dataset": df["dataset"].iloc[0] if "dataset" in df and len(df) else None,
@@ -146,6 +185,7 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
             "ci95": scored["ci95"],
             "n_utterances": scored["n_utterances"],
             "n_ref_words": scored["n_ref_words"],
+            "timing": scored["timing"],
             "hf_id": info.get("hf_id", scored["_dataset"]),
             "config": info.get("config"),
             "split": info.get("split", scored["_split"]),
