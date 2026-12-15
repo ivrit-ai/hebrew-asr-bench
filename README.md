@@ -17,6 +17,7 @@ Dependencies are split into groups (pip >= 25.1 or uv):
 | `local` | faster-whisper, whisper.cpp, HF Whisper, sherpa-onnx (pins `transformers==4.48.1`) |
 | `nemo` | `nemo_engine.py`; use a separate env |
 | `hf-new` | `transformers_pipeline_engine.py` with models that need a newer transformers; use a separate env |
+| `kolstream` | `kolstream_engine.py` (transformers>=5.19); use a separate env |
 | `test` | `core` plus pytest |
 
 ```bash
@@ -101,7 +102,26 @@ Run all three and report the mean and the range; sampling settings are left at e
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
 - `sherpa_onnx_streaming_engine.py`, `nemotron_asr_engine.py`, `omnilingual_engine.py`: other open models.
 - `nemo_engine.py`: NeMo checkpoints (a Hugging Face id or a local `.nemo` file). Needs the `nemo` group in its own env.
-- `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports.
+- `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
+  Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).
+- `kolstream_engine.py`: MaorB's EmbeddingGemma 2 transducer. It imports the inference code from the model repo, so
+  it runs code downloaded from the Hub; the commit is recorded in `engine_model_revision`. Needs the `kolstream` group.
+
+### Hugging Face models added 2026-12
+
+`examples/run_hf_models_2026_12.sh` has the `run_bench.py` command for each. Gated models need `HF_TOKEN` from an
+account that has been granted access on the model page.
+
+| Model | Engine | Env | Notes |
+| --- | --- | --- | --- |
+| `showf/hebstt-he-v11-ct2` | `faster_whisper_engine.py` | `local` | Apache-2.0. Fine-tune of ivrit-ai turbo on ~75 h of private phone audio; run with the same decoding as the other CT2 models (the card suggests `vad_filter=True`, not used here). |
+| `Mighty1234/whisper-small-hebrew/ct2` | `faster_whisper_engine.py` | `local` | The repo's CTranslate2 weights, which its card's scores use (`transformers_engine.py` hears only the first 30 s of a clip). No license on the card. Training data not stated; the card says its evaluation suites were reused during development. |
+| `portal-daf-yomi/whisper-large-v3-turbo` | `transformers_pipeline_engine.py` | `hf-new` | Gated, CC-BY-4.0. Talmud fine-tune; 10 s chunks with timestamps, as the card requires. |
+| `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
+| `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
+
+`Ivreet/zpe-hebrew-asr` is not included: its weights are not published (the repo holds only a README), it is used
+through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is not linked from the card.
 
 ## Datasets in the suite
 
