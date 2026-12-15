@@ -608,6 +608,44 @@ def test_transformers_pipeline():
     assert_contract(transcribe(TWO), 2, ["t0", "t1"])
     inputs = asr.call_args.args[0]
     assert [i["sampling_rate"] for i in inputs] == [16000, 8000]
+    assert set(asr.call_args.kwargs) == {"batch_size"}  # no Whisper or per-model settings for other models
+
+
+def test_transformers_pipeline_whisper_card_settings():
+    fakes = stub_modules("transformers")
+    asr = fakes["transformers"].pipeline.return_value
+    asr.model.config.model_type = "whisper"
+    asr.side_effect = lambda inputs, batch_size, **kw: [{"text": " שלום "} for _ in inputs]
+    _, transcribe = load_engine(
+        "transformers_pipeline", fakes, model_path="portal-daf-yomi/whisper-large-v3-turbo", device="cpu"
+    )
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    kwargs = asr.call_args.kwargs
+    assert kwargs["generate_kwargs"] == {"language": "he", "task": "transcribe"}
+    assert kwargs["chunk_length_s"] == 10 and kwargs["return_timestamps"] is True  # required by the model card
+    assert extras[0] == {"chunk_length_s": 10, "return_timestamps": True, "language": "he"}
+
+
+def test_kolstream(tmp_path):
+    snapshot = tmp_path / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True)
+    fakes = stub_modules("huggingface_hub", "kolstream")
+    fakes["huggingface_hub"].snapshot_download.return_value = str(snapshot)
+    model = fakes["kolstream"].KolStream.from_pretrained.return_value
+    model.transcribe.side_effect = lambda audio, sample_rate: f" שלום {sample_rate} "
+    _, transcribe = load_engine("kolstream", fakes, model_path="MaorB/kolstream", device="cpu")
+    extras = assert_contract(transcribe(TWO), 2, ["שלום 16000", "שלום 8000"])  # the model resamples itself
+    assert extras == [{"model_revision": "abc123"}] * 2
+    fakes["kolstream"].KolStream.from_pretrained.assert_called_once_with(str(snapshot), device="cpu")
+    assert model.transcribe.call_args.args[0].dtype == "float32"
+
+
+def test_kolstream_local_dir(tmp_path):
+    fakes = stub_modules("huggingface_hub", "kolstream")
+    fakes["kolstream"].KolStream.from_pretrained.return_value.transcribe.return_value = "שלום"
+    _, transcribe = load_engine("kolstream", fakes, model_path=str(tmp_path), device="cpu")
+    assert assert_contract(transcribe([make_entry()]), 1, ["שלום"]) == [{}]
+    fakes["huggingface_hub"].snapshot_download.assert_not_called()
 
 
 def test_whisper_cpp():
