@@ -67,11 +67,14 @@ def test_speechmatics_batch():
     batch = pytest.importorskip("speechmatics.batch")
     for name in ("Client", "FormatType", "JobConfig", "JobType", "TranscriptionConfig"):
         assert hasattr(batch, name), name
-    assert hasattr(batch.FormatType, "TXT")
+    assert hasattr(batch.FormatType, "TXT") and hasattr(batch.FormatType, "JSON")
     assert hasattr(batch.JobType, "TRANSCRIPTION")
     assert {"language", "model"} <= params(batch.TranscriptionConfig)
     assert "language_hints" in params(batch.TranscriptionConfig), "melia-1 needs language_hints"
     assert {"config", "wait", "format_type"} <= params(batch.Client.transcribe)
+    assert {"job_id", "format_type"} <= params(batch.Client.get_transcript)
+    assert "job" in params(batch.Transcript) and hasattr(batch.Transcript, "transcript_text")
+    assert {"id", "duration"} <= params(batch.JobInfo)
 
 
 def test_elevenlabs():

@@ -285,9 +285,10 @@ def test_google_chirp3_long_clip_batch(monkeypatch):
             assert uri == f"gs://bkt/{blob.name}"
             return NS(transcript=NS(results=[NS(alternatives=[NS(transcript="ארוך")])]))
 
-    client.batch_recognize.return_value.result.return_value = NS(results=AnyUri())
+    response = client.batch_recognize.return_value.result.return_value = NS(results=AnyUri())
     _, transcribe = load_engine("google_chirp3", fakes, model_path="chirp_3")
-    assert_contract(transcribe([make_entry(56, sr=1000)]), 1, ["ארוך"])
+    (extra,) = assert_contract(transcribe([make_entry(56, sr=1000)]), 1, ["ארוך"])
+    assert extra["raw_response"] is response  # whole, with the per-file metadata and errors
     blob.delete.assert_called_once()
     client.recognize.assert_not_called()
 
@@ -584,6 +585,47 @@ def test_amazon_transcribe_stream_sends_raw_pcm(monkeypatch):
     monkeypatch.setattr(module, "process_stream_audio", fake_stream)
     assert_contract(transcribe([make_entry(1.0)]), 1, ["שלום"])
     assert sent == {"n": 16000 * 2, "region": "eu-west-1"}  # 16-bit samples only, no WAV header
+
+
+def test_amazon_transcribe_stream_keeps_arrival_times():
+    import asyncio
+
+    fakes = {
+        **stub_modules("boto3", "requests", "amazon_transcribe.client", "amazon_transcribe.handlers", "amazon_transcribe.model"),
+        **fake_librosa(),
+    }
+
+    class Handler:
+        def __init__(self, stream):
+            self.stream = stream
+
+        async def handle_events(self):
+            await self.stream.started.wait()
+            for text, partial in (("של", True), ("שלום", False)):
+                result = NS(is_partial=partial, alternatives=[NS(transcript=text)])
+                await self.handle_transcript_event(NS(transcript=NS(results=[result])))
+
+    class Stream:
+        def __init__(self):
+            self.started = asyncio.Event()
+            self.output_stream = self.input_stream = self
+
+        async def send_audio_event(self, audio_chunk):
+            self.started.set()
+
+        async def end_stream(self):
+            pass
+
+    async def start(**kwargs):
+        return Stream()
+
+    fakes["amazon_transcribe.handlers"].TranscriptResultStreamHandler = Handler
+    fakes["amazon_transcribe.client"].TranscribeStreamingClient.return_value.start_stream_transcription = start
+    _, transcribe = load_engine("amazon_transcribe", fakes, model_path="stream")
+    (extra,) = assert_contract(transcribe([make_entry(1.0)]), 1, ["שלום"])
+    events = extra["raw_response"]
+    assert len(events) == 2 and all(e["t_s"] >= 0 for e in events)
+    assert events[1]["message"]["results"][0].alternatives[0].transcript == "שלום"
 
 
 @pytest.mark.parametrize("device", [None, "auto"])

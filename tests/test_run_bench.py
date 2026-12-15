@@ -154,3 +154,89 @@ def test_reusing_results_keeps_the_machine_and_package_record(bench, tmp_path, m
     assert json.loads((tmp_path / "run" / "machine.json").read_text(encoding="utf-8")) == {"original": True}
     assert bench("m", "--overwrite")["datasets"]["fleurs"]["run"]["packages"] == {"sdk": "2.0"}
     assert json.loads((tmp_path / "run" / "machine.json").read_text(encoding="utf-8")) == {}
+
+
+@pytest.mark.parametrize("error", [ConnectionError("offline"), OSError("offline")])
+def test_unfinished_dataset_offline_is_missing_not_a_crash(bench, monkeypatch, capsys, error):
+    bench("m")
+    api = run_bench.HfApi
+    monkeypatch.setattr(api, "auth_check", lambda *a, **k: (_ for _ in ()).throw(error))
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: False)
+    bench("m")
+    out = capsys.readouterr().out
+    assert "MISSING ivrit_ai_eval_d1: not accessible" in out
+    assert "MISSING fleurs" not in out
+
+
+def test_interrupted_overwrite_is_resumed(tmp_path, monkeypatch, capsys):
+    """Runs the real evaluate_model.py, so the two scripts must agree on what an interrupted run looks like."""
+    import runpy
+
+    import datasets
+    import pandas
+    from test_evaluate import TEXTS, small_dataset
+
+    engine = tmp_path / "x_engine.py"
+    log = tmp_path / "log.txt"
+    out = tmp_path / "run"
+    body = """
+def create_app(**kwargs):
+    def transcribe(entries):
+        text = entries[0]["text"]
+        if STOP_AT == text:
+            raise RuntimeError("killed")
+        with open({log!r}, "a", encoding="utf-8") as f:
+            f.write(text + "\\n")
+        return [(PREFIX + text, 0.5)]
+    return transcribe
+""".format(log=str(log))
+    head = iter(["rev-1", "rev-2", "rev-3"])
+    monkeypatch.setattr(run_bench, "collect_machine_info", lambda: {})
+    monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: ds.startswith("google/fleurs"))
+    monkeypatch.setattr(run_bench, "dataset_revision", lambda repo: next(head))
+    small = small_dataset().rename_column("text", "transcription").add_column("text", TEXTS)
+    monkeypatch.setattr(datasets, "load_dataset", lambda *a, **k: {"test": small})
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: None)
+
+    def in_process(cmd, check):
+        monkeypatch.setattr("sys.argv", cmd[1:])
+        try:
+            runpy.run_path(cmd[1], run_name="__main__")
+        except RuntimeError:
+            raise run_bench.subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(run_bench.subprocess, "run", in_process)
+
+    def run(prefix, stop_at, *extra):
+        engine.write_text(f"PREFIX = {prefix!r}\nSTOP_AT = {stop_at!r}\n{body}", encoding="utf-8")
+        log.write_text("", encoding="utf-8")
+        monkeypatch.setattr(
+            "sys.argv", ["run_bench.py", "--engine", str(engine), "--model", "m", "--output-dir", str(out), *extra]
+        )
+        run_bench.main()
+        fleurs = json.loads((out / "run.json").read_text(encoding="utf-8"))["datasets"]["fleurs"]
+        predicted = list(pandas.read_csv(out / "fleurs.csv")["predicted_text"])
+        return fleurs, predicted, log.read_text(encoding="utf-8").split()
+
+    fleurs, old, _ = run("old", None)
+    assert fleurs["revision"] == "rev-1" and fleurs["run"]["resumed"] is False
+
+    fleurs, predicted, before = run("new", TEXTS[3], "--overwrite")
+    assert predicted == old and fleurs["revision"] == "rev-1"  # untouched until the new run is complete
+
+    fleurs, predicted, after = run("new", None)
+    assert predicted == ["new" + t for t in TEXTS]
+    assert sorted(before + after) == sorted(TEXTS)  # every clip was paid for once
+    assert fleurs["revision"] == "rev-2" and fleurs["run"]["resumed"] is True  # the revision the run began with
+
+    again, predicted_again, calls = run("other", None)
+    assert (again, predicted_again, calls) == (fleurs, predicted, [])
+
+
+@pytest.mark.parametrize("content", ["", "not json\n", '{"model": "m"}\n', '{"model": "other"}\n{"id": 0}\n', "[]\n{}\n"])
+def test_partial_file_without_clips_of_this_run_is_not_resumed(tmp_path, content):
+    output = tmp_path / "o.csv"
+    assert run_bench.interrupted_run(str(output), {"model": "m"}) is None
+    (tmp_path / "o.csv.partial.jsonl").write_text(content, encoding="utf-8")
+    assert run_bench.interrupted_run(str(output), {"model": "m"}) is None

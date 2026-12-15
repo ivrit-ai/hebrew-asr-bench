@@ -68,8 +68,7 @@ def create_app(**kwargs) -> Callable:
                 ),
             )
             response = client.batch_recognize(request=request).result(timeout=900)
-            transcript = response.results[uri].transcript
-            return join_results(transcript.results), transcript
+            return join_results(response.results[uri].transcript.results), response
         finally:
             blob.delete()
 
