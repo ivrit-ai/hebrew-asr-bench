@@ -193,7 +193,11 @@ def main() -> int:
     missing = {}
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
-        if not check_access(ds_path):
+        output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
+        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
+        reused = os.path.exists(output_file) and not args.overwrite
+        # A finished dataset needs no access: rerunning offline must not report it as missing.
+        if not reused and not check_access(ds_path):
             gated_msg = " (this is a gated dataset)" if is_dataset_gated(ds_path) else ""
             print(
                 f"Warning: Dataset '{ds_path}' is not accessible{gated_msg}. Ensure you are logged in to HF and have permission to access it."
@@ -201,9 +205,6 @@ def main() -> int:
             missing[ds_output_name] = "not accessible"
             continue
 
-        output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
-        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
-        reused = os.path.exists(output_file) and not args.overwrite
         hf_id, _, rest = ds_path.partition(":")
         # Pin the Hub head commit and pass it to evaluate_model.py, so the recorded revision is the data scored.
         revision = None if reused else dataset_revision(hf_id)

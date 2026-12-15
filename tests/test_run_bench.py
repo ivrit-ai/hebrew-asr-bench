@@ -131,3 +131,15 @@ def test_code_version_and_packages():
     version = run_bench.code_version()
     assert version["commit"] is None or len(version["commit"]) == 40
     assert "jiwer" in run_bench.collect_machine_info()["packages"]
+
+
+def test_finished_dataset_needs_no_access(bench, monkeypatch, capsys):
+    """Rerunning a finished bench offline must not report its datasets as missing."""
+    first = bench("m")
+    capsys.readouterr()
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: False)
+    monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
+    assert bench("m") == first
+    out = capsys.readouterr().out
+    assert "Done: 1 of 5 datasets." in out
+    assert "MISSING fleurs" not in out
