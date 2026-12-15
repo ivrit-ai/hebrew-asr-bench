@@ -198,7 +198,8 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
 ### Engine metadata and timing
 
 An engine may return `(text, seconds, extra)`; `extra` is a dict stored as `engine_<key>` columns. API engines
-report the mode, token usage or billed duration and the model version when the API returns them. Real-time engines
+report the mode, token usage or billed duration and the model version when the API returns them. Request, job and
+session ids are not columns, since the CSVs are published; they are only in `raw_response`. Real-time engines
 report `ttft_s` (first token after the first audio byte), `time_to_first_final_s` and `finalize_latency_s` (from the
 last audio byte to the final result). `evaluate_model.py` adds `speech_start_s`, where speech starts in the clip.
 

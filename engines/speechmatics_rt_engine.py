@@ -93,7 +93,6 @@ def create_app(**kwargs) -> Callable:
                 msg = rt.loads(raw)
                 kind = msg.get("message")
                 if kind == "RecognitionStarted":
-                    info["session_id"] = msg.get("id")
                     started.set()
                 elif kind in ("AddPartialTranscript", "AddTranscript"):
                     text = segment_text(msg)

@@ -72,7 +72,6 @@ def create_app(**kwargs) -> Callable:
         clock = rt.StreamClock()
         final_commit_sent = threading.Event()
         committed = []
-        info = {}
 
         with connect(url, additional_headers=headers, max_size=None) as ws:
             start_time = time.time()
@@ -86,9 +85,7 @@ def create_app(**kwargs) -> Callable:
             def on_message(raw):
                 msg = rt.loads(raw)
                 kind = msg.get("message_type")
-                if kind == "session_started":
-                    info["session_id"] = msg.get("session_id")
-                elif kind == "partial_transcript":
+                if kind == "partial_transcript":
                     if (msg.get("text") or "").strip():
                         clock.text(is_final=False)
                 elif kind == "committed_transcript":
@@ -105,7 +102,7 @@ def create_app(**kwargs) -> Callable:
             rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
             transcription_time = time.time() - start_time
 
-        extra = {"mode": "realtime", "model": model, "commits": len(committed), **info, **clock.latencies(), "raw_response": clock.messages()}
+        extra = {"mode": "realtime", "model": model, "commits": len(committed), **clock.latencies(), "raw_response": clock.messages()}
         return rt.join_text(committed), transcription_time, extra
 
     def transcribe(entries):

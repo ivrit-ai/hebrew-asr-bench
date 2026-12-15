@@ -78,7 +78,6 @@ def create_app(**kwargs) -> Callable:
                         info["model_info"] = json.dumps(model_info)
                 elif kind == "Metadata":
                     # Sent after the last Results once CloseStream is processed.
-                    info["request_id"] = msg.get("request_id")
                     info["billed_duration_s"] = msg.get("duration")
                     return True
                 elif kind == "Error":
