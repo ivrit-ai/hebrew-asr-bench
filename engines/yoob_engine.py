@@ -40,7 +40,7 @@ def create_app(**kwargs) -> Callable:
             )
             transcription_time = time.time() - start_time
 
-            return response.text.strip(), transcription_time
+            return response.text.strip(), transcription_time, {"mode": "batch", "raw_response": response}
         except Exception as e:
             print(f"Exception calling Yoob ASR API: {e}")
             raise e

@@ -51,7 +51,8 @@ def create_app(**kwargs) -> Callable:
         transcription_time = time.time() - start_time
         blob.delete()
 
-        return " ".join(result.alternatives[0].transcript for result in response.results), transcription_time
+        text = " ".join(result.alternatives[0].transcript for result in response.results)
+        return text, transcription_time, {"mode": "batch", "raw_response": response}
 
     def transcribe(entries):
         if not isinstance(entries, list):

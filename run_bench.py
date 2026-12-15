@@ -2,6 +2,7 @@
 
 import argparse
 import datetime
+import importlib.metadata
 import json
 import os
 import platform
@@ -52,6 +53,27 @@ def dataset_revision(repo_id: str) -> str | None:
         return HfApi().dataset_info(repo_id).sha
     except Exception:
         return None
+
+
+def code_version() -> dict:
+    """Commit of this repo, and whether tracked files had uncommitted changes. None values if unknown."""
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=Path(__file__).resolve().parent, text=True,
+                                       stderr=subprocess.DEVNULL, timeout=30).strip()
+
+    try:
+        return {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain", "--untracked-files=no"))}
+    except Exception:
+        return {"commit": None, "modified": None}
+
+
+def installed_packages() -> dict:
+    return {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()}
+
+
+def utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
 def collect_machine_info() -> dict:
@@ -137,13 +159,6 @@ def main() -> int:
     # Create output directory if it doesn't exist
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # Collect and save machine info
-    machine_info = collect_machine_info()
-    machine_info_path = os.path.join(args.output_dir, "machine.json")
-    with open(machine_info_path, "w") as f:
-        json.dump(machine_info, f, indent=2)
-    print(f"Machine info saved to {machine_info_path}")
-
     # Define dataset configurations as list of tuples
     datasets = [
         ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
@@ -170,10 +185,16 @@ def main() -> int:
     run_meta.update({"model": args.model, "engine": engine_path.name})
     run_meta.setdefault("datasets", {})
 
+    code = code_version()
+    machine_saved = False
     missing = {}
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
-        if not check_access(ds_path):
+        output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
+        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
+        reused = os.path.exists(output_file) and not args.overwrite
+        # A finished dataset needs no access: rerunning offline must not report it as missing.
+        if not reused and not check_access(ds_path):
             gated_msg = " (this is a gated dataset)" if is_dataset_gated(ds_path) else ""
             print(
                 f"Warning: Dataset '{ds_path}' is not accessible{gated_msg}. Ensure you are logged in to HF and have permission to access it."
@@ -181,9 +202,6 @@ def main() -> int:
             missing[ds_output_name] = "not accessible"
             continue
 
-        output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
-        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
-        reused = os.path.exists(output_file) and not args.overwrite
         hf_id, _, rest = ds_path.partition(":")
         # Pin the Hub head commit and pass it to evaluate_model.py, so the recorded revision is the data scored.
         revision = None if reused else dataset_revision(hf_id)
@@ -224,6 +242,16 @@ def main() -> int:
         if args.benchmark_timing:
             cmd.extend(["--benchmark-timing", str(args.benchmark_timing)])
 
+        if not reused and not machine_saved:
+            # Only when something runs: reusing results must not replace the record of the machine that made them.
+            machine_info_path = os.path.join(args.output_dir, "machine.json")
+            with open(machine_info_path, "w") as f:
+                json.dump(collect_machine_info(), f, indent=2)
+            print(f"Machine info saved to {machine_info_path}")
+            machine_saved = True
+
+        resumed = not args.overwrite and not reused and os.path.exists(f"{output_file}.partial.jsonl")
+        started_at = utc_now()
         try:
             subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
@@ -240,6 +268,21 @@ def main() -> int:
             "revision": revision,
             "date": None if reused else datetime.date.today().isoformat(),
         }
+        if not reused:
+            # How this dataset was run. If resumed, this is the last session; finished_at in the CSV is per clip.
+            run_meta["datasets"][ds_output_name]["run"] = {
+                "started_at": started_at,
+                "finished_at": utc_now(),
+                "resumed": resumed,
+                "workers": args.workers,
+                "batch_size": int(args.batch_size),
+                "parallel_mode": args.parallel_mode,
+                "device": args.device,
+                "devices": args.devices,
+                "benchmark_timing": args.benchmark_timing,
+                "code": code,
+                "packages": installed_packages(),
+            }
         dates = [d["date"] for d in run_meta["datasets"].values() if d.get("date")]
         run_meta["date"] = max(dates) if dates else None
         with open(run_meta_path, "w", encoding="utf-8") as f:

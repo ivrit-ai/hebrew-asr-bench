@@ -37,10 +37,12 @@ async def process_stream_audio(audio_bytes, region):
     )
 
     transcript = []
+    events = []
 
     class EventHandler(TranscriptResultStreamHandler):
         async def handle_transcript_event(self, transcript_event: TranscriptEvent):
             results = transcript_event.transcript.results
+            events.append(results)
             for result in results:
                 if not result.is_partial:
                     for alt in result.alternatives:
@@ -55,7 +57,7 @@ async def process_stream_audio(audio_bytes, region):
 
     handler = EventHandler(stream.output_stream)
     await asyncio.gather(write_chunks(), handler.handle_events())
-    return " ".join(transcript)
+    return " ".join(transcript), events
 
 
 def _per_entry(transcribe_one: Callable) -> Callable:
@@ -110,7 +112,9 @@ def create_app(**kwargs) -> Callable:
                 transcript_uri = status["TranscriptionJob"]["Transcript"]["TranscriptFileUri"]
                 response = requests.get(transcript_uri)
                 transcription_time = time.time() - start_time
-                return response.json()["results"]["transcripts"][0]["transcript"], transcription_time
+                result = response.json()
+                extra = {"mode": "batch", "raw_response": result}
+                return result["results"]["transcripts"][0]["transcript"], transcription_time, extra
             else:
                 raise Exception(f"Transcription job failed: {status}")
 
@@ -132,9 +136,9 @@ def create_app(**kwargs) -> Callable:
             audio_bytes = pcm_buffer.getvalue()
 
             start_time = time.time()
-            result = asyncio.run(process_stream_audio(audio_bytes, stream_region))
+            text, events = asyncio.run(process_stream_audio(audio_bytes, stream_region))
             transcription_time = time.time() - start_time
-            return result, transcription_time
+            return text, transcription_time, {"mode": "stream", "raw_response": events}
 
         return _per_entry(transcribe_stream)
 

@@ -55,7 +55,12 @@ def create_app(**kwargs) -> Callable:
                 **language_args,
             )
             transcription_time = time.time() - start_time
-            return response.text, transcription_time, {"mode": "batch", "usage": _as_json(getattr(response, "usage", None))}
+            extra = {
+                "mode": "batch",
+                "usage": _as_json(getattr(response, "usage", None)),
+                "raw_response": response,
+            }
+            return response.text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling OpenAI Whisper API: {e}")
             raise e

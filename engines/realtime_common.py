@@ -36,6 +36,7 @@ class StreamClock:
 
     def __init__(self):
         self._marks = {}
+        self._messages = []
         self._lock = threading.Lock()
 
     def mark(self, name: str) -> None:
@@ -44,6 +45,17 @@ class StreamClock:
 
     def get(self, name: str):
         return self._marks.get(name)
+
+    def received(self, message) -> None:
+        self._messages.append((time.monotonic(), message))
+
+    def messages(self) -> list:
+        """Every server message with its arrival time in seconds after the first audio byte, for raw_response."""
+        start = self._marks.get("audio_start")
+        return [
+            {"t_s": round(t - start, 4) if start is not None else None, "message": loads(message)}
+            for t, message in self._messages
+        ]
 
     def text(self, is_final: bool) -> None:
         """Call whenever the server returns non-empty text."""
@@ -109,6 +121,7 @@ def run_session(ws, send_audio: Callable[[], None], on_message: Callable[[object
             if errors:
                 raise errors[0] from exc
             raise RuntimeError(f"connection closed before the final transcript: {exc}") from exc
+        clock.received(message)
         if on_message(message):
             clock.mark("finished")
             return

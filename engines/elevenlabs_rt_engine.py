@@ -105,7 +105,7 @@ def create_app(**kwargs) -> Callable:
             rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
             transcription_time = time.time() - start_time
 
-        extra = {"mode": "realtime", "model": model, "commits": len(committed), **info, **clock.latencies()}
+        extra = {"mode": "realtime", "model": model, "commits": len(committed), **info, **clock.latencies(), "raw_response": clock.messages()}
         return rt.join_text(committed), transcription_time, extra
 
     def transcribe(entries):

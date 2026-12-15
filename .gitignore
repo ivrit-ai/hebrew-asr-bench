@@ -6,4 +6,7 @@ __pycache__/
 smoke/
 publish/
 *.partial.jsonl
+*.partial.jsonl.tmp
+*.responses.jsonl.gz
+*.responses.jsonl.gz.tmp
 site/dist/
