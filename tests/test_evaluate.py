@@ -7,6 +7,9 @@ import queue
 import runpy
 import threading
 
+import gzip
+from types import SimpleNamespace as NS
+
 import datasets
 import numpy as np
 import pandas
@@ -283,7 +286,7 @@ def create_app(**kwargs):
             f.write(entries[0]["text"] + "\\n")
         if FAIL and entries[0]["text"] == {bad!r}:
             raise RuntimeError("killed")
-        return [(e["text"], 0.5, {{"mode": "batch"}}) for e in entries]
+        return [(e["text"], 0.5, {{"mode": "batch", "raw_response": {{"words": [e["text"]]}}}}) for e in entries]
     return transcribe
 """.format(log=str(log), bad=TEXTS[3])
     output = tmp_path / "out.csv"
@@ -305,6 +308,11 @@ def create_app(**kwargs):
     df = pandas.read_csv(output)
     assert list(df["id"]) == list(range(6)) and list(df["predicted_text"]) == TEXTS
     assert set(df["model"]) == {"m"} and set(df["engine_mode"]) == {"batch"}
+    assert df["finished_at"].notna().all()
+    # Full responses of both sessions, in their own file rather than in the table.
+    assert not [c for c in df.columns if "raw_response" in c]
+    with gzip.open(tmp_path / "out.responses.jsonl.gz", "rt", encoding="utf-8") as f:
+        assert [json.loads(line) for line in f] == [{"id": i, "response": {"words": [t]}} for i, t in enumerate(TEXTS)]
     assert not partial.exists()
 
 
@@ -319,3 +327,76 @@ def test_partial_results_of_another_run_are_not_reused(tmp_path, capsys):
     other.load()
     assert other.rows == []
     assert "different run" in capsys.readouterr().out
+
+
+def test_to_jsonable_handles_sdk_objects():
+    import dataclasses
+    import enum
+
+    class Status(enum.Enum):
+        DONE = "done"
+
+    @dataclasses.dataclass
+    class Word:
+        text: str
+        status: Status
+
+    class Pydantic:
+        def model_dump(self, exclude_none):
+            assert exclude_none
+            return {"words": [Word("שלום", Status.DONE)], "audio": b"123"}
+
+    assert evaluate_model.to_jsonable(NS(a=Pydantic(), _private=1, n=np.float64(0.5))) == {
+        "a": {"words": [{"text": "שלום", "status": "done"}], "audio": "<3 bytes>"},
+        "n": 0.5,
+    }
+
+
+def test_unserializable_response_does_not_lose_the_transcript():
+    class Broken:
+        def model_dump(self, **kwargs):
+            raise ValueError("nope")
+
+    row = evaluate_model.process_entry(
+        (0, make_entry(text="שלום"), lambda entries: [("שלום", 0.1, {"raw_response": Broken()})], "text",
+         evaluate_model.HebrewTextNormalizer(), None)
+    )[0]
+    assert row["wer"] == 0.0
+    assert row["raw_response"] == {"unserializable": "Broken: nope"}
+
+
+def test_overwriting_removes_stale_responses(tmp_path):
+    stale = tmp_path / "o.responses.jsonl.gz"
+    stale.write_bytes(b"old")
+    evaluate_model.save_responses(pandas.DataFrame({"id": [0]}), str(tmp_path / "o.csv"))
+    assert not stale.exists()
+
+
+def test_clip_without_a_response_is_null(tmp_path):
+    output = str(tmp_path / "o.csv")
+    df = evaluate_model.save_responses(pandas.DataFrame([{"id": 0, "raw_response": {"a": 1}}, {"id": 1}]), output)
+    assert list(df.columns) == ["id"]
+    with gzip.open(evaluate_model.responses_path(output), "rt", encoding="utf-8") as f:
+        assert f.read().splitlines() == ['{"id": 0, "response": {"a": 1}}', '{"id": 1, "response": null}']
+
+
+def test_half_an_emoji_can_be_saved(tmp_path):
+    """A streamed message can end in the middle of a surrogate pair, which UTF-8 files can't hold."""
+    half = json.loads('"\\ud83d"')
+    row = evaluate_model.process_entry(
+        (0, make_entry(text="שלום"), lambda entries: [("שלום" + half, 0.1, {"raw_response": {"t": half, "p": float("nan")}})],
+         "text", evaluate_model.HebrewTextNormalizer(), None)
+    )[0]
+    assert row["predicted_text"] == "שלום?" and row["raw_response"] == {"t": "?", "p": None}
+    partial = evaluate_model.PartialResults(str(tmp_path / "o.csv"), {"model": "m"})
+    partial.start()
+    partial.add([row])
+    partial.load()
+    assert partial.rows[0]["raw_response"] == {"t": "?", "p": None}
+
+
+def test_response_files_are_gitignored():
+    import pathlib
+
+    ignored = (pathlib.Path(evaluate_model.__file__).parent / ".gitignore").read_text(encoding="utf-8").split()
+    assert {"*.responses.jsonl.gz", "*.partial.jsonl"} <= set(ignored)

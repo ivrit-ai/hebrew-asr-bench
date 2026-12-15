@@ -52,6 +52,7 @@ def create_app(**kwargs) -> Callable:
             "transcript_id": getattr(transcript, "id", None),
             "speech_model": response.get("speech_model_used") or response.get("speech_model"),
             "billed_duration_s": response.get("audio_duration"),
+            "raw_response": response or None,
         }
         return transcript.text or "", transcription_time, extra
 

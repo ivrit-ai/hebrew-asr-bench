@@ -41,7 +41,7 @@ def create_app(**kwargs) -> Callable:
             result = endpoint.run_sync(payload)
             transcription_time = time.time() - start_time
             texts = [e["text"] for e in result[0]["result"]]
-            return " ".join(texts), transcription_time
+            return " ".join(texts), transcription_time, {"mode": "batch", "raw_response": result}
         except Exception as e:
             print(f"Exception calling runpod: {e}")
             raise e
