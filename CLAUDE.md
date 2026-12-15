@@ -40,7 +40,7 @@ Data flow: `run_bench.py` → (subprocess per dataset) `evaluate_model.py` → e
 
 **Parallelism** has two modes. `thread` shares one `transcribe` across `--workers` threads, so engines must be thread-safe. `process` spawns one worker per entry in `--devices`; each imports the engine and loads the dataset itself, to avoid inheriting a CUDA context.
 
-**Provenance**: `run_bench.py` resolves each dataset's current Hub commit, passes it as `--revision`, and records it in `run.json`. One output dir holds one model+engine; it refuses to mix them without `--overwrite`. A dataset that is inaccessible or fails is logged and skipped, so check that all five CSVs exist after a run.
+**Provenance**: `run_bench.py` resolves each dataset's current Hub commit, passes it as `--revision`, and records it in `run.json`. One output dir holds one model+engine; it refuses to mix them without `--overwrite`. A dataset that is inaccessible or fails is skipped; the run continues, lists what is missing at the end and exits 1.
 
 **Scoring**: `summarize.py` ignores the WER columns in the CSVs and recomputes WER from raw texts with the current normalizer. The CSV `model` column wins over `run.json`. Category and display name come from `results/models.yaml`; a key `<engine file>::<model id>` wins over the bare id, and an `engine:` field restricts an entry to that engine. This is how batch and real-time runs of the same id get separate rows.
 
