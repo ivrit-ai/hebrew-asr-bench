@@ -7,14 +7,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DEVICE="${DEVICE:-auto}"
 
+status=0
 run() {  # run <engine file> <model id> <output dir name>
-    python run_bench.py --engine "engines/$1" --model "$2" --output-dir "results/$3" --device "$DEVICE"
+    # run_bench.py exits 1 when a dataset is missing: still run the other models, and fail at the end.
+    python run_bench.py --engine "engines/$1" --model "$2" --output-dir "results/$3" --device "$DEVICE" || status=1
 }
 
 case "${1:-}" in
     local)      # [local]
         run faster_whisper_engine.py showf/hebstt-he-v11-ct2 hebstt-he-v11-ct2
-        run transformers_engine.py Mighty1234/whisper-small-hebrew mighty1234-whisper-small-hebrew
+        run faster_whisper_engine.py Mighty1234/whisper-small-hebrew/ct2 mighty1234-whisper-small-hebrew
         ;;
     hf-new)     # [hf-new], gated
         run transformers_pipeline_engine.py portal-daf-yomi/whisper-large-v3-turbo portal-daf-yomi-whisper-turbo
@@ -30,3 +32,4 @@ case "${1:-}" in
         exit 2
         ;;
 esac
+exit "$status"

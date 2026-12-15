@@ -58,7 +58,7 @@ thewh1teagle/zipformer2-66m-streaming-he: {category: open}
 
 # Hugging Face models added 2026-12 (training-data notes in the README, under "Hugging Face models added 2026-12")
 showf/hebstt-he-v11-ct2: {category: open, display_name: HebSTT he v11 (phone fine-tune of ivrit-ai turbo)}
-Mighty1234/whisper-small-hebrew: {category: open, display_name: Hebrew Whisper Small (Mighty1234)}
+Mighty1234/whisper-small-hebrew/ct2: {category: open, display_name: Hebrew Whisper Small (Mighty1234)}
 portal-daf-yomi/whisper-large-v3-turbo: {category: open, display_name: Portal Daf Yomi Whisper turbo (Talmud)}
 Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching: {category: open, display_name: Hebrish Nemotron 0.6B code-switching}
 MaorB/embeddinggemma-2-asr-hebrew-english-streaming: {category: open, display_name: KolStream (EmbeddingGemma 2 ASR)}

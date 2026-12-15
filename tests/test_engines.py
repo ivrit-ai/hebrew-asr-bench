@@ -480,6 +480,24 @@ def test_faster_whisper():
     assert model.transcribe.call_args.kwargs["language"] == "he"
 
 
+def test_faster_whisper_loads_a_hub_subfolder(tmp_path):
+    fakes = stub_modules("faster_whisper", "huggingface_hub")
+    download = fakes["huggingface_hub"].snapshot_download
+    download.return_value = "snap"
+    with mock.patch.dict("sys.modules", {"huggingface_hub": fakes["huggingface_hub"]}):
+        module, _ = load_engine("faster_whisper", fakes, model_path="owner/repo/ct2", device="cpu")
+        loaded = fakes["faster_whisper"].WhisperModel.call_args.args[0]
+        assert loaded.replace("\\", "/") == "snap/ct2"
+        assert download.call_args.args == ("owner/repo",)
+        assert download.call_args.kwargs == {"allow_patterns": "ct2/*"}
+        download.reset_mock()
+        local = tmp_path / "a" / "b"
+        local.mkdir(parents=True)
+        for path in ("owner/repo", "large-v3", str(local), local.as_posix(), "/missing/local/model", "./x/y/z"):
+            assert module.resolve_model(path) == path
+        download.assert_not_called()
+
+
 def test_ivrit_streaming():
     fakes = stub_modules("ivrit")
     session = fakes["ivrit"].load_model.return_value.create_session.return_value

@@ -1,4 +1,5 @@
 import io
+import os
 import time
 from typing import Any, Callable, Dict, Tuple
 
@@ -30,6 +31,19 @@ def get_device_and_index(device: str) -> tuple[str, int | None]:
     return device, None
 
 
+def resolve_model(model_path: str) -> str:
+    """A Hub id with a subfolder ("owner/repo/ct2") is downloaded, since faster-whisper only loads the repo root.
+    Anything else (a local path, "owner/repo", a size such as "large-v3") is passed on as is."""
+    parts = model_path.split("/")
+    if os.path.exists(model_path) or len(parts) < 3 or "" in parts or parts[0] in (".", "..", "~"):
+        return model_path
+    from huggingface_hub import snapshot_download
+
+    subfolder = "/".join(parts[2:])
+    root = snapshot_download("/".join(parts[:2]), allow_patterns=f"{subfolder}/*")
+    return os.path.join(root, *parts[2:])
+
+
 def create_app(**kwargs) -> Callable:
     model_path = kwargs.get("model_path")
     device: str = kwargs.get("device", "auto")
@@ -54,7 +68,7 @@ def create_app(**kwargs) -> Callable:
         args['device_index'] = device_index
 
     print(f'Loading faster-whisper model: {model_path} on {device} with index: {device_index or 0}')
-    model = faster_whisper.WhisperModel(model_path, **args)
+    model = faster_whisper.WhisperModel(resolve_model(model_path), **args)
 
     def transcribe_fn(entries):
         if not isinstance(entries, list):
