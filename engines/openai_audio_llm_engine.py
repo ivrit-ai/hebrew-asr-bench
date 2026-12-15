@@ -103,6 +103,7 @@ def create_app(**kwargs) -> Callable:
             "usage": _as_json(getattr(response, "usage", None)),
             "model_version": getattr(response, "model", None),
             "raw_chars": len(response.choices[0].message.content or ""),
+            "raw_response": response,
         }
         return clean_llm_output(response.choices[0].message.content), transcription_time, extra
 

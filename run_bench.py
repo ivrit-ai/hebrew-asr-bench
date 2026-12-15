@@ -2,6 +2,7 @@
 
 import argparse
 import datetime
+import importlib.metadata
 import json
 import os
 import platform
@@ -54,6 +55,23 @@ def dataset_revision(repo_id: str) -> str | None:
         return None
 
 
+def code_version() -> dict:
+    """Commit of this repo, and whether tracked files had uncommitted changes. None values if unknown."""
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=Path(__file__).resolve().parent, text=True,
+                                       stderr=subprocess.DEVNULL, timeout=30).strip()
+
+    try:
+        return {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain", "--untracked-files=no"))}
+    except Exception:
+        return {"commit": None, "modified": None}
+
+
+def utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
 def collect_machine_info() -> dict:
     """Collect CPU and GPU information about the current machine."""
     info = {
@@ -61,6 +79,7 @@ def collect_machine_info() -> dict:
         "python_version": platform.python_version(),
         "processor": platform.processor(),
         "machine": platform.machine(),
+        "packages": {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
     }
     
     # Try to get CPU count
@@ -170,6 +189,7 @@ def main() -> int:
     run_meta.update({"model": args.model, "engine": engine_path.name})
     run_meta.setdefault("datasets", {})
 
+    code = code_version()
     missing = {}
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
@@ -224,6 +244,8 @@ def main() -> int:
         if args.benchmark_timing:
             cmd.extend(["--benchmark-timing", str(args.benchmark_timing)])
 
+        resumed = not args.overwrite and not reused and os.path.exists(f"{output_file}.partial.jsonl")
+        started_at = utc_now()
         try:
             subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
@@ -240,6 +262,20 @@ def main() -> int:
             "revision": revision,
             "date": None if reused else datetime.date.today().isoformat(),
         }
+        if not reused:
+            # How this dataset was run. If resumed, this is the last session; finished_at in the CSV is per clip.
+            run_meta["datasets"][ds_output_name]["run"] = {
+                "started_at": started_at,
+                "finished_at": utc_now(),
+                "resumed": resumed,
+                "workers": args.workers,
+                "batch_size": int(args.batch_size),
+                "parallel_mode": args.parallel_mode,
+                "device": args.device,
+                "devices": args.devices,
+                "benchmark_timing": args.benchmark_timing,
+                "code": code,
+            }
         dates = [d["date"] for d in run_meta["datasets"].values() if d.get("date")]
         run_meta["date"] = max(dates) if dates else None
         with open(run_meta_path, "w", encoding="utf-8") as f:

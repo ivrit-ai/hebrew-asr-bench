@@ -66,9 +66,10 @@ def create_app(**kwargs) -> Callable:
         if response.status_code >= 400:
             raise RuntimeError(f"Azure returned {response.status_code}: {response.text[:500]}")
 
-        combined = response.json().get("combinedPhrases") or []
+        result = response.json()
+        combined = result.get("combinedPhrases") or []
         text = " ".join(phrase.get("text", "") for phrase in combined).strip()
-        return text, transcription_time
+        return text, transcription_time, {"mode": "batch", "raw_response": result}
 
     def transcribe(entries):
         if not isinstance(entries, list):

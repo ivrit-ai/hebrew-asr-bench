@@ -29,16 +29,27 @@ def create_app(**kwargs) -> Callable:
     client = Client()
 
     @retry(tries=3, delay=2, backoff=2)
+    def plain_text(job_id):
+        # The text to score is the server's own plain text; a second download of a finished job is not billed.
+        return client.get_transcript(job_id, format_type=FormatType.TXT)
+
+    @retry(tries=3, delay=2, backoff=2)
     def transcribe_one(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
         wav_buffer.seek(0)
 
         start_time = time.time()
-        text = client.transcribe(wav_buffer, config=job_config, wait=60, format_type=FormatType.TXT)
+        result = client.transcribe(wav_buffer, config=job_config, wait=60, format_type=FormatType.JSON)
         transcription_time = time.time() - start_time
 
-        return (text or "").strip(), transcription_time
+        extra = {
+            "mode": "batch",
+            "job_id": result.job.id,
+            "billed_duration_s": result.job.duration,
+            "raw_response": result,
+        }
+        return (plain_text(result.job.id) or "").strip(), transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):

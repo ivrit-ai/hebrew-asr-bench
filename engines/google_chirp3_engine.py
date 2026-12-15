@@ -68,7 +68,8 @@ def create_app(**kwargs) -> Callable:
                 ),
             )
             response = client.batch_recognize(request=request).result(timeout=900)
-            return join_results(response.results[uri].transcript.results)
+            transcript = response.results[uri].transcript
+            return join_results(transcript.results), transcript
         finally:
             blob.delete()
 
@@ -86,10 +87,10 @@ def create_app(**kwargs) -> Callable:
             )
             text = join_results(response.results)
         else:
-            text = recognize_long(wav_bytes)
+            text, response = recognize_long(wav_bytes)
         transcription_time = time.time() - start_time
 
-        return text, transcription_time
+        return text, transcription_time, {"mode": "batch", "raw_response": response}
 
     def transcribe(entries):
         if not isinstance(entries, list):
