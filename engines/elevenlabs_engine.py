@@ -4,10 +4,13 @@ import os
 import time
 from typing import Dict, Any, Callable, Tuple
 from elevenlabs import ElevenLabs
+from dotenv import load_dotenv
 
 
 def create_app(**kwargs) -> Callable:
-    model_path = kwargs.get("model_path", "scribe_v1")  # Default to scribe_v1 if not specified
+    load_dotenv()
+
+    model_path = kwargs.get("model_path") or "scribe_v3"  # scribe_v1 is deprecated
     
     print('Initializing ElevenLabs client, model_path: ', model_path)
 
@@ -30,7 +33,12 @@ def create_app(**kwargs) -> Callable:
                 tag_audio_events=False
             )
             transcription_time = time.time() - start_time
-            return response.text, transcription_time
+            extra = {
+                "mode": "batch",
+                "language_code": getattr(response, "language_code", None),
+                "language_probability": getattr(response, "language_probability", None),
+            }
+            return response.text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling ElevenLabs API: {e}")
             raise e

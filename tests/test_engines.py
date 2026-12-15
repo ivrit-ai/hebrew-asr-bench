@@ -1,0 +1,872 @@
+"""Unit tests for every engine, with mocked SDKs and models. No network, no GPU, no API keys.
+
+Each test checks the contract evaluate_model.process_entry relies on (a list of entries in,
+a list of (str, float) out, one per entry) and the request parameters that matter for Hebrew.
+"""
+
+import io
+import json
+from types import SimpleNamespace as NS
+from unittest import mock
+
+import pytest
+import soundfile
+
+from conftest import ENGINES_DIR, assert_contract, fake_librosa, load_engine, make_entry, stub_modules
+
+TWO = [make_entry(1.0), make_entry(0.5, sr=8000)]
+
+
+def test_every_engine_has_a_test():
+    engines = sorted(p.name[: -len("_engine.py")] for p in ENGINES_DIR.glob("*_engine.py"))
+    tested = sorted(name[len("test_") :] for name in globals() if name.startswith("test_") and name[5:] in engines)
+    assert engines == tested, f"engines without a test: {sorted(set(engines) - set(tested))}"
+
+
+API_ENGINES = [
+    "amazon_transcribe", "assemblyai", "azure_fast_transcription", "deepgram", "elevenlabs", "gemini",
+    "google_chirp3", "google_speech", "openai_api", "openai_audio_llm", "runpod_faster_whisper", "soniox",
+    "speechmatics", "yoob", "speechmatics_rt", "elevenlabs_rt", "deepgram_rt", "assemblyai_rt", "openai_rt",
+]
+
+
+@pytest.mark.parametrize("name", API_ENGINES)
+def test_api_engine_loads_dotenv(name):
+    """Keys in .env must reach every API engine; a missing load_dotenv() fails only at run time."""
+    source = (ENGINES_DIR / f"{name}_engine.py").read_text(encoding="utf-8")
+    assert "load_dotenv()" in source
+
+
+def test_env_example_lists_every_key():
+    import re
+
+    keys = set()
+    for path in ENGINES_DIR.glob("*_engine.py"):
+        keys |= set(re.findall(r'os\.environ(?:\.get\(|\[)"([A-Z0-9_]+)"', path.read_text(encoding="utf-8")))
+    keys -= {"SHERPA_ONNX_NUM_THREADS"}  # a tuning knob, not a credential
+    keys |= {"SPEECHMATICS_API_KEY", "GEMINI_API_KEY"}  # read by the SDKs themselves
+    example = (ENGINES_DIR.parent / ".env.example").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^([A-Z0-9_]+)=", example, flags=re.M))
+    assert keys <= listed, f"missing from .env.example: {sorted(keys - listed)}"
+
+
+# --- Commercial APIs -------------------------------------------------------------------------
+
+
+def test_amazon_transcribe(monkeypatch):
+    fakes = {
+        **stub_modules("boto3", "requests", "amazon_transcribe.client", "amazon_transcribe.handlers", "amazon_transcribe.model"),
+        **fake_librosa(),
+    }
+    transcribe_client, s3_client = mock.MagicMock(), mock.MagicMock()
+    fakes["boto3"].client.side_effect = lambda name: {"transcribe": transcribe_client, "s3": s3_client}[name]
+    transcribe_client.get_transcription_job.return_value = {
+        "TranscriptionJob": {"TranscriptionJobStatus": "COMPLETED", "Transcript": {"TranscriptFileUri": "https://x"}}
+    }
+    fakes["requests"].get.return_value.json.return_value = {"results": {"transcripts": [{"transcript": "שלום"}]}}
+
+    _, transcribe = load_engine("amazon_transcribe", fakes, model_path="batch")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    job = transcribe_client.start_transcription_job.call_args.kwargs
+    assert job["LanguageCode"] == "he-IL"
+    # A clip shorter than 0.5 s is skipped without a call.
+    assert_contract(transcribe([make_entry(0.2)]), 1, [""])
+
+
+def test_assemblyai(monkeypatch):
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "k")
+    fakes = stub_modules("assemblyai")
+    aai = fakes["assemblyai"]
+    aai.TranscriptStatus.error = "error"
+    aai.Transcriber.return_value.transcribe.return_value = NS(status="completed", text="שלום", error=None)
+
+    _, transcribe = load_engine("assemblyai", fakes, model_path="universal-2")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert aai.TranscriptionConfig.call_args.kwargs == {"speech_models": ["universal-2"], "language_code": "he"}
+    assert aai.settings.api_key == "k"
+
+
+def test_assemblyai_error_status_raises(monkeypatch):
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "k")
+    fakes = stub_modules("assemblyai")
+    aai = fakes["assemblyai"]
+    aai.TranscriptStatus.error = "error"
+    aai.Transcriber.return_value.transcribe.return_value = NS(status="error", text=None, error="bad audio")
+
+    _, transcribe = load_engine("assemblyai", fakes, model_path="universal-2")
+    with pytest.raises(RuntimeError, match="bad audio"):
+        transcribe([make_entry()])
+
+
+@pytest.mark.parametrize(
+    "model,expected",
+    [
+        ("fast", {"locales": ["he-IL"]}),
+        ("llm-speech", {"locales": ["he-IL"], "enhancedMode": {"enabled": True, "task": "transcribe"}}),
+        ("MAI-Transcribe-2.5", {"locales": ["he"], "enhancedMode": {"enabled": True, "model": "MAI-Transcribe-2.5"}}),
+    ],
+)
+def test_azure_fast_transcription(monkeypatch, model, expected):
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "k")
+    monkeypatch.setenv("AZURE_SPEECH_ENDPOINT", "https://r.cognitiveservices.azure.com/")
+    fakes = stub_modules("requests")
+    post = fakes["requests"].Session.return_value.post
+    post.return_value = NS(status_code=200, json=lambda: {"combinedPhrases": [{"text": "שלום"}, {"text": "עולם"}]})
+
+    _, transcribe = load_engine("azure_fast_transcription", fakes, model_path=model)
+    assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
+    url = post.call_args.args[0]
+    assert url == "https://r.cognitiveservices.azure.com/speechtotext/transcriptions:transcribe?api-version=2025-10-15"
+    assert post.call_args.kwargs["headers"] == {"Ocp-Apim-Subscription-Key": "k"}
+    assert json.loads(post.call_args.kwargs["files"]["definition"][1]) == expected
+
+
+def test_azure_http_error_raises(monkeypatch):
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "k")
+    monkeypatch.setenv("AZURE_SPEECH_ENDPOINT", "https://r")
+    fakes = stub_modules("requests")
+    fakes["requests"].Session.return_value.post.return_value = NS(status_code=401, text="denied")
+    _, transcribe = load_engine("azure_fast_transcription", fakes, model_path="fast")
+    with pytest.raises(RuntimeError, match="401"):
+        transcribe([make_entry()])
+
+
+def test_azure_unknown_model_rejected(monkeypatch):
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "k")
+    monkeypatch.setenv("AZURE_SPEECH_ENDPOINT", "https://r")
+    with pytest.raises(ValueError):
+        load_engine("azure_fast_transcription", stub_modules("requests"), model_path="nope")
+
+
+def test_deepgram(monkeypatch):
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "k")
+    fakes = stub_modules("deepgram")
+    transcribe_file = fakes["deepgram"].DeepgramClient.return_value.listen.v1.media.transcribe_file
+    transcribe_file.return_value = NS(results=NS(channels=[NS(alternatives=[NS(transcript="שלום")])]))
+
+    _, transcribe = load_engine("deepgram", fakes, model_path="nova-3")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert transcribe_file.call_args.kwargs["model"] == "nova-3"
+    assert transcribe_file.call_args.kwargs["language"] == "he"
+
+
+def test_elevenlabs(monkeypatch):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    fakes = stub_modules("elevenlabs")
+    convert = fakes["elevenlabs"].ElevenLabs.return_value.speech_to_text.convert
+    convert.return_value = NS(text="שלום")
+
+    _, transcribe = load_engine("elevenlabs", fakes, model_path="scribe_v3")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert convert.call_args.kwargs["model_id"] == "scribe_v3"
+    assert convert.call_args.kwargs["language_code"] == "heb"
+
+
+def _gemini_fakes(text):
+    fakes = stub_modules("google.genai.types")
+    fakes["google.genai"].Client.return_value.models.generate_content.return_value = NS(text=text)
+    return fakes
+
+
+def test_gemini(monkeypatch):
+    fakes = _gemini_fakes("```\nתמלול: “שלום עולם”\n```")
+    module, transcribe = load_engine("gemini", fakes, model_path="gemini-3.8-flash@en")
+    assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
+    call = fakes["google.genai"].Client.return_value.models.generate_content.call_args.kwargs
+    assert call["model"] == "gemini-3.8-flash"
+    assert call["config"] is None  # vendor default sampling
+    assert call["contents"][0] == "Transcribe this audio."
+    part_kwargs = fakes["google.genai.types"].Part.from_bytes.call_args.kwargs
+    assert part_kwargs["mime_type"] == "audio/wav"
+    assert soundfile.info(io.BytesIO(part_kwargs["data"])).samplerate == 8000
+
+
+def test_gemini_dedicated_transcription_model():
+    fakes = _gemini_fakes(" שלום ")
+    _, transcribe = load_engine("gemini", fakes, model_path="gemini-3.5-transcribe")
+    assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    types = fakes["google.genai.types"]
+    assert types.AudioTranscriptionConfig.call_args.kwargs == {"language_codes": ["he-IL"]}
+    call = fakes["google.genai"].Client.return_value.models.generate_content.call_args.kwargs
+    assert len(call["contents"]) == 1  # audio only, no prompt
+
+
+@pytest.mark.parametrize("variant,n_contents", [("empty", 1), ("en", 2), ("he", 2), ("", 2)])
+def test_gemini_prompt_variants(variant, n_contents):
+    fakes = _gemini_fakes("שלום")
+    model_path = "gemini-3.8-flash" + (f"@{variant}" if variant else "")
+    _, transcribe = load_engine("gemini", fakes, model_path=model_path)
+    transcribe([make_entry()])
+    call = fakes["google.genai"].Client.return_value.models.generate_content.call_args.kwargs
+    assert len(call["contents"]) == n_contents
+
+
+def test_gemini_unknown_variant_rejected():
+    with pytest.raises(ValueError, match="variant"):
+        load_engine("gemini", _gemini_fakes(""), model_path="gemini-3.8-flash@fr")
+
+
+@pytest.mark.parametrize(
+    "raw,clean",
+    [
+        ("שלום", "שלום"),
+        ("Transcript: שלום", "שלום"),
+        ("תמלול: שלום", "שלום"),
+        ('"שלום"', "שלום"),
+        ("“שלום”", "שלום"),
+        ("„שלום”", "שלום"),
+        ("“שלום“", "שלום"),
+        ("```text\nשלום\n```", "שלום"),
+        (None, ""),
+        ("צה\"ל", "צה\"ל"),  # gershayim inside a word stays
+    ],
+)
+def test_clean_llm_output(raw, clean):
+    for name in ("gemini", "openai_audio_llm"):
+        fakes = _gemini_fakes("") if name == "gemini" else stub_modules("openai")
+        module, _ = load_engine(name, fakes, model_path=None)
+        assert module.clean_llm_output(raw) == clean
+
+
+def _chirp3_fakes():
+    fakes = stub_modules(
+        "google.api_core.client_options", "google.cloud.speech_v2.types", "google.cloud.storage"
+    )
+    fakes["google.cloud.speech_v2.types"].cloud_speech = mock.MagicMock()
+    client = fakes["google.cloud.speech_v2"].SpeechClient.return_value
+    client.recognize.return_value = NS(results=[NS(alternatives=[NS(transcript=" שלום ")]), NS(alternatives=[])])
+    return fakes, client
+
+
+def test_google_chirp3(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "proj")
+    monkeypatch.delenv("CHIRP3_GCS_BUCKET", raising=False)
+    fakes, client = _chirp3_fakes()
+    _, transcribe = load_engine("google_chirp3", fakes, model_path="chirp_3")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    endpoint = fakes["google.api_core.client_options"].ClientOptions.call_args.kwargs["api_endpoint"]
+    assert endpoint == "eu-speech.googleapis.com"
+    cloud_speech = fakes["google.cloud.speech_v2.types"].cloud_speech
+    assert cloud_speech.RecognitionConfig.call_args.kwargs["language_codes"] == ["iw-IL"]
+    assert cloud_speech.RecognizeRequest.call_args.kwargs["recognizer"] == "projects/proj/locations/eu/recognizers/_"
+
+
+def test_google_chirp3_long_clip_needs_bucket(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "proj")
+    monkeypatch.delenv("CHIRP3_GCS_BUCKET", raising=False)
+    fakes, _ = _chirp3_fakes()
+    _, transcribe = load_engine("google_chirp3", fakes, model_path="chirp_3")
+    with pytest.raises(RuntimeError, match="CHIRP3_GCS_BUCKET"):
+        transcribe([make_entry(56, sr=1000)])
+
+
+def test_google_chirp3_long_clip_batch(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "proj")
+    monkeypatch.setenv("CHIRP3_GCS_BUCKET", "bkt")
+    fakes, client = _chirp3_fakes()
+    bucket = fakes["google.cloud.storage"].Client.return_value.bucket.return_value
+    bucket.name = "bkt"
+    blob = NS(name=None, upload_from_string=mock.MagicMock(), delete=mock.MagicMock())
+
+    def make_blob(name):
+        blob.name = name
+        return blob
+
+    bucket.blob.side_effect = make_blob
+
+    class AnyUri(dict):
+        def __getitem__(self, uri):
+            assert uri == f"gs://bkt/{blob.name}"
+            return NS(transcript=NS(results=[NS(alternatives=[NS(transcript="ארוך")])]))
+
+    client.batch_recognize.return_value.result.return_value = NS(results=AnyUri())
+    _, transcribe = load_engine("google_chirp3", fakes, model_path="chirp_3")
+    assert_contract(transcribe([make_entry(56, sr=1000)]), 1, ["ארוך"])
+    blob.delete.assert_called_once()
+    client.recognize.assert_not_called()
+
+
+def test_google_speech():
+    fakes = {**stub_modules("google.cloud.speech", "google.cloud.storage"), **fake_librosa()}
+    speech = fakes["google.cloud.speech"]
+    speech.SpeechClient.return_value.long_running_recognize.return_value.result.return_value = NS(
+        results=[NS(alternatives=[NS(transcript="שלום")]), NS(alternatives=[NS(transcript="עולם")])]
+    )
+    bucket = fakes["google.cloud.storage"].Client.return_value.get_bucket.return_value
+    _, transcribe = load_engine("google_speech", fakes, model_path="default")
+    assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
+    assert speech.RecognitionConfig.call_args.kwargs["language_code"] == "he-IL"
+    wav = bucket.blob.return_value.upload_from_string.call_args.args[0]
+    assert soundfile.info(io.BytesIO(wav)).samplerate == 16000
+
+
+def test_openai_api(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    fakes = {**stub_modules("openai", "pydub")}
+    create = fakes["openai"].OpenAI.return_value.audio.transcriptions.create
+    create.return_value = NS(text="שלום")
+
+    _, transcribe = load_engine("openai_api", fakes, model_path="whisper-1")
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert extras[0] == {"mode": "batch", "usage": None}
+    assert create.call_args.kwargs["language"] == "he"
+    assert "languages" not in create.call_args.kwargs
+
+
+def test_openai_api_gpt_transcribe_uses_language_list(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    fakes = stub_modules("openai", "pydub")
+    create = fakes["openai"].OpenAI.return_value.audio.transcriptions.create
+    create.return_value = NS(text="שלום")
+    _, transcribe = load_engine("openai_api", fakes, model_path="gpt-transcribe")
+    transcribe([make_entry()])
+    assert create.call_args.kwargs["languages"] == ["he"]
+    assert "language" not in create.call_args.kwargs
+
+
+@pytest.mark.parametrize("variant,has_prompt", [("empty", False), ("en", True), ("he", True)])
+def test_openai_audio_llm(variant, has_prompt):
+    fakes = stub_modules("openai")
+    create = fakes["openai"].OpenAI.return_value.chat.completions.create
+    usage = mock.MagicMock()
+    usage.model_dump.return_value = {"prompt_tokens_details": {"audio_tokens": 120}}
+    create.return_value = NS(choices=[NS(message=NS(content="Transcript: שלום"))], usage=usage, model="gpt-audio-1.5-x")
+
+    _, transcribe = load_engine("openai_audio_llm", fakes, model_path=f"gpt-audio-1.5@{variant}")
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert json.loads(extras[0]["usage"]) == {"prompt_tokens_details": {"audio_tokens": 120}}
+    assert extras[0]["model_version"] == "gpt-audio-1.5-x"
+    call = create.call_args.kwargs
+    assert call["model"] == "gpt-audio-1.5"
+    assert call["modalities"] == ["text"]
+    assert "temperature" not in call
+    content = call["messages"][0]["content"]
+    assert (content[0]["type"] == "text") == has_prompt
+    assert content[-1]["type"] == "input_audio"
+    assert content[-1]["input_audio"]["format"] == "wav"
+
+
+def _openai_with_errors():
+    fakes = stub_modules("openai")
+    errors = {name: type(name, (Exception,), {}) for name in
+              ("RateLimitError", "APIConnectionError", "APITimeoutError", "InternalServerError")}
+    for name, cls in errors.items():
+        setattr(fakes["openai"], name, cls)
+    return fakes, errors
+
+
+def test_openai_audio_llm_no_retry_without_credit():
+    fakes, errors = _openai_with_errors()
+    quota = errors["RateLimitError"]("Error code: 429 - You have no credits remaining.")
+    quota.code = "insufficient_quota"
+    create = fakes["openai"].OpenAI.return_value.chat.completions.create
+    create.side_effect = quota
+    module, transcribe = load_engine("openai_audio_llm", fakes, model_path="gpt-audio-1.5@he")
+    with pytest.raises(module.QuotaExceeded):
+        transcribe([make_entry()])
+    assert create.call_count == 1
+
+
+def test_openai_audio_llm_retries_rate_limits():
+    fakes, errors = _openai_with_errors()
+    create = fakes["openai"].OpenAI.return_value.chat.completions.create
+    create.side_effect = [errors["RateLimitError"]("slow down"), NS(choices=[NS(message=NS(content="שלום"))])]
+    _, transcribe = load_engine("openai_audio_llm", fakes, model_path="gpt-audio-1.5@he")
+    assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    assert create.call_count == 2
+
+
+def test_openai_audio_llm_none_content():
+    fakes = stub_modules("openai")
+    fakes["openai"].OpenAI.return_value.chat.completions.create.return_value = NS(
+        choices=[NS(message=NS(content=None))]
+    )
+    _, transcribe = load_engine("openai_audio_llm", fakes, model_path="gpt-audio-1.5@he")
+    assert_contract(transcribe([make_entry()]), 1, [""])
+
+
+def test_runpod_faster_whisper(monkeypatch):
+    monkeypatch.setenv("RUNPOD_API_KEY", "k")
+    monkeypatch.setenv("RUNPOD_ENDPOINT", "ep")
+    fakes = stub_modules("runpod", "pydub")
+    run_sync = fakes["runpod"].Endpoint.return_value.run_sync
+    run_sync.return_value = [{"result": [{"text": "שלום"}, {"text": "עולם"}]}]
+    _, transcribe = load_engine("runpod_faster_whisper", fakes, model_path="ivrit-ai/whisper-large-v3-turbo-ct2")
+    assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
+    assert run_sync.call_args.args[0]["model"] == "ivrit-ai/whisper-large-v3-turbo-ct2"
+
+
+def test_soniox(monkeypatch):
+    monkeypatch.setenv("SONIOX_API_KEY", "k")
+    fakes = stub_modules("soniox.client", "soniox.types")
+    stt = fakes["soniox.client"].SonioxClient.return_value.stt
+    stt.transcribe_and_wait_with_tokens.return_value = NS(tokens=[NS(text="של"), NS(text="ום")])
+    _, transcribe = load_engine("soniox", fakes, model_path="stt-async-v4")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert stt.transcribe_and_wait_with_tokens.call_args.kwargs["model"] == "stt-async-v4"
+    assert fakes["soniox.types"].CreateTranscriptionConfig.call_args.kwargs == {"language_hints": ["he"]}
+
+
+def test_soniox_realtime(monkeypatch):
+    monkeypatch.setenv("SONIOX_API_KEY", "k")
+    fakes = stub_modules("soniox.client", "soniox.types")
+    session = fakes["soniox.client"].SonioxClient.return_value.realtime.stt.connect.return_value.__enter__.return_value
+    sent = []
+    session.send_bytes.side_effect = lambda chunks: sent.extend(chunks)
+
+    def events():
+        yield NS(error_code=None, tokens=[NS(text="של", is_final=True), NS(text="x", is_final=False)], finished=False)
+        yield NS(error_code=None, tokens=[NS(text="ום", is_final=True)], finished=True)
+
+    session.receive_events.side_effect = lambda: events()
+    _, transcribe = load_engine("soniox", fakes, model_path="stt-rt-v4")
+    (extra,) = assert_contract(transcribe([make_entry(0.3)]), 1, ["שלום"])
+    assert extra["mode"] == "realtime"
+    assert extra["ttft_s"] is not None and extra["ttft_s"] <= extra["time_to_first_final_s"]
+    assert extra["finalize_latency_s"] is not None
+    config = fakes["soniox.types"].RealtimeSTTConfig.call_args.kwargs
+    assert config["audio_format"] == "pcm_s16le" and config["sample_rate"] == 16000
+    assert config["language_hints"] == ["he"]
+
+
+def test_soniox_realtime_unfinished_session_raises(monkeypatch):
+    monkeypatch.setenv("SONIOX_API_KEY", "k")
+    fakes = stub_modules("soniox.client", "soniox.types")
+    session = fakes["soniox.client"].SonioxClient.return_value.realtime.stt.connect.return_value.__enter__.return_value
+    session.receive_events.side_effect = lambda: iter([NS(error_code=None, tokens=[], finished=False)])
+    _, transcribe = load_engine("soniox", fakes, model_path="stt-rt-v4")
+    with pytest.raises(RuntimeError, match="before finishing"):
+        transcribe([make_entry(0.1)])
+
+
+@pytest.mark.parametrize(
+    "model,expected",
+    [
+        ("enhanced", {"language": "he", "model": "enhanced"}),
+        ("melia-1", {"language": "multi", "model": "melia-1", "language_hints": ["he"]}),
+    ],
+)
+def test_speechmatics(model, expected):
+    fakes = stub_modules("speechmatics.batch")
+    batch = fakes["speechmatics.batch"]
+    batch.Client.return_value.transcribe.return_value = " שלום \n"
+    _, transcribe = load_engine("speechmatics", fakes, model_path=model)
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert batch.TranscriptionConfig.call_args.kwargs == expected
+    assert batch.Client.return_value.transcribe.call_args.kwargs["format_type"] == batch.FormatType.TXT
+
+
+def test_yoob(monkeypatch):
+    monkeypatch.setenv("YOOB_API_KEY", "k")
+    fakes = stub_modules("openai")
+    create = fakes["openai"].OpenAI.return_value.audio.transcriptions.create
+    create.return_value = NS(text=" שלום ")
+    _, transcribe = load_engine("yoob", fakes, model_path="yoob-asr")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert fakes["openai"].OpenAI.call_args.kwargs["base_url"] == "https://tts-api.yoob.com/v1"
+    assert create.call_args.kwargs["language"] == "he"
+
+
+# --- Local models --------------------------------------------------------------------------------
+
+
+def test_faster_whisper():
+    fakes = stub_modules("faster_whisper")
+    model = fakes["faster_whisper"].WhisperModel.return_value
+    model.transcribe.return_value = ([NS(text="שלום"), NS(text="עולם")], None)
+    _, transcribe = load_engine("faster_whisper", fakes, model_path="m", device="cuda:1")
+    assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
+    assert fakes["faster_whisper"].WhisperModel.call_args.kwargs == {"device": "cuda", "device_index": 1}
+    assert model.transcribe.call_args.kwargs["language"] == "he"
+
+
+def test_ivrit_streaming():
+    fakes = stub_modules("ivrit")
+    session = fakes["ivrit"].load_model.return_value.create_session.return_value
+    session.get_full_text.return_value = "שלום"
+    _, transcribe = load_engine("ivrit_streaming", fakes, model_path="m", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    session.flush.assert_called()
+
+
+@pytest.mark.parametrize("as_tuple", [False, True])
+def test_nemo(as_tuple):
+    fakes = {**stub_modules("nemo.collections.asr.models"), **fake_librosa()}
+    model = fakes["nemo.collections.asr.models"].ASRModel.from_pretrained.return_value
+    hyps = [NS(text=" שלום "), "עולם"]
+    model.transcribe.return_value = (hyps, hyps) if as_tuple else hyps
+    _, transcribe = load_engine("nemo", fakes, model_path="org/parakeet-he", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", "עולם"])
+    audios = model.transcribe.call_args.args[0]
+    assert [len(a) for a in audios] == [16000, 8000]  # 8 kHz clip resampled to 16 kHz
+
+
+def test_nemo_local_file():
+    fakes = {**stub_modules("nemo.collections.asr.models"), **fake_librosa()}
+    asr = fakes["nemo.collections.asr.models"].ASRModel
+    asr.restore_from.return_value.transcribe.return_value = ["שלום"]
+    load_engine("nemo", fakes, model_path="model.nemo", device="cpu")
+    asr.restore_from.assert_called_once_with("model.nemo", map_location="cpu")
+
+
+def test_nemotron_asr():
+    fakes = stub_modules("ivrit")
+    fakes["ivrit"].load_model.return_value.transcribe.return_value = {"text": " שלום "}
+    _, transcribe = load_engine("nemotron_asr", fakes, model_path=None, device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert fakes["ivrit"].load_model.call_args.kwargs["engine"] == "nemotron-asr"
+
+
+def test_omnilingual():
+    fakes = stub_modules(
+        "omnilingual_asr.models.inference.pipeline", "omnilingual_asr.models.wav2vec2_llama.model"
+    )
+    pipeline = fakes["omnilingual_asr.models.inference.pipeline"].ASRInferencePipeline.return_value
+    pipeline.transcribe.return_value = ["שלום", "עולם"]
+    _, transcribe = load_engine("omnilingual", fakes, model_path="omniASR_LLM_7B", device="cpu")
+    assert_contract(transcribe([make_entry(), make_entry()]), 2, ["שלום", "עולם"])
+    assert pipeline.transcribe.call_args.kwargs["lang"] == ["heb_Hebr", "heb_Hebr"]
+
+
+def test_amazon_transcribe_stream_sends_raw_pcm(monkeypatch):
+    fakes = {
+        **stub_modules("boto3", "requests", "amazon_transcribe.client", "amazon_transcribe.handlers", "amazon_transcribe.model"),
+        **fake_librosa(),
+    }
+    fakes["boto3"].session.Session.return_value.region_name = "eu-west-1"
+    module, transcribe = load_engine("amazon_transcribe", fakes, model_path="stream")
+    sent = {}
+
+    async def fake_stream(audio_bytes, region):
+        sent.update(n=len(audio_bytes), region=region)
+        return "שלום"
+
+    monkeypatch.setattr(module, "process_stream_audio", fake_stream)
+    assert_contract(transcribe([make_entry(1.0)]), 1, ["שלום"])
+    assert sent == {"n": 16000 * 2, "region": "eu-west-1"}  # 16-bit samples only, no WAV header
+
+
+@pytest.mark.parametrize("device", [None, "auto"])
+def test_openai_whisper_device(device):
+    fakes = stub_modules("whisper", "transformers", "pydub")
+    load_engine("openai_whisper", fakes, model_path="large-v3", device=device)
+    to = fakes["whisper"].load_model.return_value.to
+    if device is None:
+        to.assert_not_called()
+    else:
+        assert to.call_args.args[0] in ("cpu", "cuda")
+
+
+def test_openai_whisper(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    fakes = stub_modules("whisper", "transformers", "pydub")
+    exported = []
+
+    def export(path, format):
+        exported.append(path)
+        open(path, "wb").close()
+
+    fakes["pydub"].AudioSegment.from_file.return_value.export.side_effect = export
+    fakes["whisper"].load_model.return_value.transcribe.return_value = {"text": "שלום"}
+    _, transcribe = load_engine("openai_whisper", fakes, model_path="large-v3", device=None)
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert len(set(exported)) == 2  # one temp file per call, not a shared "temp.mp3"
+    assert list(tmp_path.iterdir()) == []  # nothing left in the working directory
+    assert fakes["whisper"].load_model.return_value.transcribe.call_args.kwargs["language"] == "he"
+
+
+def test_sherpa_onnx_streaming(tmp_path):
+    fakes = {**stub_modules("sherpa_onnx", "huggingface_hub"), **fake_librosa()}
+    recognizer = fakes["sherpa_onnx"].OnlineRecognizer.from_transducer.return_value
+    recognizer.is_ready.return_value = False
+    recognizer.get_result.return_value = " שלום "
+    _, transcribe = load_engine("sherpa_onnx_streaming", fakes, model_path=str(tmp_path), device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    fakes["huggingface_hub"].snapshot_download.assert_not_called()  # local dir used as is
+
+
+@pytest.mark.parametrize("device,expected", [("auto", None), ("cpu", "cpu")])
+def test_transformers(device, expected):
+    fakes = {**stub_modules("transformers"), **fake_librosa()}
+    tf = fakes["transformers"]
+    model = tf.WhisperForConditionalGeneration.from_pretrained.return_value
+    tf.WhisperProcessor.from_pretrained.return_value.batch_decode.return_value = ["שלום"]
+    _, transcribe = load_engine("transformers", fakes, model_path="ivrit-ai/whisper", device=device)
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    (target,) = model.to.call_args.args
+    assert target != "auto"  # "auto" is not a torch device
+    if expected:
+        assert target == expected
+    assert model.generate.call_args.kwargs["language"] == "he"
+
+
+def test_transformers_pipeline():
+    fakes = stub_modules("transformers")
+    asr = fakes["transformers"].pipeline.return_value
+    asr.side_effect = lambda inputs, batch_size: [{"text": f" t{i} "} for i in range(len(inputs))]
+    _, transcribe = load_engine("transformers_pipeline", fakes, model_path="org/m", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["t0", "t1"])
+    inputs = asr.call_args.args[0]
+    assert [i["sampling_rate"] for i in inputs] == [16000, 8000]
+
+
+def test_whisper_cpp():
+    fakes = stub_modules("ivrit", "pydub")
+    fakes["ivrit"].load_model.return_value.transcribe.return_value = {"text": "שלום"}
+    _, transcribe = load_engine("whisper_cpp", fakes, model_path="m", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert fakes["ivrit"].load_model.call_args.kwargs == {"engine": "whisper-cpp", "model": "m", "device": "cpu"}
+
+
+# --- Real-time (websocket) engines -----------------------------------------------------------
+
+LATENCY_KEYS = {"ttft_s", "time_to_first_final_s", "finalize_latency_s", "audio_send_s"}
+
+
+def _rt_engine(name, model_path, ws, monkeypatch, env):
+    """Load a websocket engine with `connect` replaced by one returning `ws`; returns (transcribe, calls)."""
+    from conftest import fake_connect
+
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    calls = []
+    fakes = stub_modules("websockets.sync.client")
+    fakes["websockets.sync.client"].connect = fake_connect(ws, calls)
+    _, transcribe = load_engine(name, fakes, model_path=model_path)
+    return transcribe, calls
+
+
+def _first_audio(predicate):
+    """A script step: reply once, on the first client message matching predicate."""
+    state = {"done": False}
+
+    def step(sent):
+        if not state["done"] and predicate(sent):
+            state["done"] = True
+            return True
+        return False
+
+    return step
+
+
+def _check_latencies(extra):
+    assert extra["mode"] == "realtime"
+    assert LATENCY_KEYS <= set(extra)
+    assert extra["ttft_s"] is not None and extra["time_to_first_final_s"] is not None
+
+
+def test_speechmatics_rt(monkeypatch):
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return [{"message": "AddPartialTranscript", "metadata": {"transcript": "של"}}] if first_audio(sent) else []
+        msg = json.loads(sent)
+        if msg["message"] == "StartRecognition":
+            return [{"message": "RecognitionStarted", "id": "sess-1"}]
+        if msg["message"] == "EndOfStream":
+            # Multilingual sessions send metadata.transcript without spaces: the text must come from results.
+            words = [
+                {"type": "word", "alternatives": [{"content": "שלום"}]},
+                {"type": "word", "alternatives": [{"content": "עולם"}]},
+                {"type": "punctuation", "attaches_to": "previous", "alternatives": [{"content": "."}]},
+            ]
+            return [
+                {"message": "AddTranscript", "metadata": {"transcript": "שלוםעולם."}, "results": words},
+                {"message": "AddTranscript", "metadata": {"transcript": ""}, "results": []},
+                {"message": "EndOfTranscript"},
+            ]
+        return []
+
+    from conftest import FakeWebSocket
+
+    ws = FakeWebSocket(script)
+    transcribe, calls = _rt_engine("speechmatics_rt", "melia-1", ws, monkeypatch, {"SPEECHMATICS_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם."])
+    assert calls[0]["url"] == "wss://eu.rt.speechmatics.com/v2"
+    assert calls[0]["headers"]["Authorization"] == "Bearer k"
+    start, end = ws.json_sent()[0], ws.json_sent()[-1]
+    assert start["transcription_config"]["model"] == "melia-1"
+    assert start["transcription_config"]["language"] == "multi"
+    assert start["transcription_config"]["language_hints"] == ["he"]
+    assert start["audio_format"] == {"type": "raw", "encoding": "pcm_s16le", "sample_rate": 16000}
+    assert end == {"message": "EndOfStream", "last_seq_no": sum(isinstance(m, bytes) for m in ws.sent)}
+    assert len(ws.audio_sent()) == 16000  # 0.5 s of 16-bit 16 kHz
+    _check_latencies(extras[0])
+    assert extras[0]["session_id"] == "sess-1"
+
+
+def test_speechmatics_rt_language_for_monolingual_models():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("smrt", ENGINES_DIR / "speechmatics_rt_engine.py")
+    with mock.patch.dict("sys.modules", {**stub_modules("websockets.sync.client", "dotenv")}):
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    config = module.start_message("enhanced")["transcription_config"]
+    assert config["language"] == "he" and "language_hints" not in config
+
+
+def test_elevenlabs_rt(monkeypatch):
+    import base64
+
+    from conftest import FakeWebSocket
+
+    import threading
+
+    first_audio = _first_audio(lambda s: not json.loads(s)["commit"])
+
+    def drained():
+        # Mid-stream messages reach the receiver long before the clip ends in a live session; here the
+        # sender is not paced, so wait for the receiver to handle them before the next chunk.
+        while ws._queue:
+            threading.Event().wait(0.01)
+        threading.Event().wait(0.05)
+
+    def script(sent):
+        msg = json.loads(sent)
+        if msg["commit"]:
+            return [{"message_type": "committed_transcript", "text": "עולם"}]
+        if first_audio(sent):
+            # A server auto-commit mid-stream is kept, not mistaken for the answer to our final commit.
+            return [{"message_type": "partial_transcript", "text": "של"}, {"message_type": "committed_transcript", "text": "שלום"}]
+        drained()
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"message_type": "session_started", "session_id": "s1"}])
+    transcribe, calls = _rt_engine("elevenlabs_rt", "scribe_v3_live", ws, monkeypatch, {"ELEVENLABS_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["xi-api-key"] == "k"
+    url = calls[0]["url"]
+    assert url.startswith("wss://api.elevenlabs.io/v1/speech-to-text/realtime?")
+    for param in ("model_id=scribe_v3_live", "language_code=heb", "audio_format=pcm_16000", "commit_strategy=manual"):
+        assert param in url
+    chunks = ws.json_sent()
+    assert chunks[-1] == {"message_type": "input_audio_chunk", "audio_base_64": "", "commit": True, "sample_rate": 16000}
+    assert sum(len(base64.b64decode(c["audio_base_64"])) for c in chunks) == 16000
+    _check_latencies(extras[0])
+    assert extras[0]["commits"] == 2 and extras[0]["session_id"] == "s1"
+
+
+def test_elevenlabs_rt_raises_on_error(monkeypatch):
+    from conftest import FakeWebSocket
+
+    ws = FakeWebSocket(opening=[{"message_type": "quota_exceeded", "error": "no credits"}])
+    transcribe, _ = _rt_engine("elevenlabs_rt", "scribe_v3_live", ws, monkeypatch, {"ELEVENLABS_API_KEY": "k"})
+    with pytest.raises(RuntimeError, match="quota_exceeded"):
+        transcribe([make_entry(0.5)])
+
+
+def test_deepgram_rt(monkeypatch):
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def results(text, is_final):
+        return {"type": "Results", "is_final": is_final, "channel": {"alternatives": [{"transcript": text}]},
+                "metadata": {"model_info": {"name": "general-nova-3"}}}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return [results("של", False), results("שלום", True)] if first_audio(sent) else []
+        if json.loads(sent) == {"type": "CloseStream"}:
+            return [results("עולם", True), {"type": "Metadata", "request_id": "r1", "duration": 0.5}]
+        return []
+
+    ws = FakeWebSocket(script)
+    transcribe, calls = _rt_engine("deepgram_rt", "nova-3", ws, monkeypatch, {"DEEPGRAM_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5, sr=8000)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["Authorization"] == "Token k"
+    url = calls[0]["url"]
+    for param in ("model=nova-3", "language=he", "encoding=linear16", "sample_rate=16000", "interim_results=true"):
+        assert param in url
+    assert len(ws.audio_sent()) == 16000  # resampled from 8 kHz
+    _check_latencies(extras[0])
+    assert extras[0]["request_id"] == "r1" and extras[0]["billed_duration_s"] == 0.5
+
+
+def test_assemblyai_rt(monkeypatch):
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: isinstance(s, bytes))
+
+    def turn(order, text, end):
+        return {"type": "Turn", "turn_order": order, "transcript": text, "end_of_turn": end}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            # Turn 0 is superseded by its final version; only the latest per turn_order counts.
+            return [turn(0, "של", False), turn(0, "שלום", True)] if first_audio(sent) else []
+        if json.loads(sent) == {"type": "Terminate"}:
+            return [turn(1, "עולם", True), {"type": "Termination", "audio_duration_seconds": 0.5}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "Begin", "id": "s1", "configuration": {"model": "assemblyai-stt-3-7-realtime"}}])
+    transcribe, calls = _rt_engine("assemblyai_rt", None, ws, monkeypatch, {"ASSEMBLYAI_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["headers"]["Authorization"] == "k"  # no Bearer prefix
+    url = calls[0]["url"]
+    assert url.startswith("wss://streaming.assemblyai.com/v3/ws?")
+    for param in ("speech_model=assemblyai-stt-3-7-realtime", "sample_rate=16000", "encoding=pcm_s16le"):
+        assert param in url
+    assert "language_codes" not in url
+    # Chunks must be 20-1000 ms; the last one may be shorter only if the clip is.
+    assert all(len(m) == 3200 for m in ws.sent if isinstance(m, bytes))
+    _check_latencies(extras[0])
+    assert extras[0]["turns"] == 2 and extras[0]["model_used"] == "assemblyai-stt-3-7-realtime"
+
+
+def test_openai_rt(monkeypatch):
+    import base64
+
+    from conftest import FakeWebSocket
+
+    first_audio = _first_audio(lambda s: json.loads(s)["type"] == "input_audio_buffer.append")
+    item = "conversation.item.input_audio_transcription"
+
+    def script(sent):
+        kind = json.loads(sent)["type"]
+        if kind == "session.update":
+            return [{"type": "session.updated"}]
+        if kind == "input_audio_buffer.append":
+            return [{"type": f"{item}.delta", "delta": "של"}] if first_audio(sent) else []
+        if kind == "input_audio_buffer.commit":
+            return [{"type": "input_audio_buffer.committed", "item_id": "i1"},
+                    {"type": f"{item}.completed", "item_id": "i1", "transcript": "שלום עולם",
+                     "usage": {"type": "duration", "seconds": 0.5}}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "session.created"}])
+    transcribe, calls = _rt_engine("openai_rt", "gpt-live-transcribe", ws, monkeypatch, {"OPENAI_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום עולם"])
+    assert calls[0]["url"] == "wss://api.openai.com/v1/realtime?intent=transcription"
+    assert calls[0]["headers"]["Authorization"] == "Bearer k"
+    sent = ws.json_sent()
+    audio_input = sent[0]["session"]["audio"]["input"]
+    assert sent[0]["session"]["type"] == "transcription"
+    assert audio_input["format"] == {"type": "audio/pcm", "rate": 24000}
+    assert audio_input["transcription"] == {"model": "gpt-live-transcribe", "languages": ["he"]}
+    assert audio_input["turn_detection"] is None
+    assert sent[-1] == {"type": "input_audio_buffer.commit"}
+    audio = b"".join(base64.b64decode(m["audio"]) for m in sent if m["type"] == "input_audio_buffer.append")
+    assert len(audio) == 24000  # 0.5 s at 24 kHz, 16-bit
+    _check_latencies(extras[0])
+    assert json.loads(extras[0]["usage"]) == {"type": "duration", "seconds": 0.5}
+
+
+def test_openai_rt_single_language_models_and_failures(monkeypatch):
+    from conftest import FakeWebSocket
+
+    def script(sent):
+        if json.loads(sent)["type"] == "session.update":
+            return [{"type": "session.updated"}]
+        if json.loads(sent)["type"] == "input_audio_buffer.commit":
+            return [{"type": "conversation.item.input_audio_transcription.failed",
+                     "error": {"code": "audio_unintelligible", "message": "x"}}]
+        return []
+
+    ws = FakeWebSocket(script, opening=[{"type": "session.created"}])
+    transcribe, _ = _rt_engine("openai_rt", "gpt-realtime-whisper", ws, monkeypatch, {"OPENAI_API_KEY": "k"})
+    with pytest.raises(RuntimeError, match="audio_unintelligible"):
+        transcribe([make_entry(0.5)])
+    assert ws.json_sent()[0]["session"]["audio"]["input"]["transcription"] == {"model": "gpt-realtime-whisper", "language": "he"}

@@ -2,7 +2,8 @@
 
 Two families, chosen by --model:
 
-* Dedicated transcription models (id contains "transcribe", e.g. gemini-3.5-transcribe):
+* Dedicated transcription models (id contains "transcribe", e.g. gemini-transcribe-1;
+  gemini-3.5-transcribe is the previous generation with the same request schema):
   generate_content with audio_transcription_config, language he-IL, no prompt.
 
 * General multimodal models (e.g. gemini-3.8-flash), for the "LLMs that take audio" category.
@@ -33,6 +34,7 @@ PROMPTS = {
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 _LABEL = re.compile(r"^(transcript(ion)?|תמלול)\s*:\s*", re.IGNORECASE)
+_QUOTE_PAIRS = {('"', '"'), ("'", "'"), ("“", "”"), ("“", "“"), ("”", "”"), ("„", "“"), ("„", "”"), ("«", "»")}
 
 
 def clean_llm_output(text: str) -> str:
@@ -40,7 +42,7 @@ def clean_llm_output(text: str) -> str:
     text = (text or "").strip()
     text = _FENCE.sub("", text).strip()
     text = _LABEL.sub("", text).strip()
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'“”":
+    if len(text) >= 2 and (text[0], text[-1]) in _QUOTE_PAIRS:
         text = text[1:-1].strip()
     return text
 
@@ -53,7 +55,7 @@ def parse_model_path(model_path: str):
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
-    model_path = kwargs.get("model_path") or "gemini-3.5-transcribe"
+    model_path = kwargs.get("model_path") or "gemini-transcribe-1"
     model, variant = parse_model_path(model_path)
     dedicated = "transcribe" in model
 

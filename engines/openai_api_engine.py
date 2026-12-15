@@ -1,14 +1,29 @@
 import io
+import json
 import soundfile
 import pydub
 import os
 import time
 from openai import OpenAI
 from typing import Dict, Any, Callable, Tuple
+from dotenv import load_dotenv
+
+
+def _as_json(obj):
+    """Usage/metadata objects from SDK responses as a JSON string for the results CSV (None if absent)."""
+    if obj is None:
+        return None
+    if hasattr(obj, "model_dump"):
+        obj = obj.model_dump()
+    elif hasattr(obj, "dict") and callable(obj.dict):
+        obj = obj.dict()
+    return json.dumps(obj, default=str, ensure_ascii=False)
 
 
 def create_app(**kwargs) -> Callable:
-    model_path = kwargs.get("model_path", "whisper-1")  # Default to whisper-1 if not specified
+    load_dotenv()
+
+    model_path = kwargs.get("model_path") or "gpt-transcribe"  # whisper-1 and gpt-4o-*-transcribe shut down 2027-02-26
     
     print('Initializing OpenAI client, model_path: ', model_path)
 
@@ -40,7 +55,7 @@ def create_app(**kwargs) -> Callable:
                 **language_args,
             )
             transcription_time = time.time() - start_time
-            return response.text, transcription_time
+            return response.text, transcription_time, {"mode": "batch", "usage": _as_json(getattr(response, "usage", None))}
         except Exception as e:
             print(f"Exception calling OpenAI Whisper API: {e}")
             raise e

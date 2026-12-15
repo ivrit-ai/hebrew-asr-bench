@@ -45,6 +45,16 @@ class HebrewTextNormalizer:
         return self.whisper_normalizer(text)
 
 
+def load_eval_dataset(dataset_name, config_name, split, revision=None):
+    """Load one split. revision pins the Hub commit (sha, tag or branch) so a run can be reproduced."""
+    kwargs = {"trust_remote_code": True}
+    if config_name:
+        kwargs["name"] = config_name
+    if revision:
+        kwargs["revision"] = revision
+    return datasets.load_dataset(dataset_name, **kwargs)[split]
+
+
 def process_entry(args):
     batch_start_i, entries, transcribe_fn, text_column, normalizer, benchmark_timing = args
 
@@ -56,8 +66,12 @@ def process_entry(args):
         results = [results]
 
     entry_data_list = []
-    for j, (entry, (raw_eval_text, transcription_time)) in enumerate(zip(entries, results)):
+    for j, (entry, result) in enumerate(zip(entries, results)):
         i = batch_start_i + j
+        # Engines return (text, seconds) or (text, seconds, extra): extra is a dict of per-call
+        # measurements and metadata (e.g. time to first token), stored as engine_<key> columns.
+        raw_eval_text, transcription_time = result[0], result[1]
+        engine_extra = result[2] if len(result) > 2 and result[2] else {}
         
         if isinstance(entry, str):
             raw_ref_text = ""
@@ -72,8 +86,7 @@ def process_entry(args):
                 res = transcribe_fn([entry])  # call single for benchmark
                 if isinstance(res, list):
                     res = res[0]
-                _, t = res
-                all_times.append(t)
+                all_times.append(res[1])
             transcription_times_json = json.dumps(all_times)
         else:
             transcription_times_json = None
@@ -101,6 +114,9 @@ def process_entry(args):
         
         if transcription_times_json:
             entry_data["transcription_times"] = transcription_times_json
+
+        for key, value in engine_extra.items():
+            entry_data[f"engine_{key}"] = value
 
         for key in entry.keys():
             if key not in ["audio", text_column]:
@@ -199,6 +215,7 @@ def _mp_worker(
     benchmark_timing,
     batch_size: int,
     result_queue,
+    dataset_revision=None,
 ):
     """Worker process: loads the engine and model on the assigned device, processes its dataset shard.
 
@@ -222,10 +239,7 @@ def _mp_worker(
         # Each worker loads the dataset independently to avoid serializing
         # large audio arrays across process boundaries.
         print(f"[Worker {rank}] Loading dataset {dataset_name!r} ({dataset_split})...")
-        if dataset_name_arg:
-            ds = datasets.load_dataset(dataset_name, name=dataset_name_arg, trust_remote_code=True)[dataset_split]
-        else:
-            ds = datasets.load_dataset(dataset_name, trust_remote_code=True)[dataset_split]
+        ds = load_eval_dataset(dataset_name, dataset_name_arg, dataset_split, dataset_revision)
 
         normalizer = HebrewTextNormalizer()
 
@@ -261,6 +275,7 @@ def evaluate_model_multiprocess(
     devices: list,
     benchmark_timing=None,
     batch_size: int = 1,
+    dataset_revision=None,
 ) -> pandas.DataFrame:
     """Evaluate a model using one worker process per device.
 
@@ -325,6 +340,7 @@ def evaluate_model_multiprocess(
                 benchmark_timing,
                 batch_size,
                 result_queue,
+                dataset_revision,
             ),
         )
         p.start()
@@ -422,6 +438,8 @@ if __name__ == "__main__":
         "--dataset", type=str, required=True, help="Dataset to evaluate in format dataset_name:<split>:<text_column>"
     )
     parser.add_argument("--name", type=str, required=False, help="Optional name parameter for dataset.load_dataset")
+    parser.add_argument("--revision", type=str, default=None,
+                        help="Dataset revision on the Hub (commit sha, tag or branch); default: latest")
     parser.add_argument("--output", type=str, default="evaluation_results.csv", help="Output CSV file path")
     parser.add_argument("--workers", type=int, default=1, help="Number of parallel workers to use for evaluation")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite exists outputs, otherwise - reuse them")
@@ -468,10 +486,7 @@ if __name__ == "__main__":
         # sharding. We avoid loading audio here to keep memory lean; each
         # worker reloads the full dataset.
         print(f"Loading dataset {args.dataset} (to determine length)...")
-        if args.name:
-            ds_meta = datasets.load_dataset(dataset_name, name=args.name, trust_remote_code=True)[dataset_split]
-        else:
-            ds_meta = datasets.load_dataset(dataset_name, trust_remote_code=True)[dataset_split]
+        ds_meta = load_eval_dataset(dataset_name, args.name, dataset_split, args.revision)
         ds_length = len(ds_meta)
         del ds_meta  # free before spawning to keep parent memory footprint small
 
@@ -487,6 +502,7 @@ if __name__ == "__main__":
             devices=devices,
             benchmark_timing=args.benchmark_timing,
             batch_size=args.batch_size,
+            dataset_revision=args.revision,
         )
 
         # Add model and dataset info as columns
@@ -494,6 +510,7 @@ if __name__ == "__main__":
         results_df["dataset"] = dataset_name
         results_df["dataset_split"] = dataset_split
         results_df["engine"] = args.engine
+        results_df["dataset_revision"] = args.revision
 
         results_df.to_csv(args.output, encoding="utf-8", index=False)
         print(f"Results saved to {args.output}")
@@ -507,10 +524,7 @@ if __name__ == "__main__":
         transcribe_fn = engine.create_app(model_path=args.model, device=args.device)
 
         print(f"Loading dataset {args.dataset}...")
-        if args.name:
-            ds = datasets.load_dataset(dataset_name, name=args.name, trust_remote_code=True)[dataset_split]
-        else:
-            ds = datasets.load_dataset(dataset_name, trust_remote_code=True)[dataset_split]
+        ds = load_eval_dataset(dataset_name, args.name, dataset_split, args.revision)
 
         print(f"Beginning evaluation with {args.workers} workers.")
         results_df = evaluate_model(transcribe_fn, ds, ds_text_column, args.workers, args.benchmark_timing, args.batch_size)
@@ -520,6 +534,7 @@ if __name__ == "__main__":
         results_df["dataset"] = dataset_name
         results_df["dataset_split"] = dataset_split
         results_df["engine"] = args.engine
+        results_df["dataset_revision"] = args.revision
 
         results_df.to_csv(args.output, encoding="utf-8", index=False)
         print(f"Results saved to {args.output}")

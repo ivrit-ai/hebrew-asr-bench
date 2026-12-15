@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import datetime
 import json
 import os
 import platform
@@ -41,6 +42,14 @@ def check_access(dataset_name: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def dataset_revision(repo_id: str) -> str | None:
+    """Commit sha of the dataset on the Hub, recorded as the dataset version. None if unavailable."""
+    try:
+        return HfApi().dataset_info(repo_id).sha
+    except Exception:
+        return None
 
 
 def collect_machine_info() -> dict:
@@ -139,6 +148,23 @@ def main():
         ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
     ]
 
+    # run.json: what summarize.py needs to build the leaderboard's summary.json
+    run_meta_path = os.path.join(args.output_dir, "run.json")
+    run_meta = {}
+    if os.path.exists(run_meta_path):
+        with open(run_meta_path, encoding="utf-8") as f:
+            run_meta = json.load(f)
+    if run_meta and (run_meta.get("model"), run_meta.get("engine")) != (args.model, engine_path.name):
+        # The CSVs here belong to another model or engine; reusing them would mislabel its scores.
+        if not args.overwrite:
+            raise SystemExit(
+                f"{args.output_dir} holds results for {run_meta.get('model')!r} ({run_meta.get('engine')}). "
+                "Use another --output-dir, or --overwrite to replace them."
+            )
+        run_meta = {}
+    run_meta.update({"model": args.model, "engine": engine_path.name})
+    run_meta.setdefault("datasets", {})
+
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
         if not check_access(ds_path):
@@ -149,6 +175,11 @@ def main():
             continue
 
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
+        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
+        reused = os.path.exists(output_file) and not args.overwrite
+        hf_id, _, rest = ds_path.partition(":")
+        # Pin the Hub head commit and pass it to evaluate_model.py, so the recorded revision is the data scored.
+        revision = None if reused else dataset_revision(hf_id)
 
         print(f"Evaluating {ds_path}...")
 
@@ -178,6 +209,9 @@ def main():
             cmd.append("--overwrite")
         if ds_name:
             cmd.extend(["--name", ds_name])
+        if revision:
+            # Load exactly the commit recorded in run.json.
+            cmd.extend(["--revision", revision])
         if args.benchmark_timing:
             cmd.extend(["--benchmark-timing", str(args.benchmark_timing)])
 
@@ -186,6 +220,20 @@ def main():
         except subprocess.CalledProcessError as e:
             print(f"Error evaluating {ds_path}: {e}")
             continue
+
+        if reused and ds_output_name in run_meta["datasets"]:
+            continue
+        run_meta["datasets"][ds_output_name] = {
+            "hf_id": hf_id,
+            "config": ds_name,
+            "split": rest.split(":")[0] or "test",
+            "revision": revision,
+            "date": None if reused else datetime.date.today().isoformat(),
+        }
+        dates = [d["date"] for d in run_meta["datasets"].values() if d.get("date")]
+        run_meta["date"] = max(dates) if dates else None
+        with open(run_meta_path, "w", encoding="utf-8") as f:
+            json.dump(run_meta, f, indent=2)
 
 
 if __name__ == "__main__":

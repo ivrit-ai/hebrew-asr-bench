@@ -81,8 +81,10 @@ def create_app(**kwargs) -> Callable:
     # Load the model using ivrit
     model = ivrit.load_model(**load_args)
 
-    def transcribe_fn(entry):
-        return transcribe(model, entry)
+    def transcribe_fn(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe(model, entry) for entry in entries]
 
     return transcribe_fn
 

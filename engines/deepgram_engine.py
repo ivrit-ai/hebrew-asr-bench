@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import time
 from typing import Callable
@@ -6,6 +7,17 @@ from typing import Callable
 import soundfile
 from dotenv import load_dotenv
 from deepgram import DeepgramClient
+
+
+def _as_json(obj):
+    """Usage/metadata objects from SDK responses as a JSON string for the results CSV (None if absent)."""
+    if obj is None:
+        return None
+    if hasattr(obj, "model_dump"):
+        obj = obj.model_dump()
+    elif hasattr(obj, "dict") and callable(obj.dict):
+        obj = obj.dict()
+    return json.dumps(obj, default=str, ensure_ascii=False)
 
 
 def create_app(**kwargs) -> Callable:
@@ -38,7 +50,14 @@ def create_app(**kwargs) -> Callable:
             transcription_time = time.time() - start_time
 
             text = response.results.channels[0].alternatives[0].transcript or ""
-            return text, transcription_time
+            metadata = getattr(response, "metadata", None)
+            extra = {
+                "mode": "batch",
+                "request_id": getattr(metadata, "request_id", None),
+                "billed_duration_s": getattr(metadata, "duration", None),
+                "model_info": _as_json(getattr(metadata, "model_info", None)),
+            }
+            return text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling Deepgram API: {e}")
             raise e

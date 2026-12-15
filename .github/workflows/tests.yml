@@ -1,0 +1,21 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      # setup-uv with python-version already creates and activates .venv.
+      - name: Install (CPU torch, no real API calls in CI)
+        run: |
+          uv pip install --torch-backend cpu torch
+          uv pip install --group test --group api
+      - run: uv run --no-project pytest -q

@@ -6,9 +6,12 @@ import librosa
 import time
 from typing import Dict, Any, Callable, Tuple
 from google.cloud import speech, storage
+from dotenv import load_dotenv
 
 
 def create_app(**kwargs) -> Callable:
+    load_dotenv()
+
     speech_client = speech.SpeechClient()
     storage_client = storage.Client()
     bucket_name = "stt-evaluation-audio-bucket"
@@ -21,19 +24,17 @@ def create_app(**kwargs) -> Callable:
         bucket.lifecycle_rules = [{"action": {"type": "Delete"}, "condition": {"age": 2}}]
         bucket.update()
 
-    def transcribe(entry):
+    def transcribe_one(entry):
         # Convert audio to proper format
         audio_data = librosa.resample(entry["audio"]["array"], orig_sr=entry["audio"]["sampling_rate"], target_sr=16000)
 
-        # Save to temporary file
-        temp_filename = f"/tmp/{uuid.uuid4()}.wav"
-        soundfile.write(temp_filename, audio_data, 16000, format="WAV")
+        wav_buffer = io.BytesIO()
+        soundfile.write(wav_buffer, audio_data, 16000, format="WAV")
 
         # Upload to GCS
         blob_name = f"audio/{uuid.uuid4()}.wav"
         blob = bucket.blob(blob_name)
-        blob.upload_from_filename(temp_filename)
-        os.remove(temp_filename)
+        blob.upload_from_string(wav_buffer.getvalue(), content_type="audio/wav")
 
         gcs_uri = f"gs://{bucket_name}/{blob_name}"
         audio = speech.RecognitionAudio(uri=gcs_uri)
@@ -51,5 +52,10 @@ def create_app(**kwargs) -> Callable:
         blob.delete()
 
         return " ".join(result.alternatives[0].transcript for result in response.results), transcription_time
+
+    def transcribe(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_one(entry) for entry in entries]
 
     return transcribe

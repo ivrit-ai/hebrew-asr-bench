@@ -101,7 +101,9 @@ def create_app(**kwargs) -> Callable:
     # Load the model using ivrit
     model = ivrit.load_model(**load_args)
 
-    def transcribe_fn(entry):
-        return transcribe_streaming(model, entry, chunk_duration_in_seconds)
+    def transcribe_fn(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_streaming(model, entry, chunk_duration_in_seconds) for entry in entries]
 
     return transcribe_fn

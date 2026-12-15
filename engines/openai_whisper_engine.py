@@ -1,10 +1,12 @@
 import io
 import os
+import tempfile
 import time
 from typing import Callable, Tuple
 
 import pydub
 import soundfile
+import torch
 import whisper
 from transformers import WhisperForConditionalGeneration
 
@@ -46,22 +48,34 @@ def create_app(**kwargs) -> Callable:
         model = copy_hf_model_weights_to_openai_model_weights(tuned_model, model)
 
     device: str = kwargs.get("device", None)
+    if device == "auto":  # run_bench's default; not a torch device
+        device = "cuda" if torch.cuda.is_available() else "cpu"
     if device:
         model.to(device)
 
-    def transcribe(entry):
+    def transcribe_one(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
         wav_buffer.seek(0)
 
         audio = pydub.AudioSegment.from_file(wav_buffer, format="wav")
-        audio.export("temp.mp3", format="mp3")
+        # A unique file per call: a fixed name collides when --workers > 1.
+        fd, mp3_path = tempfile.mkstemp(suffix=".mp3")
+        os.close(fd)
+        try:
+            audio.export(mp3_path, format="mp3")
 
-        start_time = time.time()
-        result = model.transcribe("temp.mp3", language="he", beam_size=5, best_of=5)
-        transcription_time = time.time() - start_time
-        os.remove("temp.mp3")
+            start_time = time.time()
+            result = model.transcribe(mp3_path, language="he", beam_size=5, best_of=5)
+            transcription_time = time.time() - start_time
+        finally:
+            os.remove(mp3_path)
 
         return result["text"], transcription_time
+
+    def transcribe(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_one(entry) for entry in entries]
 
     return transcribe

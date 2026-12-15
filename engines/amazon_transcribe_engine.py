@@ -10,6 +10,7 @@ from typing import Dict, Any, Callable, Tuple
 from amazon_transcribe.client import TranscribeStreamingClient
 from amazon_transcribe.handlers import TranscriptResultStreamHandler
 from amazon_transcribe.model import TranscriptEvent
+from dotenv import load_dotenv
 
 
 def ensure_transcription_bucket(s3_client):
@@ -27,8 +28,8 @@ def ensure_transcription_bucket(s3_client):
     return bucket_name
 
 
-async def process_stream_audio(audio_bytes):
-    client = TranscribeStreamingClient(region="us-west-2")
+async def process_stream_audio(audio_bytes, region):
+    client = TranscribeStreamingClient(region=region)
     stream = await client.start_stream_transcription(
         language_code="he-IL",
         media_sample_rate_hz=16000,
@@ -57,7 +58,18 @@ async def process_stream_audio(audio_bytes):
     return " ".join(transcript)
 
 
+def _per_entry(transcribe_one: Callable) -> Callable:
+    def transcribe(entries):
+        if not isinstance(entries, list):
+            entries = [entries]
+        return [transcribe_one(entry) for entry in entries]
+
+    return transcribe
+
+
 def create_app(**kwargs) -> Callable:
+    load_dotenv()
+
     model_type = kwargs.get("model_path")  # 'batch' or 'stream'
     transcribe_client = boto3.client("transcribe")
 
@@ -102,9 +114,10 @@ def create_app(**kwargs) -> Callable:
             else:
                 raise Exception(f"Transcription job failed: {status}")
 
-        return transcribe_batch
+        return _per_entry(transcribe_batch)
 
     elif model_type == "stream":
+        stream_region = boto3.session.Session().region_name or "us-west-2"
 
         def transcribe_stream(entry):
             audio_data = librosa.resample(
@@ -113,16 +126,17 @@ def create_app(**kwargs) -> Callable:
             if len(audio_data) / 16000 < 0.5:
                 return "", 0.0
 
-            wav_buffer = io.BytesIO()
-            soundfile.write(wav_buffer, audio_data, 16000, format="WAV")
-            audio_bytes = wav_buffer.getvalue()
+            # Streaming takes raw PCM: a WAV header would be read as audio samples.
+            pcm_buffer = io.BytesIO()
+            soundfile.write(pcm_buffer, audio_data, 16000, format="RAW", subtype="PCM_16")
+            audio_bytes = pcm_buffer.getvalue()
 
             start_time = time.time()
-            result = asyncio.run(process_stream_audio(audio_bytes))
+            result = asyncio.run(process_stream_audio(audio_bytes, stream_region))
             transcription_time = time.time() - start_time
             return result, transcription_time
 
-        return transcribe_stream
+        return _per_entry(transcribe_stream)
 
     else:
         raise ValueError("model_type must be 'stream' or 'batch'")
