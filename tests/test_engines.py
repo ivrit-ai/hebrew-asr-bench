@@ -467,6 +467,17 @@ def test_speechmatics(model, expected):
     assert client.get_transcript.call_args.kwargs["format_type"] == batch.FormatType.TXT
 
 
+def test_speechmatics_failed_text_download_does_not_resubmit():
+    fakes = stub_modules("speechmatics.batch")
+    client = fakes["speechmatics.batch"].Client.return_value
+    client.transcribe.return_value = NS(job=NS(id="job-1", duration=1.0), transcript_text="שלום")
+    client.get_transcript.side_effect = RuntimeError("503")
+    _, transcribe = load_engine("speechmatics", fakes, model_path="enhanced")
+    (extra,) = assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    assert extra["text_source"] == "json"
+    assert client.transcribe.call_count == 1  # the job is paid for once
+
+
 def test_yoob(monkeypatch):
     monkeypatch.setenv("YOOB_API_KEY", "k")
     fakes = stub_modules("openai")

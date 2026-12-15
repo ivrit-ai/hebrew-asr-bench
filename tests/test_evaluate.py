@@ -370,3 +370,33 @@ def test_overwriting_removes_stale_responses(tmp_path):
     stale.write_bytes(b"old")
     evaluate_model.save_responses(pandas.DataFrame({"id": [0]}), str(tmp_path / "o.csv"))
     assert not stale.exists()
+
+
+def test_clip_without_a_response_is_null(tmp_path):
+    output = str(tmp_path / "o.csv")
+    df = evaluate_model.save_responses(pandas.DataFrame([{"id": 0, "raw_response": {"a": 1}}, {"id": 1}]), output)
+    assert list(df.columns) == ["id"]
+    with gzip.open(evaluate_model.responses_path(output), "rt", encoding="utf-8") as f:
+        assert f.read().splitlines() == ['{"id": 0, "response": {"a": 1}}', '{"id": 1, "response": null}']
+
+
+def test_half_an_emoji_can_be_saved(tmp_path):
+    """A streamed message can end in the middle of a surrogate pair, which UTF-8 files can't hold."""
+    half = json.loads('"\\ud83d"')
+    row = evaluate_model.process_entry(
+        (0, make_entry(text="שלום"), lambda entries: [("שלום" + half, 0.1, {"raw_response": {"t": half, "p": float("nan")}})],
+         "text", evaluate_model.HebrewTextNormalizer(), None)
+    )[0]
+    assert row["predicted_text"] == "שלום?" and row["raw_response"] == {"t": "?", "p": None}
+    partial = evaluate_model.PartialResults(str(tmp_path / "o.csv"), {"model": "m"})
+    partial.start()
+    partial.add([row])
+    partial.load()
+    assert partial.rows[0]["raw_response"] == {"t": "?", "p": None}
+
+
+def test_response_files_are_gitignored():
+    import pathlib
+
+    ignored = (pathlib.Path(evaluate_model.__file__).parent / ".gitignore").read_text(encoding="utf-8").split()
+    assert {"*.responses.jsonl.gz", "*.partial.jsonl"} <= set(ignored)

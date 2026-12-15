@@ -68,6 +68,10 @@ def code_version() -> dict:
         return {"commit": None, "modified": None}
 
 
+def installed_packages() -> dict:
+    return {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()}
+
+
 def utc_now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
@@ -79,7 +83,6 @@ def collect_machine_info() -> dict:
         "python_version": platform.python_version(),
         "processor": platform.processor(),
         "machine": platform.machine(),
-        "packages": {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
     }
     
     # Try to get CPU count
@@ -156,13 +159,6 @@ def main() -> int:
     # Create output directory if it doesn't exist
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # Collect and save machine info
-    machine_info = collect_machine_info()
-    machine_info_path = os.path.join(args.output_dir, "machine.json")
-    with open(machine_info_path, "w") as f:
-        json.dump(machine_info, f, indent=2)
-    print(f"Machine info saved to {machine_info_path}")
-
     # Define dataset configurations as list of tuples
     datasets = [
         ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
@@ -190,6 +186,7 @@ def main() -> int:
     run_meta.setdefault("datasets", {})
 
     code = code_version()
+    machine_saved = False
     missing = {}
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
@@ -245,6 +242,14 @@ def main() -> int:
         if args.benchmark_timing:
             cmd.extend(["--benchmark-timing", str(args.benchmark_timing)])
 
+        if not reused and not machine_saved:
+            # Only when something runs: reusing results must not replace the record of the machine that made them.
+            machine_info_path = os.path.join(args.output_dir, "machine.json")
+            with open(machine_info_path, "w") as f:
+                json.dump(collect_machine_info(), f, indent=2)
+            print(f"Machine info saved to {machine_info_path}")
+            machine_saved = True
+
         resumed = not args.overwrite and not reused and os.path.exists(f"{output_file}.partial.jsonl")
         started_at = utc_now()
         try:
@@ -276,6 +281,7 @@ def main() -> int:
                 "devices": args.devices,
                 "benchmark_timing": args.benchmark_timing,
                 "code": code,
+                "packages": installed_packages(),
             }
         dates = [d["date"] for d in run_meta["datasets"].values() if d.get("date")]
         run_meta["date"] = max(dates) if dates else None

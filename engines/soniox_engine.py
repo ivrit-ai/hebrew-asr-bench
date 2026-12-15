@@ -45,7 +45,7 @@ def create_app(**kwargs) -> Callable:
             transcription_time = time.time() - start_time
 
             text = "".join(token.text for token in result.tokens)
-            extra = {"mode": "batch", "transcript_id": getattr(result, "id", None), "raw_response": result}
+            extra = {"mode": "batch", "raw_response": result}
             return text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling Soniox API: {e}")

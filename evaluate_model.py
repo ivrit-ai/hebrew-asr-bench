@@ -8,6 +8,7 @@ import enum
 import gzip
 import importlib.util
 import json
+import math
 import os
 import threading
 
@@ -85,10 +86,20 @@ def speech_start_seconds(array, sampling_rate):
     return round(float(starts[0] * hop / sampling_rate), 3) if len(starts) else None
 
 
+def encodable(text):
+    """text with lone surrogates (e.g. half of an emoji) replaced: they can't be written to a UTF-8 file."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def to_jsonable(obj, depth=0):
     """Plain JSON data for a provider response: SDK models, protobuf messages, dataclasses or plain objects."""
-    if obj is None or isinstance(obj, (str, int, float, bool)) and not isinstance(obj, enum.Enum):
-        return obj
+    if not isinstance(obj, enum.Enum):
+        if isinstance(obj, str):
+            return encodable(obj)
+        if isinstance(obj, float):
+            return float(obj) if math.isfinite(obj) else None  # NaN is not valid JSON
+        if obj is None or isinstance(obj, (int, bool)):
+            return obj
     if depth > 30:
         return str(obj)
     if isinstance(obj, enum.Enum):
@@ -98,7 +109,7 @@ def to_jsonable(obj, depth=0):
     if isinstance(obj, (datetime.date, datetime.datetime)):
         return obj.isoformat()
     if isinstance(obj, dict):
-        return {str(k): to_jsonable(v, depth + 1) for k, v in obj.items()}
+        return {encodable(str(k)): to_jsonable(v, depth + 1) for k, v in obj.items()}
     if isinstance(obj, (list, tuple, set)):
         return [to_jsonable(v, depth + 1) for v in obj]
     if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
@@ -111,9 +122,9 @@ def to_jsonable(obj, depth=0):
     if hasattr(obj, "DESCRIPTOR"):  # protobuf
         from google.protobuf.json_format import MessageToDict
 
-        return MessageToDict(obj)
+        return to_jsonable(MessageToDict(obj), depth + 1)
     if hasattr(obj, "item"):  # numpy scalar
-        return obj.item()
+        return to_jsonable(obj.item(), depth + 1)
     if hasattr(obj, "__dict__"):
         return {k: to_jsonable(v, depth + 1) for k, v in vars(obj).items() if not k.startswith("_")}
     return str(obj)
@@ -123,10 +134,10 @@ def response_to_json(raw):
     """to_jsonable, but never fails: by now the transcription is paid for."""
     try:
         data = to_jsonable(raw)
-        json.dumps(data)
+        json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
         return data
     except Exception as exc:
-        return {"unserializable": f"{type(raw).__name__}: {exc}"}
+        return {"unserializable": encodable(f"{type(raw).__name__}: {exc}")}
 
 
 def responses_path(output):
@@ -142,7 +153,9 @@ def save_responses(results_df, output):
         return results_df
     with gzip.open(f"{path}.tmp", "wt", encoding="utf-8") as f:
         for id_, raw in zip(results_df["id"], results_df["raw_response"]):
-            f.write(json.dumps({"id": int(id_), "response": raw}, ensure_ascii=False) + "\n")
+            if isinstance(raw, float):  # pandas fills rows without a response with NaN
+                raw = None
+            f.write(json.dumps({"id": int(id_), "response": raw}, ensure_ascii=False, allow_nan=False) + "\n")
     os.replace(f"{path}.tmp", path)
     return results_df.drop(columns="raw_response")
 
@@ -163,7 +176,7 @@ def process_entry(args):
         # Engines return (text, seconds) or (text, seconds, extra): extra is a dict of per-call
         # measurements and metadata (e.g. time to first token), stored as engine_<key> columns.
         # extra["raw_response"], the provider's full response, goes to a separate file: see save_responses.
-        raw_eval_text, transcription_time = result[0], result[1]
+        raw_eval_text, transcription_time = encodable(result[0]), result[1]
         engine_extra = dict(result[2]) if len(result) > 2 and result[2] else {}
         raw_response = engine_extra.pop("raw_response", None)
         

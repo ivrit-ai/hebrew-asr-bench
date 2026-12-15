@@ -29,27 +29,35 @@ def create_app(**kwargs) -> Callable:
     client = Client()
 
     @retry(tries=3, delay=2, backoff=2)
-    def plain_text(job_id):
-        # The text to score is the server's own plain text; a second download of a finished job is not billed.
+    def download_text(job_id):
         return client.get_transcript(job_id, format_type=FormatType.TXT)
 
     @retry(tries=3, delay=2, backoff=2)
-    def transcribe_one(entry):
+    def run_job(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
         wav_buffer.seek(0)
 
         start_time = time.time()
         result = client.transcribe(wav_buffer, config=job_config, wait=60, format_type=FormatType.JSON)
-        transcription_time = time.time() - start_time
+        return result, time.time() - start_time
 
+    def transcribe_one(entry):
+        result, transcription_time = run_job(entry)
         extra = {
             "mode": "batch",
-            "job_id": result.job.id,
             "billed_duration_s": result.job.duration,
+            "text_source": "txt",
             "raw_response": result,
         }
-        return (plain_text(result.job.id) or "").strip(), transcription_time, extra
+        # The text to score is the server's own plain text; a second download of a finished job is not billed.
+        # Outside run_job's retries: a failed download must not submit, and pay for, the job again.
+        try:
+            text = download_text(result.job.id)
+        except Exception as exc:
+            print(f"Speechmatics: plain text download failed, using the JSON transcript instead: {exc}")
+            text, extra["text_source"] = result.transcript_text, "json"
+        return (text or "").strip(), transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):
