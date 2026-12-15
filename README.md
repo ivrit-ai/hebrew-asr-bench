@@ -136,14 +136,9 @@ vendor's model with the same id isn't mislabelled.
 - **Per-clip outputs:** an HF dataset repo, via `publish_results.py`:
 
 ```bash
-python publish_results.py --stage publish/                                   # stage and check only
+python publish_results.py --stage publish/                                   # stage only
 python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
 ```
-
-The ivrit.ai test sets (`ivrit-ai/eval-d1`, `ivrit-ai/eval-whatsapp`) are private. Their references are never
-published: by default those sets get no per-clip file at all (the aggregate WER is in `summary.json`), and
-`--private-outputs` adds model outputs only, without references, error counts or metadata. The script refuses to
-upload if any staged file breaks this.
 
 ### Engine metadata and timing
 

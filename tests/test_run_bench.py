@@ -1,4 +1,6 @@
 import json
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -43,6 +45,8 @@ def test_run_json(tmp_path, monkeypatch):
     assert meta["date"] == run_bench.datetime.date.today().isoformat()
     assert meta["datasets"]["hebrew_speech_kan"]["split"] == "validation"
     assert len(calls) == 4
+    # Run through the interpreter: Windows cannot execute evaluate_model.py directly.
+    assert all(c[0] == sys.executable and Path(c[1]).is_absolute() and Path(c[1]).is_file() for c in calls)
     fleurs_cmd = next(c for c in calls if "google/fleurs:test:transcription" in c)
     assert fleurs_cmd[fleurs_cmd.index("--name") + 1] == "he_il"
     assert fleurs_cmd[fleurs_cmd.index("--revision") + 1] == "sha-google/fleurs"  # loads the recorded commit

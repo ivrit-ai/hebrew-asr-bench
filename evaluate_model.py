@@ -253,6 +253,9 @@ def _mp_worker(
                 batch_idx = shard_indices[i : i + batch_size]
                 batch = list(ds.select(batch_idx))
                 batch_results = process_entry((batch_idx[0], batch, transcribe_fn, text_column, normalizer, benchmark_timing))
+                # process_entry numbers a batch consecutively, but shards are round-robin: restore the dataset indices.
+                for row, idx in zip(batch_results, batch_idx):
+                    row["id"] = idx
                 result_queue.put(batch_results)
 
     except Exception as exc:
