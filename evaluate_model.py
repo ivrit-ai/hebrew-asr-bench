@@ -648,7 +648,6 @@ if __name__ == "__main__":
     dataset_split = dataset_parts[1] if len(dataset_parts) > 1 else "test"
     ds_text_column = dataset_parts[2] if len(dataset_parts) > 2 else "text"
 
-    output_exists = os.path.exists(args.output)
     partial = PartialResults(args.output, {
         "model": args.model,
         "engine": os.path.basename(args.engine),
@@ -661,7 +660,9 @@ if __name__ == "__main__":
     if not args.overwrite:
         partial.load()
 
-    if output_exists and not args.overwrite:
+    # Saved clips next to a CSV come from an interrupted --overwrite run: finish that one, the CSV is the old result.
+    reuse_output = os.path.exists(args.output) and not args.overwrite and not partial.rows
+    if reuse_output:
         results_df = pandas.read_csv(args.output)
     elif args.parallel_mode == "process":
         # --- Process-based parallelism via torch.multiprocessing ---
@@ -722,7 +723,7 @@ if __name__ == "__main__":
                                     done_rows=partial.rows, on_rows=partial.add)
 
 
-    if not output_exists or args.overwrite:
+    if not reuse_output:
         results_df = save_responses(results_df, args.output)
         # Add model and dataset info as columns
         results_df["model"] = args.model

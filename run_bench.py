@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
-from huggingface_hub.errors import RepositoryNotFoundError, GatedRepoError
+from huggingface_hub.errors import GatedRepoError
 
 
 def extract_hf_model_path(ds_path: str) -> str:
@@ -19,7 +19,7 @@ def extract_hf_model_path(ds_path: str) -> str:
 
 
 def is_dataset_gated(dataset_name: str) -> bool:
-    """Check if a Hugging Face dataset is gated."""
+    """Check if a Hugging Face dataset is gated. False if that can't be told, e.g. offline."""
     api = HfApi()
     try:
         api.auth_check(
@@ -30,10 +30,24 @@ def is_dataset_gated(dataset_name: str) -> bool:
             token=False,
         )
         return False  # If auth_check succeeds, the dataset is not gated
-    except (RepositoryNotFoundError, GatedRepoError) as e:
-        if isinstance(e, GatedRepoError):
-            return True  # Dataset exists but is gated
-        return False  # Dataset doesn't exist or is private
+    except GatedRepoError:
+        return True  # Dataset exists but is gated
+    except Exception:
+        return False  # Dataset doesn't exist or is private, or the Hub can't be reached
+
+
+def interrupted_run(output_file: str, run: dict) -> dict | None:
+    """First line of <output_file>.partial.jsonl if it holds clips of this same run (see PartialResults in
+    evaluate_model.py), else None. The dataset revision may differ: a resumed run continues with the one it began with.
+    """
+    try:
+        with open(f"{output_file}.partial.jsonl", encoding="utf-8") as f:
+            header = json.loads(f.readline())
+            json.loads(f.readline())  # at least one clip was saved
+    except (OSError, ValueError):
+        return None
+    same = isinstance(header, dict) and all(key in header and header[key] == value for key, value in run.items())
+    return header if same else None
 
 
 def check_access(dataset_name: str) -> bool:
@@ -191,8 +205,19 @@ def main() -> int:
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
-        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata.
-        reused = os.path.exists(output_file) and not args.overwrite
+        interrupted = None
+        if not args.overwrite:
+            interrupted = interrupted_run(output_file, {
+                "model": args.model,
+                "engine": engine_path.name,
+                "dataset": ds_path,
+                "name": ds_name,
+                "benchmark_timing": args.benchmark_timing or None,
+                "batch_size": int(args.batch_size),
+            })
+        # evaluate_model.py reuses an existing CSV unless --overwrite: keep that CSV's recorded metadata. With clips of
+        # an interrupted run next to it, the CSV is the old one that an --overwrite run was replacing.
+        reused = os.path.exists(output_file) and not args.overwrite and not interrupted
         # A finished dataset needs no access: rerunning offline must not report it as missing.
         if not reused and not check_access(ds_path):
             gated_msg = " (this is a gated dataset)" if is_dataset_gated(ds_path) else ""
@@ -204,7 +229,10 @@ def main() -> int:
 
         hf_id, _, rest = ds_path.partition(":")
         # Pin the Hub head commit and pass it to evaluate_model.py, so the recorded revision is the data scored.
-        revision = None if reused else dataset_revision(hf_id)
+        if interrupted:
+            revision = interrupted["revision"]
+        else:
+            revision = None if reused else dataset_revision(hf_id)
 
         print(f"Evaluating {ds_path}...")
 
@@ -250,7 +278,6 @@ def main() -> int:
             print(f"Machine info saved to {machine_info_path}")
             machine_saved = True
 
-        resumed = not args.overwrite and not reused and os.path.exists(f"{output_file}.partial.jsonl")
         started_at = utc_now()
         try:
             subprocess.run(cmd, check=True)
@@ -273,7 +300,7 @@ def main() -> int:
             run_meta["datasets"][ds_output_name]["run"] = {
                 "started_at": started_at,
                 "finished_at": utc_now(),
-                "resumed": resumed,
+                "resumed": interrupted is not None,
                 "workers": args.workers,
                 "batch_size": int(args.batch_size),
                 "parallel_mode": args.parallel_mode,

@@ -96,7 +96,10 @@ def create_app(**kwargs) -> Callable:
         if device_index is not None:
             load_args['device_index'] = device_index
 
-    print(f'Loading ivrit streaming model: {model_path} on {device} with index: {device_index or 0}, chunk_duration: {chunk_duration_in_seconds}s')
+    print(
+        f'Loading ivrit streaming model: {model_path} on {device} with index: {device_index or 0}, '
+        f'chunk_duration: {chunk_duration_in_seconds}s'
+    )
     
     # Load the model using ivrit
     model = ivrit.load_model(**load_args)

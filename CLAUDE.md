@@ -29,7 +29,7 @@ python site/build.py                              # leaderboard page from result
 ```
 
 - `--dataset` is `hf_id:split:text_column`; `--name` is the HF config.
-- `evaluate_model.py` silently reuses an existing output CSV unless given `--overwrite`. Rows are saved to `<output>.partial.jsonl` as they arrive; rerun the same command to resume an interrupted run (`--overwrite` starts over).
+- `evaluate_model.py` silently reuses an existing output CSV unless given `--overwrite`. Rows are saved to `<output>.partial.jsonl` as they arrive; rerun the same command without `--overwrite` to resume an interrupted run, including an `--overwrite` run (`--overwrite` starts over). `interrupted_run` in `run_bench.py` must recognise the header `PartialResults` writes.
 - `nemo` and `hf-new` groups conflict with the `local` pins: one env each. If the checkout is in a synced folder such as Dropbox, keep the venv outside it.
 - Formatting config is black with line length 120 and isort's black profile; CI runs only pytest.
 
@@ -37,7 +37,7 @@ python site/build.py                              # leaderboard page from result
 
 Data flow: `run_bench.py` → (subprocess per dataset) `evaluate_model.py` → engine → `results/<run>/<dataset>.csv` + `run.json` → `summarize.py` → `results/summary.json` (read by the leaderboard page), and separately → `publish_results.py` → HF dataset repo with per-clip outputs.
 
-**Engines** are standalone files loaded by path, not a package. `create_app(model_path=..., device=..., **kwargs)` returns `transcribe(entries)`: a list of dataset entries in, a list of `(text, seconds)` or `(text, seconds, extra)` out, even for batch size 1. Keys of the `extra` dict become `engine_<key>` CSV columns and must be JSON-serializable. The exception is `raw_response`, the provider's full response as any SDK object: `evaluate_model.py` converts it and saves it to `<dataset>.responses.jsonl.gz`, which is not published. Every API engine must return it. Because they are loaded by path, `*_rt_engine.py` files add their own directory to `sys.path` to import `realtime_common`.
+**Engines** are standalone files loaded by path, not a package. `create_app(model_path=..., device=..., **kwargs)` returns `transcribe(entries)`: a list of dataset entries in, a list of `(text, seconds)` or `(text, seconds, extra)` out, even for batch size 1. Keys of the `extra` dict become `engine_<key>` CSV columns and must be JSON-serializable. The exception is `raw_response`, the provider's full response as any SDK object: `evaluate_model.py` converts it and saves it to `<dataset>.responses.jsonl.gz`, which is not published. Every API engine must return it. Request, job and session ids belong only there, since the CSVs are published; tests reject `*_id` keys in `extra`. Because they are loaded by path, `*_rt_engine.py` files add their own directory to `sys.path` to import `realtime_common`.
 
 **Parallelism** has two modes. `thread` shares one `transcribe` across `--workers` threads, so engines must be thread-safe. `process` spawns one worker per entry in `--devices`; each imports the engine and loads the dataset itself, to avoid inheriting a CUDA context.
 

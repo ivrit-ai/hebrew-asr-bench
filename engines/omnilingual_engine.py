@@ -9,7 +9,9 @@ from omnilingual_asr.models.inference.pipeline import ASRInferencePipeline
 from omnilingual_asr.models.wav2vec2_llama.model import Wav2Vec2LlamaBeamSearchConfig
 
 
-def transcribe_batch(pipeline: ASRInferencePipeline, entries: list[Dict[str, Any]], lang: str) -> list[Tuple[str, float]]:
+def transcribe_batch(
+    pipeline: ASRInferencePipeline, entries: list[Dict[str, Any]], lang: str
+) -> list[Tuple[str, float]]:
     temp_paths = []
     for entry in entries:
         # Handle audio loading if it's a path string

@@ -38,18 +38,23 @@ async def process_stream_audio(audio_bytes, region):
 
     transcript = []
     events = []
+    audio_start = None
 
     class EventHandler(TranscriptResultStreamHandler):
         async def handle_transcript_event(self, transcript_event: TranscriptEvent):
             results = transcript_event.transcript.results
-            events.append(results)
+            # Same shape as StreamClock.messages() in realtime_common.py: seconds after the first audio chunk.
+            t_s = round(time.monotonic() - audio_start, 4) if audio_start is not None else None
+            events.append({"t_s": t_s, "message": {"results": results}})
             for result in results:
                 if not result.is_partial:
                     for alt in result.alternatives:
                         transcript.append(alt.transcript)
 
     async def write_chunks():
+        nonlocal audio_start
         chunk_size = 1024 * 16
+        audio_start = time.monotonic()
         for i in range(0, len(audio_bytes), chunk_size):
             chunk = audio_bytes[i : i + chunk_size]
             await stream.input_stream.send_audio_event(audio_chunk=chunk)

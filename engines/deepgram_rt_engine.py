@@ -81,7 +81,8 @@ def create_app(**kwargs) -> Callable:
                     info["billed_duration_s"] = msg.get("duration")
                     return True
                 elif kind == "Error":
-                    raise RuntimeError(f"Deepgram error {msg.get('variant')}: {msg.get('description') or msg.get('message')}")
+                    detail = msg.get("description") or msg.get("message")
+                    raise RuntimeError(f"Deepgram error {msg.get('variant')}: {detail}")
                 return False
 
             rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)

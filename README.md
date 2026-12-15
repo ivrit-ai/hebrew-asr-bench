@@ -50,7 +50,8 @@ It writes to the output directory:
 - `machine.json`: the machine of the last run that transcribed something.
 
 If a run is interrupted, run the same command again without `--overwrite`: finished datasets are reused, and the
-interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed.
+interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed, on the dataset
+revision it began with. This also finishes an interrupted `--overwrite` run; until it is complete, the old CSV stays.
 
 To try an engine on a few clips first, call `evaluate_model.py` on one dataset:
 
