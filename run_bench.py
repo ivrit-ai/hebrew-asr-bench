@@ -8,6 +8,7 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
+from dotenv import load_dotenv
 from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError, GatedRepoError
 
@@ -109,7 +110,10 @@ def collect_machine_info() -> dict:
     return info
 
 
-def main():
+def main() -> int:
+    """Run the suite. Returns 1 if any dataset was skipped or failed, so a partial run is not taken for a full one."""
+    load_dotenv()  # HF_TOKEN: without it the gated ivrit.ai sets look inaccessible
+
     # Parse command line arguments
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", required=True, help="Path to engine script (e.g. engines/faster_whisper_engine.py)")
@@ -166,6 +170,7 @@ def main():
     run_meta.update({"model": args.model, "engine": engine_path.name})
     run_meta.setdefault("datasets", {})
 
+    missing = {}
     # Iterate over datasets and run evaluation
     for ds_path, ds_name, ds_output_name in datasets:
         if not check_access(ds_path):
@@ -173,6 +178,7 @@ def main():
             print(
                 f"Warning: Dataset '{ds_path}' is not accessible{gated_msg}. Ensure you are logged in to HF and have permission to access it."
             )
+            missing[ds_output_name] = "not accessible"
             continue
 
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
@@ -222,6 +228,7 @@ def main():
             subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
             print(f"Error evaluating {ds_path}: {e}")
+            missing[ds_output_name] = f"evaluate_model.py exited with code {e.returncode}"
             continue
 
         if reused and ds_output_name in run_meta["datasets"]:
@@ -238,6 +245,11 @@ def main():
         with open(run_meta_path, "w", encoding="utf-8") as f:
             json.dump(run_meta, f, indent=2)
 
+    print(f"\nDone: {len(datasets) - len(missing)} of {len(datasets)} datasets.")
+    for name, reason in missing.items():
+        print(f"  MISSING {name}: {reason}")
+    return 1 if missing else 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

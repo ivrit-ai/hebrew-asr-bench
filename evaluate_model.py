@@ -11,6 +11,7 @@ import jiwer
 import pandas
 import torch.multiprocessing as mp
 import whisper.normalizers
+from dotenv import load_dotenv
 from hebrew import Hebrew
 from tqdm import tqdm
 
@@ -434,6 +435,7 @@ def evaluate_model(transcribe_fn, ds, text_column, num_workers=1, benchmark_timi
     return pandas.DataFrame(entries_data)
 
 if __name__ == "__main__":
+    load_dotenv()  # HF_TOKEN for gated datasets; API engines load their own keys
     parser = argparse.ArgumentParser(description="Evaluate a speech-to-text model.")
     parser.add_argument("--engine", type=str, required=True, help="Path to engine script")
     parser.add_argument("--model", type=str, required=True, help="Model to use")

@@ -7,7 +7,14 @@ import pytest
 import run_bench
 
 
-def test_run_json(tmp_path, monkeypatch):
+@pytest.fixture(autouse=True)
+def env_file(monkeypatch):
+    """Never read a developer's real .env; stands in for one that holds HF_TOKEN."""
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.setattr(run_bench, "load_dotenv", lambda: monkeypatch.setenv("HF_TOKEN", "from-dotenv"))
+
+
+def test_run_json(tmp_path, monkeypatch, capsys):
     engine = tmp_path / "x_engine.py"
     engine.write_text("")
     out = tmp_path / "results" / "run1"
@@ -29,7 +36,11 @@ def test_run_json(tmp_path, monkeypatch):
         "sys.argv",
         ["run_bench.py", "--engine", str(engine), "--model", "m@he", "--output-dir", str(out)],
     )
-    run_bench.main()
+    assert run_bench.main() == 1
+    summary = capsys.readouterr().out
+    assert "Done: 3 of 5 datasets." in summary
+    assert "MISSING ivrit_ai_eval_whatsapp: not accessible" in summary
+    assert "MISSING saspeech: evaluate_model.py exited with code 1" in summary
 
     meta = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert meta["model"] == "m@he"
@@ -96,3 +107,17 @@ def test_overwrite_replaces_other_model(bench):
     meta = bench("other", "--overwrite")
     assert meta["model"] == "other"
     assert meta["datasets"]["fleurs"]["revision"] == "rev1"
+
+
+def test_env_is_loaded_before_access_checks(tmp_path, monkeypatch):
+    """HF_TOKEN in .env must reach the access checks, or the gated sets are skipped. A full run returns 0."""
+    engine = tmp_path / "x_engine.py"
+    engine.write_text("")
+    tokens = []
+    monkeypatch.setattr(run_bench, "collect_machine_info", lambda: {})
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: tokens.append(run_bench.os.environ.get("HF_TOKEN")) or True)
+    monkeypatch.setattr(run_bench, "dataset_revision", lambda repo: "sha")
+    monkeypatch.setattr(run_bench.subprocess, "run", lambda cmd, check: None)
+    monkeypatch.setattr("sys.argv", ["run_bench.py", "--engine", str(engine), "--model", "m", "--output-dir", str(tmp_path / "r")])
+    assert run_bench.main() == 0
+    assert tokens == ["from-dotenv"] * 5
