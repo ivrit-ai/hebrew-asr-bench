@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="he-IL" dir="rtl" data-theme="open-institute">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>לידרבורד תמלול עברית | ivrit.ai</title>
+  <meta name="description" content="השוואת דיוק של מודלי תמלול פתוחים ומסחריים לעברית, על סטי בדיקה ציבוריים. WER, מחיר ומהירות.">
+  <meta name="theme-color" content="#f7f6f3">
+  <link rel="canonical" href="{{BASE_URL}}/">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="alternate" type="application/json" href="leaderboard.json" title="Leaderboard (JSON)">
+  <link rel="alternate" type="text/csv" href="leaderboard.csv" title="Leaderboard (CSV)">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/themes.css">
+  <link rel="stylesheet" href="assets/leaderboard.css">
+  <script type="application/ld+json">{{JSONLD}}</script>
+  <script defer src="assets/leaderboard.js"></script>
+</head>
+<body>
+{{DEMO_BANNER}}
+<a class="skip-link" href="#board">דלג לטבלה</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="site-brand" href="https://www.ivrit.ai/"><img src="assets/mark.svg" alt="" width="42" height="42"><span dir="ltr">ivrit.ai</span></a>
+    <nav class="primary-nav" aria-label="ניווט ראשי">
+      <a href="#chart">גרף</a>
+      <a href="#method">שיטה</a>
+      <a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">GitHub</a>
+      <a class="button button-primary" href="https://app.ivrit.ai/">תמלול בחינם</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow">מדד תמלול עברית</p>
+    <h1>לידרבורד תמלול עברית</h1>
+    <p class="lead">כמה מדויק כל מודל תמלול בעברית, כמה הוא עולה וכמה מהר הוא עונה. {{N_MODELS}} מודלים פתוחים ומסחריים, {{N_SETS}} סטי בדיקה ציבוריים. ככל שהמספר נמוך יותר, המודל מדויק יותר.</p>
+    <p class="meta">התוצאות עודכנו ב-{{UPDATED}} · <a href="leaderboard.json">JSON</a> · <a href="leaderboard.csv">CSV</a></p>
+  </div>
+
+  <section id="board" class="block wide">
+    <div class="controls" role="group" aria-label="סינון">
+      <span class="controls-label">להציג:</span>
+      <label><input type="checkbox" class="cat-filter" value="open" checked> קוד פתוח</label>
+      <label><input type="checkbox" class="cat-filter" value="commercial" checked> מסחרי</label>
+      <label><input type="checkbox" class="cat-filter" value="audio-llm" checked> מודלי שפה עם אודיו</label>
+      <label><input type="checkbox" id="rt-only"> רק זמן אמת</label>
+      {{LEGACY_TOGGLE}}
+      <label class="search"><span class="screen-reader-text">חיפוש מודל</span><input type="search" id="q" placeholder="חיפוש מודל" dir="auto"></label>
+    </div>
+    <div class="table-wrap">
+      <table id="lb">
+        <caption class="screen-reader-text">שיעור שגיאות מילים (WER, באחוזים) לפי מודל וסט בדיקה. לחיצה על כותרת ממיינת.</caption>
+        <thead><tr>{{HEAD_COLS}}</tr></thead>
+        <tbody>
+{{ROWS}}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">WER באחוזים, נמוך יותר עדיף. הערך הטוב בכל עמודה מודגש. מעבר עם העכבר על ערך מראה את רווח הסמך שלו. הממוצע מחושב רק למודל שיש לו תוצאה בכל הסטים. מודלי שפה עם אודיו מוצגים כממוצע על שלוש הנחיות (ריקה, באנגלית ובעברית). המחירים הם מחירי מחירון מ-{{PRICING_DATE}}.</p>
+  </section>
+
+  <section id="chart" class="block wide">
+    <h2>דיוק מול עלות ומהירות</h2>
+    <div class="controls" role="group" aria-label="הגדרות הגרף">
+      <label>ציר אופקי
+        <select id="x-axis">
+          <option value="price">מחיר לשעת אודיו ($)</option>
+          <option value="first_final">זמן עד טקסט סופי ראשון (שניות, זמן אמת)</option>
+          <option value="finalize">המתנה לטקסט אחרי סוף הדיבור (שניות, זמן אמת)</option>
+        </select>
+      </label>
+      <label>דיוק לפי
+        <select id="y-axis"></select>
+      </label>
+    </div>
+    <figure>
+      <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
+      <figcaption id="chart-note">כל נקודה היא מודל. למטה עדיף (מדויק יותר), ושמאלה עדיף (זול או מהיר יותר). מודל בלי מחיר או בלי מדידת זמן לא מופיע בגרף. הקו המקווקו מחבר את המודלים שאף מודל אחר לא טוב מהם בשני הצירים.</figcaption>
+    </figure>
+  </section>
+
+  {{SLICES}}
+  {{SAMPLES}}
+
+  <section id="sets" class="block">
+    <h2>סטי הבדיקה</h2>
+    <ul class="sets">
+{{SETS}}
+    </ul>
+  </section>
+
+  <section id="method" class="block">
+    <h2>איך מודדים</h2>
+    <p>כל מודל מתמלל את אותם קבצים. התמלול והתמלול הידני עוברים אותו נרמול (הסרת ניקוד, פיסוק ותווים מיוחדים), ואז נספרות המילים שהוחלפו, נוספו או חסרו, מחולק במספר המילים בתמלול הידני. רווח הסמך (95%) מחושב בדגימה חוזרת של קטעים.</p>
+    <p>כל ההרצות, ההגדרות והפלטים לכל קטע נמצאים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>. מזהה הנרמול של התוצאות האלה: <code dir="ltr">{{NORMALIZER}}</code>. אם המזהה משתנה, אי אפשר להשוות לתוצאות ישנות.</p>
+    <p>במודלים של זמן אמת האודיו נשלח בקצב דיבור רגיל. הזמנים נמדדים מתחילת הדיבור בקטע, ורק בקטעים של 10 שניות ומעלה.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <a class="site-brand" href="https://www.ivrit.ai/"><span dir="ltr">ivrit.ai</span></a>
+      <p>מיזם ללא מטרות רווח לקידום התמיכה בעברית בבינה מלאכותית.</p>
+    </div>
+    <nav class="footer-links" aria-label="קישורים נוספים">
+      <a href="https://www.ivrit.ai/">האתר</a>
+      <a href="https://app.ivrit.ai/">תמלול בחינם</a>
+      <a href="https://huggingface.co/ivrit-ai">מאגרי מידע ומודלים</a>
+      <a href="https://github.com/ivrit-ai/hebrew-asr-bench">קוד הבנצ'מרק</a>
+      <a href="llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="lb-data">{{DATA}}</script>
+</body>
+</html>

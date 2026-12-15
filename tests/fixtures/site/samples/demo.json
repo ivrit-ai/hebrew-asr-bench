@@ -1,0 +1,33 @@
+{
+ "title": "קטע לדוגמה (נתוני בדיקה)",
+ "dataset": "ivrit_ai_eval_d1",
+ "clip_id": 17,
+ "audio": null,
+ "reference": "אז בעצם מה שקרה זה שהגענו לתל אביב בשמונה בבוקר והפגישה כבר התחילה",
+ "outputs": [
+  {
+   "model": "ivrit-ai/whisper-large-v3-turbo-ct2",
+   "name": "ivrit-ai whisper large v3 turbo",
+   "category": "open",
+   "text": "אז בעצם מה שקרה זה שהגענו לתל אביב בשמונה בבוקר והפגישה כבר התחילה"
+  },
+  {
+   "model": "scribe_v3",
+   "name": "ElevenLabs Scribe v3",
+   "category": "commercial",
+   "text": "אז בעצם מה שקרה, זה שהגענו לתל-אביב ב-8 בבוקר והפגישה כבר התחילה."
+  },
+  {
+   "model": "gpt-transcribe",
+   "name": "gpt-transcribe",
+   "category": "commercial",
+   "text": "אז בעצם מה שקרה שהגענו לתל אביב בשמונה בבוקר והפגישה התחילה כבר"
+  },
+  {
+   "model": "thewh1teagle/zipformer2-66m-streaming-he",
+   "name": "thewh1teagle/zipformer2-66m-streaming-he",
+   "category": "open",
+   "text": "אז בעצם מה קרה זה שהגענו לתל אביב שמונה בבוקר ופגישה כבר התחילה אה"
+  }
+ ]
+}

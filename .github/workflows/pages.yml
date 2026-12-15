@@ -1,0 +1,58 @@
+name: leaderboard site
+
+# Builds site/ from results/summary.json and publishes it to GitHub Pages.
+# Pull requests only build it (with the test fixture if results/summary.json is absent), they never publish.
+on:
+  push:
+    branches: [main]
+    paths: ["results/summary.json", "results/pricing.yaml", "site/**", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["results/summary.json", "results/pricing.yaml", "site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      has_results: ${{ steps.build.outputs.has_results }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Build
+        id: build
+        run: |
+          if [ -f results/summary.json ]; then
+            python site/build.py --out site/dist --cname leaderboard.ivrit.ai
+            echo "has_results=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "results/summary.json is not committed yet; building the example data to check the site"
+            python site/build.py --summary tests/fixtures/site/summary.json --samples tests/fixtures/site/samples --demo --out site/dist
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && steps.build.outputs.has_results == 'true'
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.has_results == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

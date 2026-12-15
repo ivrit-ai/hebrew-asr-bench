@@ -1,0 +1,37 @@
+# Leaderboard columns: one entry per dataset label in summary.json (the CSV name run_bench.py writes).
+# Order here is the column order. A label in summary.json that is missing here still gets a column, after these.
+#
+# status: active  - shown
+#         legacy  - hidden unless the reader ticks "show old sets"; use it for a set replaced by a cleaned version
+#                   (add the cleaned set as a new label and point `replaces` at the old one)
+# hours: total audio in the split, shown in the sets section (null if not measured)
+ivrit_ai_eval_d1:
+  name: eval-d1
+  hf_id: ivrit-ai/eval-d1
+  status: active
+  hours: 2.0
+  domain_he: פודקאסט שיחתי, שני דוברים
+ivrit_ai_eval_whatsapp:
+  name: eval-whatsapp
+  hf_id: ivrit-ai/eval-whatsapp
+  status: active
+  hours: 1.17
+  domain_he: הקלטות וואטסאפ של מתנדבים
+saspeech:
+  name: SASpeech
+  hf_id: upai-inc/saspeech
+  status: active
+  hours: 4.0
+  domain_he: פודקאסט כלכלה ופוליטיקה
+fleurs:
+  name: FLEURS
+  hf_id: google/fleurs
+  status: active
+  hours: 2.0
+  domain_he: הקראה, התמלולים המקוריים
+hebrew_speech_kan:
+  name: כאן
+  hf_id: imvladikon/hebrew_speech_kan
+  status: active
+  hours: 1.7
+  domain_he: תוכן מגוון מערוץ היוטיוב של כאן
