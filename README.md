@@ -41,6 +41,9 @@ python run_bench.py \
 
 It writes one CSV per dataset plus `run.json` (model, engine, date, the Hub revision of each dataset) and `machine.json`.
 
+If a run is interrupted, run the same command again without `--overwrite`: finished datasets are reused, and the
+interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed.
+
 To try an engine on a few clips first, call `evaluate_model.py` on one dataset:
 
 ```bash

@@ -2,7 +2,10 @@
 
 import hashlib
 import inspect
+import json
 import queue
+import runpy
+import threading
 
 import datasets
 import numpy as np
@@ -193,3 +196,126 @@ def test_process_entry_records_speech_start():
         (0, make_entry(1.0), fake_engine([]), "text", evaluate_model.HebrewTextNormalizer(), None)
     )[0]
     assert row["speech_start_s"] == pytest.approx(0.0, abs=0.05)
+
+
+TEXTS = ["אחת", "שתיים", "שלוש", "ארבע", "חמש", "שש"]
+
+
+def small_dataset():
+    return datasets.Dataset.from_list([make_entry(0.1, text=t) for t in TEXTS])
+
+
+def test_audio_is_loaded_only_when_needed():
+    """Decoding the whole dataset up front took over 6 GB on saspeech."""
+    ds, lock = small_dataset(), threading.Lock()
+    held, peak = [0], [0]
+
+    class Counting:
+        def __len__(self):
+            return len(ds)
+
+        def __getitem__(self, i):
+            with lock:
+                held[0] += 1
+                peak[0] = max(peak[0], held[0])
+            return ds[i]
+
+    def transcribe(entries):
+        with lock:
+            held[0] -= len(entries)
+        return [(e["text"], 0.5) for e in entries]
+
+    df = evaluate_model.evaluate_model(transcribe, Counting(), "text", num_workers=2)
+    assert list(df["reference_text"]) == TEXTS
+    assert peak[0] <= 2
+
+
+@pytest.mark.parametrize("batch_size", [1, 2])
+def test_resume_skips_done_entries(batch_size):
+    done = [
+        evaluate_model.process_batch(
+            [i], [make_entry(0.1, text=TEXTS[i])], fake_engine([]), "text", evaluate_model.HebrewTextNormalizer(), None
+        )[0]
+        for i in (0, 3)
+    ]
+    log, saved = [], []
+    df = evaluate_model.evaluate_model(
+        fake_engine(log), small_dataset(), "text", 2, batch_size=batch_size, done_rows=done, on_rows=saved.extend
+    )
+    assert sorted(e["text"] for batch in log for e in batch) == sorted(TEXTS[i] for i in (1, 2, 4, 5))
+    assert sorted(r["id"] for r in saved) == [1, 2, 4, 5]
+    assert list(df["id"]) == list(range(6)) and list(df["reference_text"]) == TEXTS
+
+
+def test_failure_stops_sending_the_rest():
+    sent = []
+
+    def transcribe(entries):
+        sent.extend(entries)
+        if len(sent) == 2:
+            raise RuntimeError("no credit")
+        return [(e["text"], 0.5) for e in entries]
+
+    saved = []
+    ds = datasets.Dataset.from_list([make_entry(0.1, text="אחת") for _ in range(200)])
+    with pytest.raises(RuntimeError, match="no credit"):
+        evaluate_model.evaluate_model(transcribe, ds, "text", num_workers=1, on_rows=saved.extend)
+    assert len(sent) < 200
+    assert 0 in {r["id"] for r in saved}
+
+
+def run_script(monkeypatch, engine, output, *extra):
+    monkeypatch.setattr(datasets, "load_dataset", lambda *a, **k: {"test": small_dataset()})
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: None)
+    monkeypatch.setattr("sys.argv", ["evaluate_model.py", "--engine", str(engine), "--model", "m",
+                                     "--dataset", "x:test:text", "--output", str(output), *extra])
+    runpy.run_path(evaluate_model.__file__, run_name="__main__")
+
+
+def test_interrupted_run_resumes(tmp_path, monkeypatch):
+    log = tmp_path / "log.txt"
+    log.write_text("", encoding="utf-8")
+    engine = tmp_path / "x_engine.py"
+    body = """
+def create_app(**kwargs):
+    def transcribe(entries):
+        with open({log!r}, "a", encoding="utf-8") as f:
+            f.write(entries[0]["text"] + "\\n")
+        if FAIL and entries[0]["text"] == {bad!r}:
+            raise RuntimeError("killed")
+        return [(e["text"], 0.5, {{"mode": "batch"}}) for e in entries]
+    return transcribe
+""".format(log=str(log), bad=TEXTS[3])
+    output = tmp_path / "out.csv"
+    partial = tmp_path / "out.csv.partial.jsonl"
+
+    engine.write_text("FAIL = True\n" + body, encoding="utf-8")
+    with pytest.raises(RuntimeError, match="killed"):
+        run_script(monkeypatch, engine, output)
+    assert not output.exists()
+    saved = [json.loads(line)["id"] for line in partial.read_text(encoding="utf-8").splitlines()[1:]]
+    assert {0, 1, 2} <= set(saved) and 3 not in saved
+    with open(partial, "a", encoding="utf-8") as f:
+        f.write('{"id": 5, "refer')  # killed in the middle of a write
+
+    log.write_text("", encoding="utf-8")
+    engine.write_text("FAIL = False\n" + body, encoding="utf-8")
+    run_script(monkeypatch, engine, output)
+    assert log.read_text(encoding="utf-8").split() == [t for i, t in enumerate(TEXTS) if i not in saved]
+    df = pandas.read_csv(output)
+    assert list(df["id"]) == list(range(6)) and list(df["predicted_text"]) == TEXTS
+    assert set(df["model"]) == {"m"} and set(df["engine_mode"]) == {"batch"}
+    assert not partial.exists()
+
+
+def test_partial_results_of_another_run_are_not_reused(tmp_path, capsys):
+    first = evaluate_model.PartialResults(str(tmp_path / "o.csv"), {"model": "a", "revision": "1"})
+    first.start()
+    first.add([{"id": 0, "wer": np.float64(0.5)}])
+    same = evaluate_model.PartialResults(str(tmp_path / "o.csv"), {"model": "a", "revision": "1"})
+    same.load()
+    assert same.rows == [{"id": 0, "wer": 0.5}]
+    other = evaluate_model.PartialResults(str(tmp_path / "o.csv"), {"model": "a", "revision": "2"})
+    other.load()
+    assert other.rows == []
+    assert "different run" in capsys.readouterr().out
