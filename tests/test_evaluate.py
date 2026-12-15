@@ -2,6 +2,7 @@
 
 import hashlib
 import inspect
+import queue
 
 import datasets
 import pandas
@@ -98,6 +99,28 @@ def test_evaluate_model_batches_and_metadata():
     assert list(df["id"]) == [0, 1, 2]
     assert list(df["metadata_speaker"]) == ["s0", "s1", "s2"]
     assert evaluate_model.calculate_final_metrics(df).wer == 0.0
+
+
+@pytest.mark.parametrize("batch_size", [1, 2])
+def test_mp_workers_keep_dataset_indices(tmp_path, monkeypatch, batch_size):
+    """Round-robin shards are not consecutive: each row's id must still be its index in the dataset."""
+    engine = tmp_path / "x_engine.py"
+    engine.write_text("def create_app(**kwargs):\n    return lambda entries: [(e['text'], 0.5) for e in entries]\n")
+    texts = ["אחת", "שתיים", "שלוש", "ארבע", "חמש"]
+    ds = datasets.Dataset.from_list([make_entry(0.1, text=t) for t in texts])
+    monkeypatch.setattr(evaluate_model, "load_eval_dataset", lambda *args: ds)
+
+    rows = []
+    for rank, shard in enumerate([[0, 2, 4], [1, 3]]):
+        results = queue.Queue()
+        evaluate_model._mp_worker(
+            rank, "cpu", str(engine), {"model_path": "m"}, "ds", None, "test", shard, "text", None, batch_size, results
+        )
+        while (result := results.get_nowait()) is not None:
+            assert not isinstance(result, Exception), result
+            rows.extend(result)
+    assert {r["id"]: r["reference_text"] for r in rows} == dict(enumerate(texts))
+    assert len(rows) == len(texts)
 
 
 def test_calculate_final_metrics_corpus_wer():

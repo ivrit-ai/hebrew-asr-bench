@@ -6,6 +6,7 @@ import json
 import os
 import platform
 import subprocess
+import sys
 from pathlib import Path
 from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError, GatedRepoError
@@ -184,7 +185,9 @@ def main():
         print(f"Evaluating {ds_path}...")
 
         cmd = [
-            "./evaluate_model.py",
+            # Not "./evaluate_model.py": Windows cannot execute a .py file directly.
+            sys.executable,
+            str(Path(__file__).resolve().parent / "evaluate_model.py"),
             "--engine",
             str(engine_path.absolute()),
             "--model",
