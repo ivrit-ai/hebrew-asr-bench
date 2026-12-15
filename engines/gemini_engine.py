@@ -86,7 +86,12 @@ def create_app(**kwargs) -> Callable:
         transcription_time = time.time() - start_time
 
         text = response.text or ""
-        return (text.strip() if dedicated else clean_llm_output(text)), transcription_time
+        extra = {
+            "mode": "batch" if dedicated else "chat-audio",
+            "model_version": getattr(response, "model_version", None),
+            "raw_response": response,
+        }
+        return (text.strip() if dedicated else clean_llm_output(text)), transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):

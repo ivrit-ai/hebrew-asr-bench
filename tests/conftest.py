@@ -13,6 +13,8 @@ ENGINES_DIR = REPO_ROOT / "engines"
 
 sys.path.insert(0, str(REPO_ROOT))
 
+import evaluate_model  # noqa: E402
+
 
 def stub_modules(*names):
     """Return {module_name: MagicMock} for each dotted name and its parents, with children linked as attributes.
@@ -88,7 +90,10 @@ def assert_contract(results, n, texts=None):
         assert seconds >= 0
         extra = result[2] if len(result) == 3 else {}
         assert isinstance(extra, dict)
-        json.dumps(extra)  # must be serializable into the results CSV
+        raw = extra.get("raw_response")
+        if raw is not None:
+            json.dumps(evaluate_model.to_jsonable(raw), ensure_ascii=False)
+        json.dumps({k: v for k, v in extra.items() if k != "raw_response"})  # must be serializable into the results CSV
         extras.append(extra)
     if texts is not None:
         assert [r[0] for r in results] == texts

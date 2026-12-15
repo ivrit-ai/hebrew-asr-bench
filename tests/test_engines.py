@@ -31,6 +31,12 @@ API_ENGINES = [
 
 
 @pytest.mark.parametrize("name", API_ENGINES)
+def test_api_engine_keeps_the_full_response(name):
+    """What an API returns can't be fetched again without paying: every API engine must hand it over."""
+    assert '"raw_response": ' in (ENGINES_DIR / f"{name}_engine.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", API_ENGINES)
 def test_api_engine_loads_dotenv(name):
     """Keys in .env must reach every API engine; a missing load_dotenv() fails only at run time."""
     source = (ENGINES_DIR / f"{name}_engine.py").read_text(encoding="utf-8")
@@ -308,7 +314,7 @@ def test_openai_api(monkeypatch):
 
     _, transcribe = load_engine("openai_api", fakes, model_path="whisper-1")
     extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
-    assert extras[0] == {"mode": "batch", "usage": None}
+    assert extras[0] == {"mode": "batch", "usage": None, "raw_response": create.return_value}
     assert create.call_args.kwargs["language"] == "he"
     assert "languages" not in create.call_args.kwargs
 
@@ -449,11 +455,27 @@ def test_soniox_realtime_unfinished_session_raises(monkeypatch):
 def test_speechmatics(model, expected):
     fakes = stub_modules("speechmatics.batch")
     batch = fakes["speechmatics.batch"]
-    batch.Client.return_value.transcribe.return_value = " שלום \n"
+    client = batch.Client.return_value
+    client.transcribe.return_value = NS(job=NS(id="job-1", duration=1.0), results=[{"content": "שלום"}])
+    client.get_transcript.return_value = " שלום \n"  # the scored text is still the server's plain text
     _, transcribe = load_engine("speechmatics", fakes, model_path=model)
     assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
     assert batch.TranscriptionConfig.call_args.kwargs == expected
-    assert batch.Client.return_value.transcribe.call_args.kwargs["format_type"] == batch.FormatType.TXT
+    assert client.transcribe.call_args.kwargs["format_type"] == batch.FormatType.JSON
+    assert client.transcribe.call_count == 2
+    assert client.get_transcript.call_args.args == ("job-1",)
+    assert client.get_transcript.call_args.kwargs["format_type"] == batch.FormatType.TXT
+
+
+def test_speechmatics_failed_text_download_does_not_resubmit():
+    fakes = stub_modules("speechmatics.batch")
+    client = fakes["speechmatics.batch"].Client.return_value
+    client.transcribe.return_value = NS(job=NS(id="job-1", duration=1.0), transcript_text="שלום")
+    client.get_transcript.side_effect = RuntimeError("503")
+    _, transcribe = load_engine("speechmatics", fakes, model_path="enhanced")
+    (extra,) = assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    assert extra["text_source"] == "json"
+    assert client.transcribe.call_count == 1  # the job is paid for once
 
 
 def test_yoob(monkeypatch):
@@ -557,7 +579,7 @@ def test_amazon_transcribe_stream_sends_raw_pcm(monkeypatch):
 
     async def fake_stream(audio_bytes, region):
         sent.update(n=len(audio_bytes), region=region)
-        return "שלום"
+        return "שלום", []
 
     monkeypatch.setattr(module, "process_stream_audio", fake_stream)
     assert_contract(transcribe([make_entry(1.0)]), 1, ["שלום"])
@@ -708,6 +730,7 @@ def _first_audio(predicate):
 def _check_latencies(extra):
     assert extra["mode"] == "realtime"
     assert LATENCY_KEYS <= set(extra)
+    assert extra["raw_response"] and all(set(m) == {"t_s", "message"} for m in extra["raw_response"])
     assert extra["ttft_s"] is not None and extra["time_to_first_final_s"] is not None
 
 

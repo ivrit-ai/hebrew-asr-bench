@@ -81,7 +81,7 @@ def create_app(**kwargs) -> Callable:
             transcription_time = time.time() - start_time
 
         text = rt.join_text(turns[k] for k in sorted(turns))
-        extra = {"mode": "realtime", "model": model, "turns": len(turns), **info, **clock.latencies()}
+        extra = {"mode": "realtime", "model": model, "turns": len(turns), **info, **clock.latencies(), "raw_response": clock.messages()}
         return text, transcription_time, extra
 
     def transcribe(entries):

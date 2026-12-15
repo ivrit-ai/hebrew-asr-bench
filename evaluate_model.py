@@ -2,8 +2,13 @@
 
 import argparse
 import concurrent.futures
+import dataclasses
+import datetime
+import enum
+import gzip
 import importlib.util
 import json
+import math
 import os
 import threading
 
@@ -81,6 +86,80 @@ def speech_start_seconds(array, sampling_rate):
     return round(float(starts[0] * hop / sampling_rate), 3) if len(starts) else None
 
 
+def encodable(text):
+    """text with lone surrogates (e.g. half of an emoji) replaced: they can't be written to a UTF-8 file."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
+def to_jsonable(obj, depth=0):
+    """Plain JSON data for a provider response: SDK models, protobuf messages, dataclasses or plain objects."""
+    if not isinstance(obj, enum.Enum):
+        if isinstance(obj, str):
+            return encodable(obj)
+        if isinstance(obj, float):
+            return float(obj) if math.isfinite(obj) else None  # NaN is not valid JSON
+        if obj is None or isinstance(obj, (int, bool)):
+            return obj
+    if depth > 30:
+        return str(obj)
+    if isinstance(obj, enum.Enum):
+        return to_jsonable(obj.value, depth + 1)
+    if isinstance(obj, (bytes, bytearray)):
+        return f"<{len(obj)} bytes>"
+    if isinstance(obj, (datetime.date, datetime.datetime)):
+        return obj.isoformat()
+    if isinstance(obj, dict):
+        return {encodable(str(k)): to_jsonable(v, depth + 1) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [to_jsonable(v, depth + 1) for v in obj]
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return {f.name: to_jsonable(getattr(obj, f.name), depth + 1) for f in dataclasses.fields(obj)}
+    if hasattr(obj, "model_dump"):  # pydantic
+        # Without unset fields: they are most of a streaming message.
+        return to_jsonable(obj.model_dump(exclude_none=True), depth + 1)
+    if hasattr(type(obj), "to_dict"):  # proto-plus (defined on the metaclass) and others
+        return to_jsonable(type(obj).to_dict(obj), depth + 1)
+    if hasattr(obj, "DESCRIPTOR"):  # protobuf
+        from google.protobuf.json_format import MessageToDict
+
+        return to_jsonable(MessageToDict(obj), depth + 1)
+    if hasattr(obj, "item"):  # numpy scalar
+        return to_jsonable(obj.item(), depth + 1)
+    if hasattr(obj, "__dict__"):
+        return {k: to_jsonable(v, depth + 1) for k, v in vars(obj).items() if not k.startswith("_")}
+    return str(obj)
+
+
+def response_to_json(raw):
+    """to_jsonable, but never fails: by now the transcription is paid for."""
+    try:
+        data = to_jsonable(raw)
+        json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        return data
+    except Exception as exc:
+        return {"unserializable": encodable(f"{type(raw).__name__}: {exc}")}
+
+
+def responses_path(output):
+    return f"{os.path.splitext(output)[0]}.responses.jsonl.gz"
+
+
+def save_responses(results_df, output):
+    """Move the provider responses out of the table into <output>.responses.jsonl.gz. Returns the table without them."""
+    path = responses_path(output)
+    if "raw_response" not in results_df:
+        if os.path.exists(path):
+            os.remove(path)  # left by an earlier run that is being overwritten
+        return results_df
+    with gzip.open(f"{path}.tmp", "wt", encoding="utf-8") as f:
+        for id_, raw in zip(results_df["id"], results_df["raw_response"]):
+            if isinstance(raw, float):  # pandas fills rows without a response with NaN
+                raw = None
+            f.write(json.dumps({"id": int(id_), "response": raw}, ensure_ascii=False, allow_nan=False) + "\n")
+    os.replace(f"{path}.tmp", path)
+    return results_df.drop(columns="raw_response")
+
+
 def process_entry(args):
     batch_start_i, entries, transcribe_fn, text_column, normalizer, benchmark_timing = args
 
@@ -96,8 +175,10 @@ def process_entry(args):
         i = batch_start_i + j
         # Engines return (text, seconds) or (text, seconds, extra): extra is a dict of per-call
         # measurements and metadata (e.g. time to first token), stored as engine_<key> columns.
-        raw_eval_text, transcription_time = result[0], result[1]
-        engine_extra = result[2] if len(result) > 2 and result[2] else {}
+        # extra["raw_response"], the provider's full response, goes to a separate file: see save_responses.
+        raw_eval_text, transcription_time = encodable(result[0]), result[1]
+        engine_extra = dict(result[2]) if len(result) > 2 and result[2] else {}
+        raw_response = engine_extra.pop("raw_response", None)
         
         if isinstance(entry, str):
             raw_ref_text = ""
@@ -137,7 +218,10 @@ def process_entry(args):
             "audio_duration": len(entry["audio"]["array"]) / entry["audio"]["sampling_rate"] if isinstance(entry["audio"], dict) else 0.0,
             "speech_start_s": speech_start_seconds(entry["audio"]["array"], entry["audio"]["sampling_rate"]) if isinstance(entry["audio"], dict) else None,
             "transcription_time": transcription_time,
+            "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         }
+        if raw_response is not None:
+            entry_data["raw_response"] = response_to_json(raw_response)
         
         if transcription_times_json:
             entry_data["transcription_times"] = transcription_times_json
@@ -639,6 +723,7 @@ if __name__ == "__main__":
 
 
     if not output_exists or args.overwrite:
+        results_df = save_responses(results_df, args.output)
         # Add model and dataset info as columns
         results_df["model"] = args.model
         results_df["dataset"] = dataset_name

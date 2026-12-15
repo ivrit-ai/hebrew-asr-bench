@@ -46,6 +46,11 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     assert meta["model"] == "m@he"
     assert meta["engine"] == "x_engine.py"
     assert set(meta["datasets"]) == {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan"}
+    details = meta["datasets"]["fleurs"].pop("run")
+    assert details["workers"] == 1 and details["batch_size"] == 1 and details["resumed"] is False
+    assert details["started_at"] <= details["finished_at"]
+    assert set(details["code"]) == {"commit", "modified"}
+    assert "jiwer" in details["packages"]
     assert meta["datasets"]["fleurs"] == {
         "hf_id": "google/fleurs",
         "config": "he_il",
@@ -121,3 +126,31 @@ def test_env_is_loaded_before_access_checks(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["run_bench.py", "--engine", str(engine), "--model", "m", "--output-dir", str(tmp_path / "r")])
     assert run_bench.main() == 0
     assert tokens == ["from-dotenv"] * 5
+
+
+def test_code_version_and_packages():
+    version = run_bench.code_version()
+    assert version["commit"] is None or len(version["commit"]) == 40
+    assert "jiwer" in run_bench.installed_packages()
+
+
+def test_finished_dataset_needs_no_access(bench, monkeypatch, capsys):
+    """Rerunning a finished bench offline must not report its datasets as missing."""
+    first = bench("m")
+    capsys.readouterr()
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: False)
+    monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
+    assert bench("m") == first
+    out = capsys.readouterr().out
+    assert "Done: 1 of 5 datasets." in out
+    assert "MISSING fleurs" not in out
+
+
+def test_reusing_results_keeps_the_machine_and_package_record(bench, tmp_path, monkeypatch):
+    first = bench("m")
+    (tmp_path / "run" / "machine.json").write_text('{"original": true}', encoding="utf-8")
+    monkeypatch.setattr(run_bench, "installed_packages", lambda: {"sdk": "2.0"})
+    assert bench("m") == first
+    assert json.loads((tmp_path / "run" / "machine.json").read_text(encoding="utf-8")) == {"original": True}
+    assert bench("m", "--overwrite")["datasets"]["fleurs"]["run"]["packages"] == {"sdk": "2.0"}
+    assert json.loads((tmp_path / "run" / "machine.json").read_text(encoding="utf-8")) == {}

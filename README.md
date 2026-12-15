@@ -40,7 +40,14 @@ python run_bench.py \
     --overwrite
 ```
 
-It writes one CSV per dataset plus `run.json` (model, engine, date, the Hub revision of each dataset) and `machine.json`.
+It writes to the output directory:
+
+- `<dataset>.csv`: one row per clip with the texts, scores, timings and `finished_at`.
+- `<dataset>.responses.jsonl.gz`: the provider's full response for each clip (word timings, confidence and so on, as far
+  as the API returns them by default); for real-time engines, every server message with its arrival time. API engines only.
+- `run.json`: model, engine, and per dataset the date, Hub revision, start and end time, workers, code commit and all
+  installed package versions.
+- `machine.json`: the machine of the last run that transcribed something.
 
 If a run is interrupted, run the same command again without `--overwrite`: finished datasets are reused, and the
 interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed.
@@ -156,7 +163,8 @@ vendor's model with the same id isn't mislabelled.
 - **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
-- **Per-clip outputs:** an HF dataset repo, via `publish_results.py`:
+- **Per-clip outputs:** an HF dataset repo, via `publish_results.py`. It does not upload the `*.responses.jsonl.gz` files,
+  which can hold account details such as upload URLs; they are also gitignored:
 
 ```bash
 python publish_results.py --stage publish/                                   # stage only

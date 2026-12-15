@@ -56,6 +56,7 @@ def create_app(**kwargs) -> Callable:
                 "request_id": getattr(metadata, "request_id", None),
                 "billed_duration_s": getattr(metadata, "duration", None),
                 "model_info": _as_json(getattr(metadata, "model_info", None)),
+                "raw_response": response,
             }
             return text, transcription_time, extra
         except Exception as e:

@@ -45,7 +45,8 @@ def create_app(**kwargs) -> Callable:
             transcription_time = time.time() - start_time
 
             text = "".join(token.text for token in result.tokens)
-            return text, transcription_time
+            extra = {"mode": "batch", "raw_response": result}
+            return text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling Soniox API: {e}")
             raise e
@@ -80,6 +81,7 @@ def create_app(**kwargs) -> Callable:
         try:
             start_time = time.time()
             tokens = []
+            messages = []  # every server event, with its arrival time
             first_token = first_final = None
             with client.realtime.stt.connect(config=config) as session:
                 threading.Thread(target=session.send_bytes, args=(paced_chunks(),), daemon=True).start()
@@ -87,6 +89,7 @@ def create_app(**kwargs) -> Callable:
                     if event.error_code is not None:
                         raise RuntimeError(f"{event.error_code}: {event.error_message}")
                     now = time.monotonic()
+                    messages.append((now, event))
                     if event.tokens and first_token is None:
                         first_token = now
                     finals = [token.text for token in event.tokens if token.is_final]
@@ -113,6 +116,7 @@ def create_app(**kwargs) -> Callable:
                 "ttft_s": since(audio_start, first_token),
                 "time_to_first_final_s": since(audio_start, first_final),
                 "finalize_latency_s": since(audio_end, finished),
+                "raw_response": [{"t_s": since(audio_start, t), "message": event} for t, event in messages],
             }
             return "".join(tokens), transcription_time, extra
         except Exception as e:

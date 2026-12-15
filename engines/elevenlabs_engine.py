@@ -37,6 +37,7 @@ def create_app(**kwargs) -> Callable:
                 "mode": "batch",
                 "language_code": getattr(response, "language_code", None),
                 "language_probability": getattr(response, "language_probability", None),
+                "raw_response": response,
             }
             return response.text, transcription_time, extra
         except Exception as e:
