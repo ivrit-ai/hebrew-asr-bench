@@ -8,7 +8,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 # Install with pip >= 25.1:  pip install --group core --group api
-# NeMo and newer-transformers models conflict with the core pins: use a separate env for each.
+# NeMo, newer-transformers and KolStream models conflict with the core pins: use a separate env for each.
 [dependency-groups]
 core = [
     # datasets 4 dropped loading scripts; evaluate_model.py still passes trust_remote_code=True.
@@ -48,6 +48,7 @@ api = [
 ]
 local = [
     "faster-whisper",
+    "av<19",  # faster-whisper 1.2.1 fails on PyAV 19 (av.open has no metadata_errors)
     "ctranslate2",
     "transformers==4.48.1",
     "ivrit",
@@ -58,6 +59,8 @@ local = [
 ]
 nemo = ["nemo_toolkit[asr]"]
 hf-new = ["transformers>=4.57"]
+# kolstream_engine.py (MaorB/embeddinggemma-2-asr-hebrew-english-streaming): the model repo's requirements.txt.
+kolstream = ["torch>=2.5", "transformers>=5.19", "huggingface_hub", "safetensors", "sentencepiece", "soundfile", "soxr", "numpy"]
 test = [
     { include-group = "core" },
     "pytest",
