@@ -772,7 +772,7 @@ def test_speechmatics_rt(monkeypatch):
     assert end == {"message": "EndOfStream", "last_seq_no": sum(isinstance(m, bytes) for m in ws.sent)}
     assert len(ws.audio_sent()) == 16000  # 0.5 s of 16-bit 16 kHz
     _check_latencies(extras[0])
-    assert extras[0]["session_id"] == "sess-1"
+    assert extras[0]["raw_response"][0]["message"]["id"] == "sess-1"
 
 
 def test_speechmatics_rt_language_for_monolingual_models():
@@ -824,7 +824,8 @@ def test_elevenlabs_rt(monkeypatch):
     assert chunks[-1] == {"message_type": "input_audio_chunk", "audio_base_64": "", "commit": True, "sample_rate": 16000}
     assert sum(len(base64.b64decode(c["audio_base_64"])) for c in chunks) == 16000
     _check_latencies(extras[0])
-    assert extras[0]["commits"] == 2 and extras[0]["session_id"] == "s1"
+    assert extras[0]["commits"] == 2
+    assert extras[0]["raw_response"][0]["message"]["session_id"] == "s1"
 
 
 def test_elevenlabs_rt_raises_on_error(monkeypatch):
@@ -861,7 +862,7 @@ def test_deepgram_rt(monkeypatch):
         assert param in url
     assert len(ws.audio_sent()) == 16000  # resampled from 8 kHz
     _check_latencies(extras[0])
-    assert extras[0]["request_id"] == "r1" and extras[0]["billed_duration_s"] == 0.5
+    assert extras[0]["raw_response"][-1]["message"]["request_id"] == "r1" and extras[0]["billed_duration_s"] == 0.5
 
 
 def test_assemblyai_rt(monkeypatch):

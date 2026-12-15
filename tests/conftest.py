@@ -90,6 +90,9 @@ def assert_contract(results, n, texts=None):
         assert seconds >= 0
         extra = result[2] if len(result) == 3 else {}
         assert isinstance(extra, dict)
+        # extra becomes columns of the published CSVs; request, job and session ids belong in raw_response only.
+        ids = [k for k in extra if k == "id" or k.endswith("_id")]
+        assert not ids, f"provider ids in the published columns: {ids}"
         raw = extra.get("raw_response")
         if raw is not None:
             json.dumps(evaluate_model.to_jsonable(raw), ensure_ascii=False)

@@ -63,7 +63,6 @@ def create_app(**kwargs) -> Callable:
                 msg = rt.loads(raw)
                 kind = msg.get("type")
                 if kind == "Begin":
-                    info["session_id"] = msg.get("id")
                     info["model_used"] = (msg.get("configuration") or {}).get("model")
                 elif kind == "Turn":
                     text = msg.get("transcript") or ""
