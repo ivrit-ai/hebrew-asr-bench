@@ -48,6 +48,7 @@ api = [
 ]
 local = [
     "faster-whisper",
+    "av<19",  # faster-whisper 1.2.1 fails on PyAV 19 (av.open has no metadata_errors)
     "ctranslate2",
     "transformers==4.48.1",
     "ivrit",
