@@ -14,6 +14,20 @@ from huggingface_hub import HfApi
 from huggingface_hub.errors import GatedRepoError
 
 
+# The suite: (hf_id:split:text_column, HF config, label used for the CSV name)
+DATASETS = [
+    ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
+    ("ivrit-ai/eval-whatsapp:test:text", None, "ivrit_ai_eval_whatsapp"),
+    ("upai-inc/saspeech:test:text", None, "saspeech"),
+    ("google/fleurs:test:transcription", "he_il", "fleurs"),
+    ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
+    # Private copy of the Common Voice 17 test split, which is no longer on the Hub: scripts/build_common_voice.py
+    ("ivrit-ai/common-voice-17-he-test:test:sentence", None, "common_voice_17"),
+    # Private copy of MosheLm/hanna without the clips that can't be scored: scripts/build_hanna.py
+    ("ivrit-ai/hanna-he-test:test:transcript", None, "hanna"),
+]
+
+
 def extract_hf_model_path(ds_path: str) -> str:
     return ds_path.split(":")[0]
 
@@ -173,15 +187,6 @@ def main() -> int:
     # Create output directory if it doesn't exist
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # Define dataset configurations as list of tuples
-    datasets = [
-        ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
-        ("ivrit-ai/eval-whatsapp:test:text", None, "ivrit_ai_eval_whatsapp"),
-        ("upai-inc/saspeech:test:text", None, "saspeech"),
-        ("google/fleurs:test:transcription", "he_il", "fleurs"),
-        ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
-    ]
-
     # run.json: what summarize.py needs to build the leaderboard's summary.json
     run_meta_path = os.path.join(args.output_dir, "run.json")
     run_meta = {}
@@ -203,7 +208,7 @@ def main() -> int:
     machine_saved = False
     missing = {}
     # Iterate over datasets and run evaluation
-    for ds_path, ds_name, ds_output_name in datasets:
+    for ds_path, ds_name, ds_output_name in DATASETS:
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
         interrupted = None
         if not args.overwrite:
@@ -315,7 +320,7 @@ def main() -> int:
         with open(run_meta_path, "w", encoding="utf-8") as f:
             json.dump(run_meta, f, indent=2)
 
-    print(f"\nDone: {len(datasets) - len(missing)} of {len(datasets)} datasets.")
+    print(f"\nDone: {len(DATASETS) - len(missing)} of {len(DATASETS)} datasets.")
     for name, reason in missing.items():
         print(f"  MISSING {name}: {reason}")
     return 1 if missing else 0

@@ -1,6 +1,8 @@
 # Leaderboard category per model id (the part of --model before any "@variant").
 # category: open | commercial | audio-llm
 # display_name is optional; it defaults to the model id.
+# superseded: true marks a version a newer one replaced: the leaderboard page hides it unless the reader asks.
+# same_as: <model id> leaves a run out of summary.json, because the vendor returned that other model's output.
 # engine (optional) restricts an entry to one engine file: use it for generic ids such as
 # "enhanced" or "fast" that more than one vendor could use.
 # A key "<engine file>::<model id>" wins over the bare id: it lists the same id again for another engine,
@@ -8,11 +10,14 @@
 
 # Commercial ASR APIs
 assemblyai-stt-3-7: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI STT 3.7}
-universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-2}
+# Every universal-2 request of 2026-12-16 was answered by universal-3-5-pro (engine_speech_model in the CSVs).
+universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-3.5 Pro (requested as universal-2)}
 enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}
 standard: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Standard}
 melia-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Melia-1}
-oak-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Oak-1 (medical)}
+# In the runs of 2026-12-16/17, oak-1 gave the same words as melia-1 on 6,108 of 6,109 clips, nearly always with identical
+# word times and confidences, though the responses name oak-1. Remove same_as if a later run differs.
+oak-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Oak-1 (medical), same_as: melia-1}
 fast: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure fast transcription}
 llm-speech: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure LLM Speech}
 MAI-Transcribe-2.5: {category: commercial}
@@ -52,8 +57,17 @@ batch: {category: commercial, engine: amazon_transcribe_engine.py, display_name:
 stream: {category: commercial, engine: amazon_transcribe_engine.py, display_name: Amazon Transcribe (streaming)}
 
 # Open models
-dm15/parakeet-tdt-0.6b-hebrew: {category: open}
+# The bare dm15 id loads the repo's first checkpoint (v1), since NeMo picks <repo name>.nemo; the card recommends v4.
+dm15/parakeet-tdt-0.6b-hebrew: {category: open, display_name: dm15 Parakeet Hebrew v1}
+dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo: {category: open, display_name: dm15 Parakeet Hebrew v4}
+ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, display_name: ivrit-ai Whisper large-v3-turbo}
+ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper large-v3}
 thewh1teagle/parakeet-tdt-0.6b-v3-he: {category: open}
+OzLabs/Caspi-1.7B: {category: open, display_name: Caspi 1.7B (Qwen3-ASR)}
+flowty1/qwen-asr-0.6b-he: {category: open, display_name: Qwen3-ASR 0.6B Hebrew (flowty1)}
+asfberlin/fast-hebrew-asr: {category: open, display_name: GigaAM-He 220M}
+microsoft/VibeVoice-ASR-HF: {category: open, display_name: Microsoft VibeVoice-ASR}
+notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b: {category: open, display_name: Nemotron 3.5 streaming 0.6B Hebrew (notmax123)}
 thewh1teagle/zipformer2-66m-streaming-he: {category: open}
 
 # Hugging Face models added 2026-12 (training-data notes in the README, under "Hugging Face models added 2026-12")
@@ -62,3 +76,22 @@ Mighty1234/whisper-small-hebrew/ct2: {category: open, display_name: Hebrew Whisp
 portal-daf-yomi/whisper-large-v3-turbo: {category: open, display_name: Portal Daf Yomi Whisper turbo (Talmud)}
 Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching: {category: open, display_name: Hebrish Nemotron 0.6B code-switching}
 MaorB/embeddinggemma-2-asr-hebrew-english-streaming: {category: open, display_name: KolStream (EmbeddingGemma 2 ASR)}
+
+# Models of the first leaderboard, imported from its Hugging Face Space by scripts/import_hf_leaderboard.py
+scribe_v1: {category: commercial, display_name: ElevenLabs Scribe v1, superseded: true}
+gpt-4o-mini-transcribe: {category: commercial}
+google-speech: {category: commercial, display_name: Google Speech-to-Text v1}
+soniox-stt-2026-05: {category: commercial, display_name: Soniox (May 2026), superseded: true}
+yoob-asr-pro-v1: {category: commercial, display_name: Yoob ASR Pro v1}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-04), superseded: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-05)}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-02), superseded: true}
+ivrit-ai/whisper-large-v3-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-05)}
+ivrit-ai/whisper-large-v3-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-04), superseded: true}
+ivrit-ai/whisper-large-v3-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-02), superseded: true}
+ivrit-ai/faster-whisper-v2-d4: {category: open, display_name: ivrit-ai Whisper v2-d4, superseded: true}
+ivrit-ai/faster-whisper-v2-d3-e3: {category: open, display_name: ivrit-ai Whisper v2-d3-e3, superseded: true}
+large-v2: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v2, superseded: true}
+large-v3: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3}
+large-v3-turbo: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3-turbo}
+nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}

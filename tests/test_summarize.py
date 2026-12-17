@@ -160,6 +160,16 @@ def test_registry_entry_pinned_to_engine(tmp_path):
     assert runs["dg"]["display_name"] == "enhanced" and runs["dg"]["category"] == "unknown"
 
 
+def test_same_as_leaves_the_run_out(tmp_path):
+    (tmp_path / "models.yaml").write_text(
+        "a: {category: commercial}\nb: {category: commercial, engine: x_engine.py, same_as: a}\n", encoding="utf-8"
+    )
+    write_run(tmp_path, "a", "a", "x_engine.py", ROWS)
+    write_run(tmp_path, "b", "b", "x_engine.py", ROWS)
+    write_run(tmp_path, "b-rt", "b", "x_rt_engine.py", ROWS)  # another engine: not covered by the entry
+    assert [r["run"] for r in summarize.build_summary(tmp_path, tmp_path / "models.yaml", resamples=50)["runs"]] == ["a", "b-rt"]
+
+
 def test_bad_csv_is_skipped_not_fatal(results):
     (results / "open" / "broken.csv").write_text("", encoding="utf-8")
     (results / "empty-run").mkdir()

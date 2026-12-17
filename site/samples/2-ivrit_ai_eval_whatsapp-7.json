@@ -1,0 +1,325 @@
+{
+  "title": "וואטסאפ: העתיד",
+  "dataset": "ivrit_ai_eval_whatsapp",
+  "clip_id": 7,
+  "audio": "ivrit_ai_eval_whatsapp-7.mp3",
+  "reference": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות, ושדברים, עוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל.",
+  "outputs": [
+    {
+      "model": "assemblyai-stt-3-7",
+      "name": "AssemblyAI STT 3.7",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יכול להיות שיש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "assemblyai-stt-3-7-realtime",
+      "name": "AssemblyAI STT 3.7 (real-time)",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7-realtime",
+      "text": "טוב, אז זה ממש יש מה שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יכול להיות יש להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "universal-2",
+      "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "category": "commercial",
+      "run": "assemblyai-universal-2",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יכול להיות יש להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "deepgram-nova-3",
+      "text": "טוב אז זה ממש ישמע שעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים יכול להיות יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש באי"
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3 (real-time)",
+      "category": "commercial",
+      "run": "deepgram-nova-3-rt",
+      "text": "טוב אז זה ממש ישמע שהעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם יש עוד מה לעשות ושדברים אתה יכול עוד יש להם להשתפר בכל מיני אספקטים כדי שהדבר הזה ממש בשימוש"
+    },
+    {
+      "model": "whisper-large",
+      "name": "Deepgram Whisper Large",
+      "category": "commercial",
+      "run": "deepgram-whisper-large",
+      "text": "טוב אז זה ממש נשמע שעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר זה ממש כאילו בשימוש פעיל"
+    },
+    {
+      "model": "scribe_v2",
+      "name": "ElevenLabs Scribe v2",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, כאילו, בשימוש יעיל"
+    },
+    {
+      "model": "scribe_v2_realtime",
+      "name": "ElevenLabs Scribe v2 (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2_realtime",
+      "text": "טוב, אז אני ממש אשמע שה-- שעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם, שיש עוד מה לעשות, ויש דברים, אה, שעוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, אה, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "scribe_v3",
+      "name": "ElevenLabs Scribe v3",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "scribe_v3_live",
+      "name": "ElevenLabs Scribe v3 Live (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3_live",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, אה, עוד יש להם איך להשתתף בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, אה, כאילו בשימוש פעיל."
+    },
+    {
+      "model": "batch",
+      "name": "Amazon Transcribe",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-batch",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, יש עוד מה לעשות ושדברים יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל."
+    },
+    {
+      "model": "stream",
+      "name": "Amazon Transcribe (streaming)",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-stream",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, יש עוד מה לעשות ודברים יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו שימוש פעיל."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "legacy-deepgram-20260503",
+      "text": "טוב אז זה ממש ישמע שעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים יכול להיות יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש באי"
+    },
+    {
+      "model": "scribe_v1",
+      "name": "ElevenLabs Scribe v1",
+      "category": "commercial",
+      "run": "legacy-elevenlabs-scribe-v1",
+      "text": "טוב, אז זה ממש נשמע שה... שהעתיד מבטיח מאי פעם, אבל אהה שעוד לא הגענו לשם. שיש עוד מה לעשות ושדברים אהה כבר יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר זה יהיה ממש אהה כאילו, בשימוש, פעיל."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "name": "ivrit-ai Whisper v2-d3-e3",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d3-e3",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, אתה יודע, יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d4",
+      "name": "ivrit-ai Whisper v2-d4",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d4",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, אתה יודע, יש להם איך להשתתף בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "large-v2",
+      "name": "OpenAI Whisper large-v2",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v2",
+      "text": " טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות, ושדברים...  עוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, כאילו, בשימוש, פעיל."
+    },
+    {
+      "model": "large-v3",
+      "name": "OpenAI Whisper large-v3",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3",
+      "text": " טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים,  יש להם איך להשתפר בכל מיני אספקטים כדי שדבר הזה ממש בשימוש פעיל."
+    },
+    {
+      "model": "large-v3-turbo",
+      "name": "OpenAI Whisper large-v3-turbo",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3-turbo",
+      "text": " טוב אז זה ממש נשמע שהעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם  שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים  כדי שדבר זה ממש בשימוש פעיל"
+    },
+    {
+      "model": "google-speech",
+      "name": "Google Speech-to-Text v1",
+      "category": "commercial",
+      "run": "legacy-google-speech",
+      "text": "טוב אז זה מה שיש מה שיש עתיד מבטיח מהי פעם אבל עוד לא הגענו לשם יש עוד מה לעשות ויש דברים חודש להם אחרי שאת רוב כל מיני אספקטים כדי שהדבר הזה ממש לא בשימוש"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3 (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-20250513",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים,  יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3 (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250209",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים,  יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3 (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250403",
+      "text": " טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם,  אבל עוד לא הגענו לשם, שיש עוד מה לעשות,  ושדברים, יש להם איך להשתפר בכל מיני אספקטים,  כדי שדבר הזה יהיה ממש, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-20250513",
+      "text": " טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים,  עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו שימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250209",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים, איכות, יש להם איך להשתפר בכל מיני אספקטים  כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250403",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות, ושדברים,  איך עוד יש להם איך להשתפר בכל מיני אספקטים,  כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל."
+    },
+    {
+      "model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "name": "NVIDIA Nemotron 3.5 streaming 0.6B",
+      "category": "open",
+      "run": "legacy-nemotron-3.5-asr-streaming-0.6b",
+      "text": "טוב, זה ממש עתיד מבטיח מהי פעם, אבל שעוד לא הגענו לשם⁇  שיש עוד מה לעשות ושדברים תכר יש להם החל להשתפר בכל מיני אספקטים, כדי שדבר הזה עם ממש שימוש פעיל."
+    },
+    {
+      "model": "gpt-4o-mini-transcribe",
+      "name": "gpt-4o-mini-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-mini-transcribe",
+      "text": "שדברים יש להם אחרי לשפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-transcribe",
+      "text": "שיש עוד מה לעשות ושדברים יש להם אפשרות להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש שימוש פעיל."
+    },
+    {
+      "model": "soniox-stt-2026-05",
+      "name": "Soniox (May 2026)",
+      "category": "commercial",
+      "run": "legacy-soniox-20260503",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, ככל שיש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-async-v6",
+      "text": "טוב, אז זה ממש נשמע ש- שעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים, אה, ככה עוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, אה, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-rt-v6",
+      "text": "טוב, אז זה ממש נשמע ש- שהעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים, אה, כבר יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, אה, כאילו, בשימוש, פעיל."
+    },
+    {
+      "model": "yoob-asr-pro-v1",
+      "name": "Yoob ASR Pro v1",
+      "category": "commercial",
+      "run": "legacy-yoob-asr-pro-v1",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים... עוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש שימוש פעיל."
+    },
+    {
+      "model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "name": "thewh1teagle/zipformer2-66m-streaming-he",
+      "category": "open",
+      "run": "legacy-zipformer2-66m-streaming-he",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות ושדברים, יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל"
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-4o-transcribe",
+      "text": "העתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יש להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "gpt-live-transcribe",
+      "name": "OpenAI gpt-live-transcribe (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-live-transcribe",
+      "text": "טוב, זה ממש מה שהעתיד מבטיח מאי פעם, אבל עוד לא הגענו לשם. יש עוד מה לעשות ויש עוד דברים, אתה יודע יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, כאילו בשימוש יעיל"
+    },
+    {
+      "model": "gpt-realtime-whisper",
+      "name": "OpenAI gpt-realtime-whisper (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-realtime-whisper",
+      "text": "טוב, זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל עוד לא הגענו לשם. יש עוד מה לעשות ויש דברים, יכול להיות שיהיה להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל"
+    },
+    {
+      "model": "gpt-transcribe",
+      "name": "gpt-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-transcribe",
+      "text": "טוב, זה ממש משהו שעתיד מבטיח מאי פעם, אבל עוד לא הגענו לשם. יש עוד מה לעשות, ויש דברים, יכול להיות, יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "whisper-1",
+      "name": "OpenAI whisper-1",
+      "category": "commercial",
+      "run": "openai-whisper-1",
+      "text": "טוב, אז זה ממש מה שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים, יש להם איך לשפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל"
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "soniox-stt-async-v6",
+      "text": "טוב, אז זה ממש נשמע ש- שהעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים, אה, ככה עוד יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, אה, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "soniox-stt-rt-v6",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים כבר יש להם איך להשתפר בכל מיני אספקטים, כדי שהדבר הזה יהיה ממש, כאילו, בשימוש, פעיל."
+    },
+    {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced",
+      "category": "commercial",
+      "run": "speechmatics-enhanced",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. יש עוד מה לעשות ושדברים עוד יש להם להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1",
+      "category": "commercial",
+      "run": "speechmatics-melia-1",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים שככה עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש, פעיל."
+    },
+    {
+      "model": "oak-1",
+      "name": "Speechmatics Oak-1 (medical)",
+      "category": "commercial",
+      "run": "speechmatics-oak-1",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים שככה עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש, פעיל."
+    },
+    {
+      "model": "standard",
+      "name": "Speechmatics Standard",
+      "category": "commercial",
+      "run": "speechmatics-standard",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש טוב. שימוש פעיל."
+    }
+  ],
+  "audio_license": "הקלטה של מתנדבים מתוך ivrit-ai/eval-whatsapp, מפורסמת על ידי ivrit.ai"
+}

@@ -156,6 +156,27 @@ def test_deepgram(monkeypatch):
     assert transcribe_file.call_args.kwargs["language"] == "he"
 
 
+def test_deepgram_retries_rate_limits_and_accepts_no_alternatives(monkeypatch):
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "k")
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    fakes = stub_modules("deepgram")
+    transcribe_file = fakes["deepgram"].DeepgramClient.return_value.listen.v1.media.transcribe_file
+    rate_limited = RuntimeError("rate limited")
+    rate_limited.status_code = 429
+    transcribe_file.side_effect = [rate_limited, NS(results=NS(channels=[NS(alternatives=[])]))]
+
+    _, transcribe = load_engine("deepgram", fakes, model_path="whisper-large")
+    assert_contract(transcribe(TWO[:1]), 1, [""])
+    assert transcribe_file.call_count == 2
+
+    unauthorized = RuntimeError("bad key")
+    unauthorized.status_code = 401
+    transcribe_file.side_effect = unauthorized
+    with pytest.raises(RuntimeError, match="bad key"):
+        transcribe(TWO[:1])
+    assert transcribe_file.call_count == 3
+
+
 def test_elevenlabs(monkeypatch):
     monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
     fakes = stub_modules("elevenlabs")
@@ -550,6 +571,88 @@ def test_nemo_local_file():
     asr.restore_from.assert_called_once_with("model.nemo", map_location="cpu")
 
 
+def test_nemo_checkpoint_in_a_hub_repo():
+    fakes = {**stub_modules("nemo.collections.asr.models", "huggingface_hub"), **fake_librosa()}
+    fakes["huggingface_hub"].hf_hub_download.return_value = "/cache/v4.nemo"
+    with mock.patch.dict("sys.modules", fakes):
+        load_engine("nemo", fakes, model_path="org/repo/v4.nemo", device="cpu")
+    fakes["huggingface_hub"].hf_hub_download.assert_called_once_with("org/repo", "v4.nemo")
+    asr = fakes["nemo.collections.asr.models"].ASRModel
+    asr.restore_from.assert_called_once_with("/cache/v4.nemo", map_location="cpu")
+
+
+def test_qwen_asr():
+    fakes = {**stub_modules("qwen_asr.inference.utils"), **fake_librosa()}
+    languages = fakes["qwen_asr.inference.utils"].SUPPORTED_LANGUAGES = ["English"]
+    model = fakes["qwen_asr"].Qwen3ASRModel.from_pretrained.return_value
+    model.transcribe.return_value = [NS(text=" שלום "), NS(text="עולם")]
+    _, transcribe = load_engine("qwen_asr", fakes, model_path="OzLabs/Caspi-1.7B", device="cpu")
+    assert languages == ["English", "Hebrew"]  # the package refuses languages that are not in its list
+    assert fakes["qwen_asr"].Qwen3ASRModel.from_pretrained.call_args.kwargs["max_new_tokens"] >= 4096  # 5-minute clips
+    assert_contract(transcribe(TWO), 2, ["שלום", "עולם"])
+    call = model.transcribe.call_args.kwargs
+    assert call["language"] == "Hebrew"
+    assert [(len(array), sr) for array, sr in call["audio"]] == [(16000, 16000), (8000, 16000)]
+
+
+def test_gigaam(tmp_path):
+    repo = tmp_path / "abc123"
+    repo.mkdir()
+    (repo / "longform.py").write_text(
+        "import soundfile\n"
+        "def transcribe_long(model, path):\n"
+        "    audio, sr = soundfile.read(path)\n"
+        "    return f' {len(audio)} {sr} '\n"
+    )
+    fakes = {**stub_modules("gigaam", "huggingface_hub"), **fake_librosa()}
+    fakes["huggingface_hub"].snapshot_download.return_value = str(repo)
+    _, transcribe = load_engine("gigaam", fakes, model_path="asfberlin/fast-hebrew-asr", device="cpu")
+    extras = assert_contract(transcribe(TWO), 2, ["16000 16000", "8000 16000"])
+    assert extras[0] == {"model_revision": "abc123"}
+
+
+def test_vibevoice():
+    import numpy as np
+
+    fakes = {**stub_modules("transformers"), **fake_librosa()}
+    processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
+    processor.feature_extractor.sampling_rate = 24000
+    inputs = processor.apply_transcription_request.return_value.to.return_value
+    inputs.keys.return_value = []
+    inputs.__getitem__.return_value = np.zeros((2, 3))
+    pretrained = fakes["transformers"].VibeVoiceAsrForConditionalGeneration.from_pretrained.return_value
+    pretrained.to.return_value.eval.return_value.generate.return_value = np.arange(10).reshape(2, 5)
+    processor.decode.return_value = ['assistant\n[{"Start":0,"End":1,"Speaker":0,"Content":"שלום "}]\n', "[]"]
+    _, transcribe = load_engine("vibevoice", fakes, model_path="microsoft/VibeVoice-ASR-HF", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום", ""])
+    assert [len(a) for a in processor.apply_transcription_request.call_args.kwargs["audio"]] == [24000, 12000]
+    assert processor.decode.call_args.args[0].tolist() == [[3, 4], [8, 9]]  # without the prompt
+    assert processor.decode.call_args.kwargs == {"skip_special_tokens": True}
+
+
+@pytest.mark.parametrize(
+    "output, text",
+    [
+        ('[{"Start":0,"End":1,"Speaker":0,"Content":"שלום"},{"Start":1,"End":2,"Speaker":1,"Content":"עולם"}]', "שלום עולם"),
+        ('[{"Start":0,"End":1,"Content":"[Noise]"},{"Start":1,"End":2}]', "[Noise]"),
+        ('[{"Start":0,"End":1,"Speaker":0,"Content":"חיילי צה"ל, ודובר צה"ל"},{"Start":1,"Content":"כן"}]', 'חיילי צה"ל, ודובר צה"ל כן'),
+        ('[{"Start":0,"Content":"אמר \\"כן\\" וגם צה"ל","End":1}]', 'אמר "כן" וגם צה"ל'),
+        ('[{"Start":0,"End":1,"Speaker":0,"Content":"שלום"},{"Start":1,"End":2,"Speaker":0,"Content":"לה לה לה', "שלום לה לה לה"),
+        ('[{"Start":0,"End":1,"Speak', ""),  # never the JSON itself
+        ("שלום עולם", "שלום עולם"),
+    ],
+)
+def test_vibevoice_invalid_json(output, text):
+    module, _ = load_engine("vibevoice", {**stub_modules("transformers"), **fake_librosa()}, device="cpu")
+    assert module.spoken_text(output) == text
+
+
+def test_precision_override():
+    fakes = stub_modules("faster_whisper")
+    load_engine("faster_whisper", fakes, model_path="m", device="cuda", precision="fp16")
+    assert fakes["faster_whisper"].WhisperModel.call_args.kwargs == {"device": "cuda", "compute_type": "float16"}
+
+
 def test_nemotron_asr():
     fakes = stub_modules("ivrit")
     fakes["ivrit"].load_model.return_value.transcribe.return_value = {"text": " שלום "}
@@ -683,19 +786,22 @@ def test_transformers(device, expected):
 
 
 def test_transformers_pipeline():
-    fakes = stub_modules("transformers")
+    fakes = {**stub_modules("transformers"), **fake_librosa()}
     asr = fakes["transformers"].pipeline.return_value
+    asr.feature_extractor.sampling_rate = 16000
     asr.side_effect = lambda inputs, batch_size: [{"text": f" t{i} "} for i in range(len(inputs))]
     _, transcribe = load_engine("transformers_pipeline", fakes, model_path="org/m", device="cpu")
     assert_contract(transcribe(TWO), 2, ["t0", "t1"])
     inputs = asr.call_args.args[0]
-    assert [i["sampling_rate"] for i in inputs] == [16000, 8000]
+    # Resampled here: the pipeline needs torchaudio for that, which the hf-new group does not install.
+    assert [(i["sampling_rate"], len(i["raw"])) for i in inputs] == [(16000, 16000), (16000, 8000)]
     assert set(asr.call_args.kwargs) == {"batch_size"}  # no Whisper or per-model settings for other models
 
 
 def test_transformers_pipeline_whisper_card_settings():
-    fakes = stub_modules("transformers")
+    fakes = {**stub_modules("transformers"), **fake_librosa()}
     asr = fakes["transformers"].pipeline.return_value
+    asr.feature_extractor.sampling_rate = 16000
     asr.model.config.model_type = "whisper"
     asr.side_effect = lambda inputs, batch_size, **kw: [{"text": " שלום "} for _ in inputs]
     _, transcribe = load_engine(
@@ -936,6 +1042,62 @@ def test_assemblyai_rt(monkeypatch):
     assert all(len(m) == 3200 for m in ws.sent if isinstance(m, bytes))
     _check_latencies(extras[0])
     assert extras[0]["turns"] == 2 and extras[0]["model_used"] == "assemblyai-stt-3-7-realtime"
+
+
+def test_speechmatics_rt_waits_for_the_session_limit(monkeypatch):
+    from conftest import FakeWebSocket
+
+    monkeypatch.setenv("SPEECHMATICS_API_KEY", "k")
+    limit = {"message": "Error", "type": "quota_exceeded", "reason": "Concurrent Quota Exceeded"}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return []
+        if json.loads(sent)["message"] == "StartRecognition":
+            return [{"message": "RecognitionStarted"}]
+        word = {"type": "word", "alternatives": [{"content": "שלום"}]}
+        return [{"message": "AddTranscript", "results": [word]}, {"message": "EndOfTranscript"}]
+
+    closed = FakeWebSocket()  # closed by the server before StartRecognition could be sent
+
+    def refuse(_):
+        raise RuntimeError("received 4005 (private use) quota_exceeded")
+
+    closed.send = refuse
+    sockets = [FakeWebSocket(opening=[limit]), closed, FakeWebSocket(script)]
+    fakes = stub_modules("websockets.sync.client")
+    fakes["websockets.sync.client"].connect = lambda *args, **kwargs: sockets.pop(0)
+    _, transcribe = load_engine("speechmatics_rt", fakes, model_path="melia-1")
+    assert_contract(transcribe([make_entry(0.2)]), 1, ["שלום"])
+    assert not sockets
+
+
+def test_assemblyai_rt_waits_for_the_session_limit(monkeypatch):
+    from conftest import FakeWebSocket
+
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "k")
+    limit = {"type": "Error", "error_code": 1008, "error": "Unauthorized Connection: Too many concurrent sessions"}
+
+    def script(sent):
+        if isinstance(sent, bytes):
+            return []
+        return [{"type": "Turn", "turn_order": 0, "transcript": "שלום", "end_of_turn": True}, {"type": "Termination"}]
+
+    # The limit can also come only as the reason the server closed, seen when sending or when reading.
+    reason = "received 1008 (policy violation) Unauthorized Connection: Too many concurrent sessions"
+    failed_send, failed_read = FakeWebSocket(), FakeWebSocket()
+
+    def fail(*args, **kwargs):
+        raise RuntimeError(reason)
+
+    failed_send.send = fail
+    failed_read.recv = fail
+    sockets = [FakeWebSocket(opening=[limit]), failed_send, failed_read, FakeWebSocket(script)]
+    fakes = stub_modules("websockets.sync.client")
+    fakes["websockets.sync.client"].connect = lambda *args, **kwargs: sockets.pop(0)
+    _, transcribe = load_engine("assemblyai_rt", fakes, model_path="assemblyai-stt-3-7-realtime")
+    assert_contract(transcribe([make_entry(0.2)]), 1, ["שלום"])
+    assert not sockets
 
 
 def test_openai_rt(monkeypatch):

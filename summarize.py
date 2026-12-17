@@ -211,6 +211,9 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
 
     base, variant = split_variant(str(model))
     entry = lookup_model(registry, base, engine)
+    if entry.get("same_as"):
+        print(f"Skipping {run_dir}: {base!r} returned the output of {entry['same_as']!r}, see models.yaml", file=sys.stderr)
+        return None
     category = entry.get("category", "unknown")
     if category not in CATEGORIES:
         print(f"Warning: {base!r} ({engine}) has category {category!r}; add it to models.yaml", file=sys.stderr)
@@ -225,6 +228,7 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
         "prompt_variant": variant,
         "engine": engine,
         "category": category,
+        "superseded": bool(entry.get("superseded")),
         "date": meta.get("date") or max((d["date"] for d in datasets.values() if d.get("date")), default=None),
         "datasets": datasets,
     }
@@ -262,6 +266,7 @@ def aggregate_variants(runs: list[dict]) -> list[dict]:
                 "base_model": base,
                 "display_name": members[0]["display_name"],
                 "category": members[0]["category"],
+                "superseded": members[0]["superseded"],
                 "engine": members[0]["engine"],
                 "variants": sorted(m["prompt_variant"] for m in members),
                 "runs": sorted(m["run"] for m in members),

@@ -10,3 +10,5 @@ publish/
 *.responses.jsonl.gz
 *.responses.jsonl.gz.tmp
 site/dist/
+# Per-clip results go to a Hugging Face dataset repo (publish_results.py); only summary.json and the yaml files are kept here.
+results/*/

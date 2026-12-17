@@ -27,6 +27,10 @@ CHUNK_MS = 100
 MULTILINGUAL_MODELS = {"melia-1", "oak-1"}
 
 
+class TooManySessions(RuntimeError):
+    """The account's limit on open sessions (2). A closed session still counts for a moment, so short clips hit it."""
+
+
 def segment_text(msg: dict) -> str:
     """Text of an AddTranscript / AddPartialTranscript message, rebuilt from its word results.
 
@@ -68,6 +72,7 @@ def create_app(**kwargs) -> Callable:
     headers = {"Authorization": f"Bearer {os.environ['SPEECHMATICS_API_KEY']}"}
     print(f"Initializing Speechmatics real-time, model: {model}, endpoint: {url}")
 
+    @retry(exceptions=TooManySessions, tries=40, delay=1, backoff=1.5, max_delay=10, jitter=(0, 1))
     @retry(exceptions=(ConnectionError, OSError), tries=3, delay=2, backoff=2)
     def transcribe_one(entry):
         pcm = rt.to_pcm16(entry, SAMPLE_RATE)
@@ -78,7 +83,6 @@ def create_app(**kwargs) -> Callable:
 
         with connect(url, additional_headers=headers, max_size=None) as ws:
             start_time = time.time()
-            ws.send(json.dumps(start_message(model)))
 
             def send_audio():
                 if not started.wait(15):
@@ -106,7 +110,15 @@ def create_app(**kwargs) -> Callable:
                     print(f"Speechmatics warning {msg.get('type')}: {msg.get('reason')}")
                 return kind == "EndOfTranscript"
 
-            rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
+            try:
+                ws.send(json.dumps(start_message(model)))
+                rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
+            except Exception as exc:
+                # Comes as an Error message or only as the close reason, whichever is seen first. The server can
+                # close before our first message, so that send is covered too.
+                if "quota_exceeded" in str(exc):
+                    raise TooManySessions(str(exc)) from exc
+                raise
             transcription_time = time.time() - start_time
 
         extra = {"mode": "realtime", "model": model, **info, **clock.latencies(), "raw_response": clock.messages()}

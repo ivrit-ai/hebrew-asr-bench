@@ -1,0 +1,318 @@
+{
+  "title": "קריינות באולפן",
+  "dataset": "saspeech",
+  "clip_id": 375,
+  "audio": "saspeech-375.mp3",
+  "reference": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה.",
+  "outputs": [
+    {
+      "model": "assemblyai-stt-3-7",
+      "name": "AssemblyAI STT 3.7",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "universal-2",
+      "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "category": "commercial",
+      "run": "assemblyai-universal-2",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "deepgram-nova-3",
+      "text": "כ ּ שׁ ֵ ל לִי לְטַעֵר לָכֶם אֶת הַאוֹשֵׁר שֶׁהִתְצִיף אוֹתִי כְּשָׁרַאִיתִּי אֶת שֶׁלּוֹשֶׁת הַחָפְצִים הַרְנְדוֹמָלִים הָאֵלֶּה"
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3 (real-time)",
+      "category": "commercial",
+      "run": "deepgram-nova-3-rt",
+      "text": "קשה לי לתאר לכם את שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה"
+    },
+    {
+      "model": "whisper-large",
+      "name": "Deepgram Whisper Large",
+      "category": "commercial",
+      "run": "deepgram-whisper-large",
+      "text": "קשה לי לתאר לכם את העושר שהציפ אותי כשראיתי את שלושת החפצים הרנדומליים האלה"
+    },
+    {
+      "model": "scribe_v2",
+      "name": "ElevenLabs Scribe v2",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה"
+    },
+    {
+      "model": "scribe_v2_realtime",
+      "name": "ElevenLabs Scribe v2 (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2_realtime",
+      "text": "קשה לי לתאר לכם את האושר שהציפו אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "scribe_v3",
+      "name": "ElevenLabs Scribe v3",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "scribe_v3_live",
+      "name": "ElevenLabs Scribe v3 Live (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3_live",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "batch",
+      "name": "Amazon Transcribe",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-batch",
+      "text": "קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "stream",
+      "name": "Amazon Transcribe (streaming)",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-stream",
+      "text": "קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "legacy-deepgram-20260503",
+      "text": "לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה"
+    },
+    {
+      "model": "scribe_v1",
+      "name": "ElevenLabs Scribe v1",
+      "category": "commercial",
+      "run": "legacy-elevenlabs-scribe-v1",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "name": "ivrit-ai Whisper v2-d3-e3",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d3-e3",
+      "text": "קשה לי לתאר לכם את העושר שהציפ אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d4",
+      "name": "ivrit-ai Whisper v2-d4",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d4",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "large-v2",
+      "name": "OpenAI Whisper large-v2",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v2",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "large-v3",
+      "name": "OpenAI Whisper large-v3",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3",
+      "text": " קשה לי לתאר לכם את העושר שהציפ אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "large-v3-turbo",
+      "name": "OpenAI Whisper large-v3-turbo",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3-turbo",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "google-speech",
+      "name": "Google Speech-to-Text v1",
+      "category": "commercial",
+      "run": "legacy-google-speech",
+      "text": "קשה לי לתאר לכם את האושר שהציפו אותי כשראיתי את שלושת החפצים רנדומלים האלה"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3 (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-20250513",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3 (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250209",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3 (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250403",
+      "text": " קשה לי לתאר לכם את העושר שהציפ אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-20250513",
+      "text": " קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250209",
+      "text": " קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250403",
+      "text": " קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "name": "NVIDIA Nemotron 3.5 streaming 0.6B",
+      "category": "open",
+      "run": "legacy-nemotron-3.5-asr-streaming-0.6b",
+      "text": "כשלי לתאר לכם את האושר שהציפו תיקשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "gpt-4o-mini-transcribe",
+      "name": "gpt-4o-mini-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-mini-transcribe",
+      "text": "קשה לי לתאר לכם את העושר שהציפו אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-transcribe",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלו."
+    },
+    {
+      "model": "soniox-stt-2026-05",
+      "name": "Soniox (May 2026)",
+      "category": "commercial",
+      "run": "legacy-soniox-20260503",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-async-v6",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-rt-v6",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "yoob-asr-pro-v1",
+      "name": "Yoob ASR Pro v1",
+      "category": "commercial",
+      "run": "legacy-yoob-asr-pro-v1",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "name": "thewh1teagle/zipformer2-66m-streaming-he",
+      "category": "open",
+      "run": "legacy-zipformer2-66m-streaming-he",
+      "text": "קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה"
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-4o-transcribe",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "gpt-live-transcribe",
+      "name": "OpenAI gpt-live-transcribe (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-live-transcribe",
+      "text": "קשה לי לתאר לכם את העושר שהציפ אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "gpt-realtime-whisper",
+      "name": "OpenAI gpt-realtime-whisper (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-realtime-whisper",
+      "text": "קשה לי לתאר לכם את העושר שהציפו אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "gpt-transcribe",
+      "name": "gpt-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-transcribe",
+      "text": "קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "whisper-1",
+      "name": "OpenAI whisper-1",
+      "category": "commercial",
+      "run": "openai-whisper-1",
+      "text": "קשה לי לתאר לכם את העושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "soniox-stt-async-v6",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את 3 החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "soniox-stt-rt-v6",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced",
+      "category": "commercial",
+      "run": "speechmatics-enhanced",
+      "text": "קשה לי לתאר לכם את האושר שהציפו אותי כשראיתי את שלושת החפצים רנדומליים האלה."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1",
+      "category": "commercial",
+      "run": "speechmatics-melia-1",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "oak-1",
+      "name": "Speechmatics Oak-1 (medical)",
+      "category": "commercial",
+      "run": "speechmatics-oak-1",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים הרנדומליים האלה."
+    },
+    {
+      "model": "standard",
+      "name": "Speechmatics Standard",
+      "category": "commercial",
+      "run": "speechmatics-standard",
+      "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים רנדומליים האלה."
+    }
+  ],
+  "audio_license": "SASpeech, שאול אמסטרדמסקי. הזכויות שייכות לתאגיד השידור הישראלי. לשימוש לא מסחרי בלבד"
+}

@@ -1,0 +1,325 @@
+{
+  "title": "וואטסאפ: הארון",
+  "dataset": "ivrit_ai_eval_whatsapp",
+  "clip_id": 39,
+  "audio": "ivrit_ai_eval_whatsapp-39.mp3",
+  "reference": "א. יש את הזה של הארון, שהוא כאילו קבוע בארון, ולא זז. ב. יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד.",
+  "outputs": [
+    {
+      "model": "assemblyai-stt-3-7",
+      "name": "AssemblyAI STT 3.7",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז. ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "assemblyai-stt-3-7-realtime",
+      "name": "AssemblyAI STT 3.7 (real-time)",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7-realtime",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "universal-2",
+      "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "category": "commercial",
+      "run": "assemblyai-universal-2",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "deepgram-nova-3",
+      "text": "א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא אז ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3 (real-time)",
+      "category": "commercial",
+      "run": "deepgram-nova-3-rt",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב' יש את הזה הישן בעיקרון עדיין יכול לעבוד פשוט לא נוח בעיקרון עובד"
+    },
+    {
+      "model": "whisper-large",
+      "name": "Deepgram Whisper Large",
+      "category": "commercial",
+      "run": "deepgram-whisper-large",
+      "text": "א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עוד"
+    },
+    {
+      "model": "scribe_v2",
+      "name": "ElevenLabs Scribe v2",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז. אמ, ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "scribe_v2_realtime",
+      "name": "ElevenLabs Scribe v2 (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2_realtime",
+      "text": "א', יש את הדיסק ל-AGON שהוא כאילו קבוע בארון ולא זז. אממ, ב', יש את ה-ZA ישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "scribe_v3",
+      "name": "ElevenLabs Scribe v3",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. אמ, ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "scribe_v3_live",
+      "name": "ElevenLabs Scribe v3 Live (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3_live",
+      "text": "אלף, יש את הדוס של הארון שהוא כאילו קבוע בארון ולא זז. אמ, בית, יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "batch",
+      "name": "Amazon Transcribe",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-batch",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. אה בית, יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "stream",
+      "name": "Amazon Transcribe (streaming)",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-stream",
+      "text": "א', יש את הזה של אהרון שהוא כאילו קבוע בארון ולא זז בית יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל בעיקרון עובד."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "legacy-deepgram-20260503",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זה אז ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "scribe_v1",
+      "name": "ElevenLabs Scribe v1",
+      "category": "commercial",
+      "run": "legacy-elevenlabs-scribe-v1",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב', יש את הזה הישן, שהוא בעיקרון עדיין אהה, יכול לעבוד. הוא פשוט קצת לא לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "name": "ivrit-ai Whisper v2-d3-e3",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d3-e3",
+      "text": "א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז  ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d4",
+      "name": "ivrit-ai Whisper v2-d4",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d4",
+      "text": " א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא זה אז, ב' יש את הזה הישן שהוא בעקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעקרון עובד."
+    },
+    {
+      "model": "large-v2",
+      "name": "OpenAI Whisper large-v2",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v2",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז  ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד  פשוט קצת לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "large-v3",
+      "name": "OpenAI Whisper large-v3",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3",
+      "text": " א', יש את זה של הארון שהוא כאילו קבוע בארון ולא עזאז  ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד  פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "large-v3-turbo",
+      "name": "OpenAI Whisper large-v3-turbo",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3-turbo",
+      "text": " א' יש את עזה של הארון, שהוא כאילו קבוע בארון ולא זז  ב' יש את עזה הישן, שהוא בעיקרון עדיין יכול לעבוד  פשוט פשוט לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "google-speech",
+      "name": "Google Speech-to-Text v1",
+      "category": "commercial",
+      "run": "legacy-google-speech",
+      "text": "אשתו של אהרון שהוא כאילו קבוע בארון ולא זז בשדה ישן שהוא בעקרון עדיין יכול לעבוד פשוט קצת לא לא נוח אבל הוא יקר אולי"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3 (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-20250513",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז  ב',  יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3 (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250209",
+      "text": " א', יש את הזה של אהרון, שהוא כאילו קבוע באהרון, ולא זה אז.  ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד,  פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3 (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250403",
+      "text": " א', יש את הזה של הארון, שהוא כאילו קבוע בארון, ולא עזאז,  ב',  יש את הזה הישן, שהוא בעקרון עדיין יכול לעבוד, פשוט קצת לא נוח,  אבל הוא בעקרון עובד."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-20250513",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז,  ב',  יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח,  אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250209",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז  ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד  פשוט פצט לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250403",
+      "text": " א. יש את הזה של הארון, שהוא כאילו קבוע בארון, ולא זה אז.  ב. יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "name": "NVIDIA Nemotron 3.5 streaming 0.6B",
+      "category": "open",
+      "run": "legacy-nemotron-3.5-asr-streaming-0.6b",
+      "text": "אלף יש תשעת של הארון שהוא כאילו קבוע בארון, ולא זז בית יש את הזה הישן שהוא ביקרון עדיין יכול לעבוד פשוט קצת לו לא נוח, אבל הוא ביקרון עובד."
+    },
+    {
+      "model": "gpt-4o-mini-transcribe",
+      "name": "gpt-4o-mini-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-mini-transcribe",
+      "text": "א' יש את הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח."
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-transcribe",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "soniox-stt-2026-05",
+      "name": "Soniox (May 2026)",
+      "category": "commercial",
+      "run": "legacy-soniox-20260503",
+      "text": "א' יש את הדו של הארון שהוא כאילו קבוע בארון ולא זז. ב' יש את הזי הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-async-v6",
+      "text": "א׳ יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז. אממ, ב׳ יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-rt-v6",
+      "text": "אלף, יש את הזה של אהרון שהוא כאילו קבוע בארון ולא זז. אממ, בית, יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "yoob-asr-pro-v1",
+      "name": "Yoob ASR Pro v1",
+      "category": "commercial",
+      "run": "legacy-yoob-asr-pro-v1",
+      "text": "א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "name": "thewh1teagle/zipformer2-66m-streaming-he",
+      "category": "open",
+      "run": "legacy-zipformer2-66m-streaming-he",
+      "text": "א', יש את הזה של אהרון שהוא כאילו קבוע בארון ולא זז, ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון אוהד"
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-4o-transcribe",
+      "text": "א', יש את הזה של הארגון שהוא כאילו קבוע בארון ולא זז. ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "gpt-live-transcribe",
+      "name": "OpenAI gpt-live-transcribe (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-live-transcribe",
+      "text": "אלף ישתדו של הארון שהוא כאילו קבוע בארון ולא זז. ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "gpt-realtime-whisper",
+      "name": "OpenAI gpt-realtime-whisper (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-realtime-whisper",
+      "text": "א. יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב' יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד. קצת לא לא נוח, אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "gpt-transcribe",
+      "name": "gpt-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-transcribe",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "whisper-1",
+      "name": "OpenAI whisper-1",
+      "category": "commercial",
+      "run": "openai-whisper-1",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח, אבל הוא בעיקרון הולד"
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "soniox-stt-async-v6",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז. אממ, ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "soniox-stt-rt-v6",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז. אממ, ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced",
+      "category": "commercial",
+      "run": "speechmatics-enhanced",
+      "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. ב. יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1",
+      "category": "commercial",
+      "run": "speechmatics-melia-1",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "oak-1",
+      "name": "Speechmatics Oak-1 (medical)",
+      "category": "commercial",
+      "run": "speechmatics-oak-1",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "standard",
+      "name": "Speechmatics Standard",
+      "category": "commercial",
+      "run": "speechmatics-standard",
+      "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. בית יש את הישן שהוא בעקרון עדיין יכול לעבוד. פשוט קצת לא נוח אבל הוא בעיקרון עובד."
+    }
+  ],
+  "audio_license": "הקלטה של מתנדבים מתוך ivrit-ai/eval-whatsapp, מפורסמת על ידי ivrit.ai"
+}

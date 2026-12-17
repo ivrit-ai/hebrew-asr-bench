@@ -4,6 +4,8 @@
 # status: active  - shown
 #         legacy  - hidden unless the reader ticks "show old sets"; use it for a set replaced by a cleaned version
 #                   (add the cleaned set as a new label and point `replaces` at the old one)
+# short_he: two or three words under the column name
+# timing_default: the set the real-time table opens with; pick one with many clips of 10 s or more
 # hours: total audio in the split, shown in the sets section (null if not measured)
 ivrit_ai_eval_d1:
   name: eval-d1
@@ -11,27 +13,51 @@ ivrit_ai_eval_d1:
   status: active
   hours: 1.4
   domain_he: פודקאסט שיחתי, שני דוברים
+  short_he: שיחה בפודקאסט
 ivrit_ai_eval_whatsapp:
   name: eval-whatsapp
   hf_id: ivrit-ai/eval-whatsapp
   status: active
   hours: 1.2
   domain_he: הקלטות וואטסאפ של מתנדבים
+  short_he: הודעות קוליות
 saspeech:
   name: SASpeech
   hf_id: upai-inc/saspeech
   status: active
   hours: 3.9
   domain_he: פודקאסט כלכלה ופוליטיקה
+  short_he: קריינות באולפן
 fleurs:
   name: FLEURS
   hf_id: google/fleurs
   status: active
   hours: 2.1
   domain_he: הקראה, התמלולים המקוריים
+  short_he: הקראת משפטים
+  timing_default: true
 hebrew_speech_kan:
   name: כאן
   hf_id: imvladikon/hebrew_speech_kan
   status: active
   hours: 1.7
   domain_he: תוכן מגוון מערוץ היוטיוב של כאן
+  short_he: סרטוני יוטיוב
+# common_voice_17 and hanna are to count in the mean like the others. Make both active once every model has been run on
+# them, not before: a row missing an active set gets no mean.
+# The suite loads a private copy (see README.md), so hf_id is the original, which Mozilla has emptied.
+common_voice_17:
+  name: Common Voice 17
+  hf_id: mozilla-foundation/common_voice_17_0
+  status: legacy
+  hours: 0.4
+  domain_he: הקראת משפטים קצרים
+  short_he: הקראה
+# The suite loads a cleaned private copy (see README.md); hf_id is the public source. hours: the cleaned copy.
+hanna:
+  name: חנה ויוסף
+  hf_id: MosheLm/hanna
+  status: legacy
+  hours: 0.5
+  domain_he: הודעות קוליות של ילדה בת 6 ומספרים שאומר ילד בן 6
+  short_he: דיבור ילדים
