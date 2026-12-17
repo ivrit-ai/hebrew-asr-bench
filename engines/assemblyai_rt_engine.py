@@ -36,6 +36,11 @@ def session_url(model: str, language_hint: bool) -> str:
     return f"{BASE_URL}?{urlencode(params)}"
 
 
+class TooManySessions(RuntimeError):
+    """The account's session limit. It also covers new sessions per minute (5 seen on 2026-12-17), so with short clips
+    the limit sets the speed, whatever the number of workers."""
+
+
 def create_app(**kwargs) -> Callable:
     load_dotenv()
     model = kwargs.get("model_path") or "assemblyai-stt-3-7-realtime"
@@ -44,6 +49,7 @@ def create_app(**kwargs) -> Callable:
     headers = {"Authorization": os.environ["ASSEMBLYAI_API_KEY"]}  # no "Bearer" prefix
     print(f"Initializing AssemblyAI streaming, model: {model}")
 
+    @retry(exceptions=TooManySessions, tries=80, delay=3, backoff=1.5, max_delay=25, jitter=(0, 3))
     @retry(exceptions=(ConnectionError, OSError), tries=3, delay=2, backoff=2)
     def transcribe_one(entry):
         pcm = rt.to_pcm16(entry, SAMPLE_RATE)
@@ -76,7 +82,13 @@ def create_app(**kwargs) -> Callable:
                     raise RuntimeError(f"AssemblyAI error {msg.get('error_code')}: {msg.get('error')}")
                 return False
 
-            rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
+            try:
+                rt.run_session(ws, send_audio, on_message, clock, audio_seconds=len(pcm) / 2 / SAMPLE_RATE)
+            except Exception as exc:
+                # Comes as an Error message or only as the close reason, whichever is seen first.
+                if "concurrent sessions" in str(exc):
+                    raise TooManySessions(str(exc)) from exc
+                raise
             transcription_time = time.time() - start_time
 
         text = rt.join_text(turns[k] for k in sorted(turns))

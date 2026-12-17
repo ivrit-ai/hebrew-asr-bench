@@ -25,7 +25,10 @@
   <div class="header-inner">
     <a class="site-brand" href="https://www.ivrit.ai/"><img src="assets/mark.svg" alt="" width="42" height="42"><span dir="ltr">ivrit.ai</span></a>
     <nav class="primary-nav" aria-label="ניווט ראשי">
-      <a href="#chart">גרף</a>
+      <a href="#ranking">דירוג</a>
+      <a href="#samples">דוגמאות</a>
+      <a href="#board">טבלה</a>
+      <a href="#realtime">זמן אמת</a>
       <a href="#method">שיטה</a>
       <a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">GitHub</a>
       <a class="button button-primary" href="https://app.ivrit.ai/">תמלול בחינם</a>
@@ -35,23 +38,33 @@
 
 <main>
   <div class="intro">
-    <p class="eyebrow">מדד תמלול עברית</p>
     <h1>לידרבורד תמלול עברית</h1>
-    <p class="lead">כמה מדויק כל מודל תמלול בעברית, כמה הוא עולה וכמה מהר הוא עונה. {{N_MODELS}} מודלים פתוחים ומסחריים, {{N_SETS}} סטי בדיקה ציבוריים. ככל שהמספר נמוך יותר, המודל מדויק יותר.</p>
+    <p class="lead">{{N_MODELS}} מודלים פתוחים ומסחריים, {{N_SETS}} סטי בדיקה. המספר הוא אחוז המילים השגויות (WER): 8% הם בערך 8 שגיאות בכל 100 מילים, ונמוך יותר עדיף.</p>
     <p class="meta">התוצאות עודכנו ב-{{UPDATED}} · <a href="leaderboard.json">JSON</a> · <a href="leaderboard.csv">CSV</a></p>
   </div>
 
+  <section id="ranking" class="block wide">
+    <h2>המודלים המדויקים ביותר</h2>
+    {{RANKING}}
+    <p class="muted small">ממוצע שיעור השגיאות על כל סטי הבדיקה. כשהטווחים של שני מודלים חופפים, ייתכן שאין ביניהם הבדל אמיתי. הטווח מחושב בקירוב מרווחי הסמך של הסטים.</p>
+  </section>
+
+  {{SAMPLES}}
+
   <section id="board" class="block wide">
+    <h2>כל התוצאות</h2>
     <div class="controls" role="group" aria-label="סינון">
       <span class="controls-label">להציג:</span>
       <label><input type="checkbox" class="cat-filter" value="open" checked> קוד פתוח</label>
       <label><input type="checkbox" class="cat-filter" value="commercial" checked> מסחרי</label>
       <label><input type="checkbox" class="cat-filter" value="audio-llm" checked> מודלי שפה עם אודיו</label>
       <label><input type="checkbox" id="rt-only"> רק זמן אמת</label>
+      {{OLD_TOGGLE}}
       {{LEGACY_TOGGLE}}
       <label class="search"><span class="screen-reader-text">חיפוש מודל</span><input type="search" id="q" placeholder="חיפוש מודל" dir="auto"></label>
     </div>
-    <div class="table-wrap">
+    <p class="scroll-hint muted small">אפשר לגלול את הטבלה הצידה כדי לראות את כל הסטים.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="כל התוצאות">
       <table id="lb">
         <caption class="screen-reader-text">שיעור שגיאות מילים (WER, באחוזים) לפי מודל וסט בדיקה. לחיצה על כותרת ממיינת.</caption>
         <thead><tr>{{HEAD_COLS}}</tr></thead>
@@ -60,7 +73,7 @@
         </tbody>
       </table>
     </div>
-    <p class="muted small">WER באחוזים, נמוך יותר עדיף. הערך הטוב בכל עמודה מודגש. מעבר עם העכבר על ערך מראה את רווח הסמך שלו. הממוצע מחושב רק למודל שיש לו תוצאה בכל הסטים. מודלי שפה עם אודיו מוצגים כממוצע על שלוש הנחיות (ריקה, באנגלית ובעברית). המחירים הם מחירי מחירון מ-{{PRICING_DATE}}.</p>
+    <p class="muted small">WER באחוזים, נמוך יותר עדיף. הערך הטוב בכל עמודה מודגש, וככל שהרקע כהה יותר יש יותר שגיאות. מעבר עם העכבר על ערך מראה את רווח הסמך שלו. הממוצע מחושב רק למודל שיש לו תוצאה בכל הסטים. מודלי שפה עם אודיו מוצגים כממוצע על שלוש הנחיות (ריקה, באנגלית ובעברית). המחירים הם מחירי מחירון מ-{{PRICING_DATE}}.</p>
   </section>
 
   <section id="chart" class="block wide">
@@ -83,8 +96,23 @@
     </figure>
   </section>
 
+  <section id="dots" class="block wide">
+    <h2>כל המודלים, כל הסטים</h2>
+    <div class="controls" role="group" aria-label="הגדרות הגרף">
+      <label>סדר והדגשה לפי <select id="dots-order"></select></label>
+    </div>
+    <ul id="dots-legend" class="dots-legend"></ul>
+    <figure>
+      <div class="dots-frame">
+        <div id="dots-scroll" class="dots-scroll" dir="ltr"></div>
+        <div id="dots-tip" class="dots-tip" hidden></div>
+      </div>
+      <figcaption>כל עמודה היא מודל, וכל סימן בה הוא סט בדיקה אחד. למטה עדיף. המודלים מסודרים משמאל לימין, מהמדויק לפחות מדויק, והקו האופקי הקצר הוא הממוצע. RT = זמן אמת. מודל שחסרות לו תוצאות בחלק מהסטים מופיע בסוף, באפור ובלי ממוצע. הסינון שמעל הטבלה חל גם כאן.</figcaption>
+    </figure>
+  </section>
+
+  {{REALTIME}}
   {{SLICES}}
-  {{SAMPLES}}
 
   <section id="sets" class="block">
     <h2>סטי הבדיקה</h2>
@@ -97,7 +125,7 @@
     <h2>איך מודדים</h2>
     <p>כל מודל מתמלל את אותם קבצים. התמלול והתמלול הידני עוברים אותו נרמול (הסרת ניקוד, פיסוק ותווים מיוחדים), ואז נספרות המילים שהוחלפו, נוספו או חסרו, מחולק במספר המילים בתמלול הידני. רווח הסמך (95%) מחושב בדגימה חוזרת של קטעים.</p>
     <p>הקוד, ההגדרות וסיכום התוצאות נמצאים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>. מזהה הנרמול של התוצאות האלה: <code dir="ltr">{{NORMALIZER}}</code>. אם המזהה משתנה, אי אפשר להשוות לתוצאות ישנות.</p>
-    <p>במודלים של זמן אמת האודיו נשלח בקצב דיבור רגיל. הזמן עד טקסט סופי ראשון נמדד מתחילת הדיבור, רק בקטעים של 10 שניות ומעלה. ההמתנה לטקסט אחרי סוף הדיבור נמדדת מסוף האודיו, בקטעים קצרים מ-10 שניות.</p>
+    <p>במודלים של זמן אמת האודיו נשלח בקצב דיבור רגיל.</p>
   </section>
 </main>
 

@@ -44,6 +44,10 @@ def resolve_model(model_path: str) -> str:
     return os.path.join(root, *parts[2:])
 
 
+# --precision of scripts/gpu_eval.py -> CTranslate2 compute type. Without it, the precision the weights are saved in.
+COMPUTE_TYPES = {"fp32": "float32", "fp16": "float16", "bf16": "bfloat16"}
+
+
 def create_app(**kwargs) -> Callable:
     model_path = kwargs.get("model_path")
     device: str = kwargs.get("device", "auto")
@@ -66,6 +70,8 @@ def create_app(**kwargs) -> Callable:
     args = { 'device' : device }
     if device_index:
         args['device_index'] = device_index
+    if kwargs.get("precision"):
+        args['compute_type'] = COMPUTE_TYPES[kwargs["precision"]]
 
     print(f'Loading faster-whisper model: {model_path} on {device} with index: {device_index or 0}')
     model = faster_whisper.WhisperModel(resolve_model(model_path), **args)

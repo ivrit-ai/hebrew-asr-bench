@@ -1,0 +1,8 @@
+# Second group of models, with engines of their own. Same columns as gpu_models.txt. On the VM:
+#   scripts/vm_setup.sh scripts/gpu_models_round2.txt
+#   scripts/run_all_evals.sh --models scripts/gpu_models_round2.txt
+# The results go to the same folder as the first group, so the comparison table covers both.
+
+qwen-0.6b-he      qwen-asr   qwen_asr    flowty1/qwen-asr-0.6b-he     16
+gigaam-he         gigaam     gigaam      asfberlin/fast-hebrew-asr    1
+vibevoice-asr     hf-new     vibevoice   microsoft/VibeVoice-ASR-HF   1

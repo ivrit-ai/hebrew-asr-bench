@@ -4,9 +4,11 @@ import os
 import time
 from typing import Callable
 
+import httpx
 import soundfile
 from dotenv import load_dotenv
 from deepgram import DeepgramClient
+from retry import retry
 
 
 def _as_json(obj):
@@ -20,6 +22,10 @@ def _as_json(obj):
     return json.dumps(obj, default=str, ensure_ascii=False)
 
 
+class TransientError(RuntimeError):
+    """Rate limit, server error or dropped connection: worth sending the clip again."""
+
+
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
@@ -30,6 +36,8 @@ def create_app(**kwargs) -> Callable:
     api_key = os.environ["DEEPGRAM_API_KEY"]
     client = DeepgramClient(api_key=api_key)
 
+    # Long backoff: hosted Whisper has a much lower rate limit than Nova, and blocks the account for up to a minute.
+    @retry(exceptions=TransientError, tries=10, delay=5, backoff=2, max_delay=60, jitter=(0, 5))
     def transcribe_one(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(
@@ -49,7 +57,9 @@ def create_app(**kwargs) -> Callable:
             )
             transcription_time = time.time() - start_time
 
-            text = response.results.channels[0].alternatives[0].transcript or ""
+            # Hosted Whisper answers some clips with no alternatives at all, every time: an empty transcript.
+            alternatives = response.results.channels[0].alternatives
+            text = (alternatives[0].transcript or "") if alternatives else ""
             metadata = getattr(response, "metadata", None)
             extra = {
                 "mode": "batch",
@@ -60,6 +70,9 @@ def create_app(**kwargs) -> Callable:
             return text, transcription_time, extra
         except Exception as e:
             print(f"Exception calling Deepgram API: {e}")
+            status = getattr(e, "status_code", None)
+            if isinstance(e, httpx.TransportError) or status == 429 or (status or 0) >= 500:
+                raise TransientError(str(e)) from e
             raise e
 
     def transcribe(entries):

@@ -1,0 +1,5346 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T20:23:47+00:00",
+  "normalizer_sha": "8adb62f294059701",
+  "scoring_packages": {
+    "openai-whisper": "20250625",
+    "hebrew": "0.8.1",
+    "jiwer": "4.0.0"
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "level": 0.95,
+    "seed": 0,
+    "unit": "utterance"
+  },
+  "runs": [
+    {
+      "run": "assemblyai-assemblyai-stt-3-7",
+      "model": "assemblyai-stt-3-7",
+      "base_model": "assemblyai-stt-3-7",
+      "display_name": "AssemblyAI STT 3.7",
+      "prompt_variant": null,
+      "engine": "assemblyai_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.1271276595744681,
+          "ci95": [
+            0.09920627059413731,
+            0.16074221665459731
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.1623154679659661,
+          "ci95": [
+            0.14891286386834734,
+            0.17882173574997615
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.08194263363754889,
+          "ci95": [
+            0.07682641648626162,
+            0.08728426331665566
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.053496712492528395,
+          "ci95": [
+            0.046665466186474595,
+            0.060497159805381576
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.07875868250056016,
+          "ci95": [
+            0.06909040836194089,
+            0.08848563182416848
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.06462270754584909,
+          "ci95": [
+            0.060101973793013574,
+            0.06922416312183982
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "assemblyai-assemblyai-stt-3-7-realtime",
+      "model": "assemblyai-stt-3-7-realtime",
+      "base_model": "assemblyai-stt-3-7-realtime",
+      "display_name": "AssemblyAI STT 3.7 (real-time)",
+      "prompt_variant": null,
+      "engine": "assemblyai_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.24148936170212765,
+          "ci95": [
+            0.19977490745211657,
+            0.285586285195277
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.47,
+              "p90": 1.47,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.173,
+              "p90": 10.173,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.547,
+              "p90": 1.031,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.546,
+              "p90": 0.546,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.060669456066945605,
+          "ci95": [
+            0.05202880660853393,
+            0.06959101500792211
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.926,
+              "p90": 1.297,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 12.514,
+              "p90": 31.176,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 1.063,
+              "p90": 1.219,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08816939278512212,
+          "ci95": [
+            0.07708508852842182,
+            0.09961819105907775
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.867,
+              "p90": 1.262,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 14.759,
+              "p90": 36.174,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 1.2265,
+              "p90": 1.5514,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 1.1485,
+              "p90": 1.766,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "assemblyai-universal-2",
+      "model": "universal-2",
+      "base_model": "universal-2",
+      "display_name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "prompt_variant": null,
+      "engine": "assemblyai_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.15638297872340426,
+          "ci95": [
+            0.12966415602225123,
+            0.1896594669366942
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.19773107410370155,
+          "ci95": [
+            0.18379078749261601,
+            0.21477833942004945
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.0985006518904824,
+          "ci95": [
+            0.09272717553294887,
+            0.10410763284628477
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.0599721059972106,
+          "ci95": [
+            0.0522714892170106,
+            0.06856864453901922
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09220255433564867,
+          "ci95": [
+            0.0791236891929482,
+            0.10742889503848538
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.07176256474870503,
+          "ci95": [
+            0.06721245555124644,
+            0.07605414036298007
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "deepgram-nova-3",
+      "model": "nova-3",
+      "base_model": "nova-3",
+      "display_name": "Deepgram Nova-3",
+      "prompt_variant": null,
+      "engine": "deepgram_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2,
+          "ci95": [
+            0.16789979863337914,
+            0.23623426829956543
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.22696531161370082,
+          "ci95": [
+            0.21156608897762644,
+            0.2434899769668349
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-15"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1772490221642764,
+          "ci95": [
+            0.16941643514357915,
+            0.18597975576874928
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06664674237895996,
+          "ci95": [
+            0.058798302702880105,
+            0.07470851906193006
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.10486220031369034,
+          "ci95": [
+            0.09442796374008626,
+            0.11555015882738918
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.5984040319193616,
+          "ci95": [
+            0.5896349186313729,
+            0.6076518723059872
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-15"
+        }
+      }
+    },
+    {
+      "run": "deepgram-nova-3-rt",
+      "model": "nova-3",
+      "base_model": "nova-3",
+      "display_name": "Deepgram Nova-3 (real-time)",
+      "prompt_variant": null,
+      "engine": "deepgram_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2526595744680851,
+          "ci95": [
+            0.22131108706302932,
+            0.2877086746295663
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.236,
+              "p90": 1.236,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 1.939,
+              "p90": 1.939,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.297,
+              "p90": 0.36,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.328,
+              "p90": 0.328,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.2908152134390226,
+          "ci95": [
+            0.2750803193393809,
+            0.3068548138203985
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.045,
+              "p90": 2.287,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 3.594,
+              "p90": 4.69,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.266,
+              "p90": 0.344,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.266,
+              "p90": 0.329,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.15260756192959582,
+          "ci95": [
+            0.14646229533547636,
+            0.15919963247292163
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.266,
+              "p90": 0.328,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.08916118748754732,
+          "ci95": [
+            0.08104561546684445,
+            0.097440797452172
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.901,
+              "p90": 1.7666,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 2.731,
+              "p90": 4.758,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.265,
+              "p90": 0.319,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.14552991261483308,
+          "ci95": [
+            0.13386569442712837,
+            0.1571670410280923
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.066,
+              "p90": 1.277,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 3.402,
+              "p90": 4.8735,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.2575,
+              "p90": 0.3421,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.312,
+              "p90": 0.344,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.10547389052218956,
+          "ci95": [
+            0.10128626335124266,
+            0.10990923288742746
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.033,
+              "p90": 1.1198,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 4.865,
+              "p90": 5.071,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.266,
+              "p90": 0.344,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.281,
+              "p90": 0.36,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "deepgram-whisper-large",
+      "model": "whisper-large",
+      "base_model": "whisper-large",
+      "display_name": "Deepgram Whisper Large",
+      "prompt_variant": null,
+      "engine": "deepgram_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2526595744680851,
+          "ci95": [
+            0.21697665797412694,
+            0.28995968592063387
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.2829612391826049,
+          "ci95": [
+            0.2676585104206564,
+            0.3001079155522971
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1784876140808344,
+          "ci95": [
+            0.16993375404883876,
+            0.18710725539538597
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07929866507272365,
+          "ci95": [
+            0.07023874239974762,
+            0.0882728913972103
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.1326462021062066,
+          "ci95": [
+            0.12039813491062627,
+            0.14563312843279547
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.10242195156096878,
+          "ci95": [
+            0.09723292442771758,
+            0.10769878520635806
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "elevenlabs-scribe_v2",
+      "model": "scribe_v2",
+      "base_model": "scribe_v2",
+      "display_name": "ElevenLabs Scribe v2",
+      "prompt_variant": null,
+      "engine": "elevenlabs_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.16648936170212766,
+          "ci95": [
+            0.13605707015165852,
+            0.2030939679209108
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.16471529343320485,
+          "ci95": [
+            0.1498359144973114,
+            0.18108894860657013
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1061929595827901,
+          "ci95": [
+            0.1005018242582487,
+            0.11199461337815897
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.08109185096632796,
+          "ci95": [
+            0.07287664001954827,
+            0.09018327466098923
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.15460452610351783,
+          "ci95": [
+            0.13278674896010187,
+            0.17784669575506556
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.0627187456250875,
+          "ci95": [
+            0.05893877216621438,
+            0.06677703517473206
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "elevenlabs-scribe_v2_realtime",
+      "model": "scribe_v2_realtime",
+      "base_model": "scribe_v2_realtime",
+      "display_name": "ElevenLabs Scribe v2 (real-time)",
+      "prompt_variant": null,
+      "engine": "elevenlabs_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.43829787234042555,
+          "ci95": [
+            0.3889733922690241,
+            0.48815764080979984
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.923,
+              "p90": 1.923,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.251,
+              "p90": 10.251,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.2812,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.266,
+              "p90": 0.266,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.25409061159188423,
+          "ci95": [
+            0.23717692780770275,
+            0.2731801701614266
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.343,
+              "p90": 1.969,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 11.928,
+              "p90": 18.002,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.328,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.203,
+              "p90": 0.359,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.22046936114732724,
+          "ci95": [
+            0.21022448443063893,
+            0.2308635644587812
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.218,
+              "p90": 0.266,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.1701534170153417,
+          "ci95": [
+            0.1484075629362899,
+            0.2010481466020441
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.534,
+              "p90": 1.969,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 35.3,
+              "p90": 35.7184,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.219,
+              "p90": 0.3468,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.23033833744118307,
+          "ci95": [
+            0.21002630424231108,
+            0.25101690755229883
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.51,
+              "p90": 1.876,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 34.166,
+              "p90": 35.725,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.2105,
+              "p90": 0.3123,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.2265,
+              "p90": 0.453,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-17"
+        },
+        "saspeech": {
+          "wer": 0.0868262634747305,
+          "ci95": [
+            0.08196092941018622,
+            0.09204127488261342
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.813,
+              "p90": 1.869,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 11.119,
+              "p90": 13.1448,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.25,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.203,
+              "p90": 0.3408,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "elevenlabs-scribe_v3",
+      "model": "scribe_v3",
+      "base_model": "scribe_v3",
+      "display_name": "ElevenLabs Scribe v3",
+      "prompt_variant": null,
+      "engine": "elevenlabs_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.1372340425531915,
+          "ci95": [
+            0.1090749905181166,
+            0.1726385190786098
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.14988000872663806,
+          "ci95": [
+            0.13563518161621635,
+            0.1666075393844376
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.10801825293350717,
+          "ci95": [
+            0.10187276579933269,
+            0.11414717505989048
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07770472205618649,
+          "ci95": [
+            0.06685545709017436,
+            0.09125328873542522
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12816491149451043,
+          "ci95": [
+            0.10655359321856196,
+            0.151241856449167
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.06033879322413552,
+          "ci95": [
+            0.05680264708954508,
+            0.06404220480051875
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "elevenlabs-scribe_v3_live",
+      "model": "scribe_v3_live",
+      "base_model": "scribe_v3_live",
+      "display_name": "ElevenLabs Scribe v3 Live (real-time)",
+      "prompt_variant": null,
+      "engine": "elevenlabs_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2271276595744681,
+          "ci95": [
+            0.18996725267872247,
+            0.26654587778060945
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.423,
+              "p90": 1.423,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.204,
+              "p90": 10.204,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.297,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.219,
+              "p90": 0.219,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.19482219474947277,
+          "ci95": [
+            0.18078997055325305,
+            0.21097000373884697
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.643,
+              "p90": 1.94,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 11.933,
+              "p90": 18.168,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.204,
+              "p90": 0.375,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.204,
+              "p90": 0.391,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.10671447196870926,
+          "ci95": [
+            0.10119017583920084,
+            0.11231982333648186
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.266,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.11864913329348475,
+          "ci95": [
+            0.10737451873058637,
+            0.13362687776842738
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.493,
+              "p90": 0.763,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 34.769,
+              "p90": 35.2154,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.219,
+              "p90": 0.3876,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.16972888191799237,
+          "ci95": [
+            0.14984351602352872,
+            0.18928140297519075
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.558,
+              "p90": 0.7955,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 33.7815,
+              "p90": 35.102,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.25,
+              "p90": 0.3223,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.219,
+              "p90": 0.5155,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-17"
+        },
+        "saspeech": {
+          "wer": 0.0625787484250315,
+          "ci95": [
+            0.05902083339443568,
+            0.06640582818235612
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.533,
+              "p90": 0.603,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 11.12,
+              "p90": 13.1068,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.203,
+              "p90": 0.2658,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.219,
+              "p90": 0.375,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "legacy-amazon-transcribe-batch",
+      "model": "batch",
+      "base_model": "batch",
+      "display_name": "Amazon Transcribe",
+      "prompt_variant": null,
+      "engine": "amazon_transcribe_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.14095744680851063,
+          "ci95": [
+            0.11546667398382295,
+            0.1721109855294601
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.2298741909679296,
+          "ci95": [
+            0.21418807981654592,
+            0.2458559648393748
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09015645371577576,
+          "ci95": [
+            0.08541958355412647,
+            0.09503272065606766
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06644749950189281,
+          "ci95": [
+            0.05896052792496661,
+            0.0741085023263241
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.1037418776607663,
+          "ci95": [
+            0.09365813746966284,
+            0.11407956936173212
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.08517429651406971,
+          "ci95": [
+            0.08055796965460653,
+            0.09007422787072507
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-amazon-transcribe-stream",
+      "model": "stream",
+      "base_model": "stream",
+      "display_name": "Amazon Transcribe (streaming)",
+      "prompt_variant": null,
+      "engine": "amazon_transcribe_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.19946808510638298,
+          "ci95": [
+            0.17063641244845654,
+            0.23383676842469714
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.28688822631081373,
+          "ci95": [
+            0.2703776765732525,
+            0.3038380147215269
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1305736636245111,
+          "ci95": [
+            0.12540550998936495,
+            0.1360548535514853
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07939828651125723,
+          "ci95": [
+            0.07121139040941234,
+            0.08831396834985218
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12861304055568004,
+          "ci95": [
+            0.1154021156636057,
+            0.14111721740403504
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.08985020299594008,
+          "ci95": [
+            0.08548405432503137,
+            0.09444765797979501
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-deepgram-20260503",
+      "model": "nova-3",
+      "base_model": "nova-3",
+      "display_name": "Deepgram Nova-3",
+      "prompt_variant": null,
+      "engine": "deepgram_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-05-03",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.2335102901607156,
+          "ci95": [
+            0.21941133867823603,
+            0.24978249378228815
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.21049543676662322,
+          "ci95": [
+            0.20245078160935046,
+            0.21813182994054173
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.0668459852560271,
+          "ci95": [
+            0.059245845136699817,
+            0.07402374465035153
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12021062065874973,
+          "ci95": [
+            0.10812068033010923,
+            0.13288816128563793
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "saspeech": {
+          "wer": 0.10289794204115918,
+          "ci95": [
+            0.09793193161132217,
+            0.1077134004900752
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        }
+      }
+    },
+    {
+      "run": "legacy-elevenlabs-scribe-v1",
+      "model": "scribe_v1",
+      "base_model": "scribe_v1",
+      "display_name": "ElevenLabs Scribe v1",
+      "prompt_variant": null,
+      "engine": "elevenlabs_engine.py",
+      "category": "commercial",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.15638297872340426,
+          "ci95": [
+            0.12724254576762734,
+            0.1906713713966599
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.18144134972002035,
+          "ci95": [
+            0.16696392908892088,
+            0.19808618134557637
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.10977835723598435,
+          "ci95": [
+            0.10374683879742538,
+            0.11645877362407234
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.19984060569834627,
+          "ci95": [
+            0.16510887360353865,
+            0.23363299114992137
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.2632758234371499,
+          "ci95": [
+            0.2203990856233353,
+            0.30349283786189457
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.06823463530729386,
+          "ci95": [
+            0.06445846336472924,
+            0.07236257666801625
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d3-e3",
+      "model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "base_model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "display_name": "ivrit-ai Whisper v2-d3-e3",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.21436170212765956,
+          "ci95": [
+            0.18195340215694622,
+            0.2513090381576846
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.2559086611882772,
+          "ci95": [
+            0.24113104675885536,
+            0.2729332110301088
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.13859191655801825,
+          "ci95": [
+            0.1316300010247043,
+            0.14535371440429062
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06734409244869496,
+          "ci95": [
+            0.06014466889937564,
+            0.07470155376881359
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.10430203898722833,
+          "ci95": [
+            0.09427533674126588,
+            0.1139532910299226
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.08469830603387932,
+          "ci95": [
+            0.08042053298917971,
+            0.08952239276965268
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d4",
+      "model": "ivrit-ai/faster-whisper-v2-d4",
+      "base_model": "ivrit-ai/faster-whisper-v2-d4",
+      "display_name": "ivrit-ai Whisper v2-d4",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.20638297872340425,
+          "ci95": [
+            0.17555798002425643,
+            0.24047309013590987
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.24230965020725764,
+          "ci95": [
+            0.22691103963642312,
+            0.2600665202019438
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.11271186440677966,
+          "ci95": [
+            0.10686904591399453,
+            0.11870500151906947
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.0610679418210799,
+          "ci95": [
+            0.053336013192619235,
+            0.06876052966193445
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09814026439614609,
+          "ci95": [
+            0.08812462582699032,
+            0.10771206390373553
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.07834243315133697,
+          "ci95": [
+            0.07437523674419495,
+            0.08296303521641979
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-faster-whisper-large-v2",
+      "model": "large-v2",
+      "base_model": "large-v2",
+      "display_name": "OpenAI Whisper large-v2",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2324468085106383,
+          "ci95": [
+            0.1987443541252303,
+            0.26885446639125077
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.26652607083121227,
+          "ci95": [
+            0.25171772969006695,
+            0.28439789676155564
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1638200782268579,
+          "ci95": [
+            0.1557585402722735,
+            0.17186202531496447
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07750547917911935,
+          "ci95": [
+            0.06752072183656346,
+            0.08701876639139244
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12054671745462693,
+          "ci95": [
+            0.10788408785315673,
+            0.13148778923978224
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.09757804843903121,
+          "ci95": [
+            0.09246204468474817,
+            0.1026460064992637
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-faster-whisper-large-v3",
+      "model": "large-v3",
+      "base_model": "large-v3",
+      "display_name": "OpenAI Whisper large-v3",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.23138297872340424,
+          "ci95": [
+            0.19795591777691168,
+            0.268280830529304
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.26209002981601337,
+          "ci95": [
+            0.24630394953866214,
+            0.27865775197938564
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.13435462842242504,
+          "ci95": [
+            0.12755763203163217,
+            0.14082315554157693
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.09792787407850169,
+          "ci95": [
+            0.08547962921958976,
+            0.1122701996042704
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.13219807304503697,
+          "ci95": [
+            0.1179400872504522,
+            0.1456562221931978
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.09393812123757525,
+          "ci95": [
+            0.08920000357936778,
+            0.09931782520505648
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-faster-whisper-large-v3-turbo",
+      "model": "large-v3-turbo",
+      "base_model": "large-v3-turbo",
+      "display_name": "OpenAI Whisper large-v3-turbo",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.27925531914893614,
+          "ci95": [
+            0.24245262318297103,
+            0.31780384235176823
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.2888517198749182,
+          "ci95": [
+            0.27242186778437866,
+            0.3059165572477879
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.15560625814863102,
+          "ci95": [
+            0.14803747684246069,
+            0.1636893676099845
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.08358238692966727,
+          "ci95": [
+            0.07279208677159044,
+            0.09357110191451627
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12693255657629396,
+          "ci95": [
+            0.11176971585388511,
+            0.1431125616664986
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.10300993980120397,
+          "ci95": [
+            0.09796022928481102,
+            0.10819270926544207
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-google-speech",
+      "model": "google-speech",
+      "base_model": "google-speech",
+      "display_name": "Google Speech-to-Text v1",
+      "prompt_variant": null,
+      "engine": "google_speech_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.3803191489361702,
+          "ci95": [
+            0.3419985907242981,
+            0.4196215257615961
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.3854992364191695,
+          "ci95": [
+            0.36731184479488144,
+            0.40355152066707234
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.2924380704041721,
+          "ci95": [
+            0.2838831175453085,
+            0.30219894404970477
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.21069934249850567,
+          "ci95": [
+            0.19305756087815423,
+            0.22781418777743612
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.352005377548734,
+          "ci95": [
+            0.32910025622585953,
+            0.3755155724261536
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.1891082178356433,
+          "ci95": [
+            0.18340331855254705,
+            0.19529382259741038
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-20250513",
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "base_model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "display_name": "ivrit-ai Whisper large-v3 (2025-05)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.14840425531914894,
+          "ci95": [
+            0.11950360161918692,
+            0.18300726071392417
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.17555086902770708,
+          "ci95": [
+            0.16091349781706643,
+            0.19166584434445336
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.08057366362451109,
+          "ci95": [
+            0.07594557776816006,
+            0.08580158585967855
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05010958358238693,
+          "ci95": [
+            0.04200999983038558,
+            0.058451016777776185
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.0719247143177235,
+          "ci95": [
+            0.06283118016059454,
+            0.07997850401590623
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.06185076298474031,
+          "ci95": [
+            0.05763548980579933,
+            0.06647920124089877
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250209",
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "base_model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "display_name": "ivrit-ai Whisper large-v3 (2025-02)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.17127659574468085,
+          "ci95": [
+            0.14262292664346019,
+            0.20297160671701114
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.20863937168205948,
+          "ci95": [
+            0.19385855195601445,
+            0.22475229444517636
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09439374185136896,
+          "ci95": [
+            0.08922818770634226,
+            0.09955517804578895
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05797967722653915,
+          "ci95": [
+            0.05185883741005276,
+            0.0647624125195798
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.0825677795205019,
+          "ci95": [
+            0.07111056876763945,
+            0.09399126124217191
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.07187456250874982,
+          "ci95": [
+            0.06752537775561158,
+            0.07646030741510436
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250403",
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "base_model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "display_name": "ivrit-ai Whisper large-v3 (2025-04)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.17074468085106384,
+          "ci95": [
+            0.14285525421167938,
+            0.20447270894312666
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.20063995345793034,
+          "ci95": [
+            0.18601381356543376,
+            0.2169521424813811
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09530638852672751,
+          "ci95": [
+            0.09041689430406781,
+            0.1004517389180585
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.0541940625622634,
+          "ci95": [
+            0.047193791329409304,
+            0.06233232258902371
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.07550974680708043,
+          "ci95": [
+            0.06485372837659654,
+            0.08617089151038684
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.06941061178776424,
+          "ci95": [
+            0.06478210823063633,
+            0.07422297471980649
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-20250513",
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "base_model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "display_name": "ivrit-ai Whisper large-v3-turbo (2025-05)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.15053191489361703,
+          "ci95": [
+            0.12343200427760911,
+            0.18474367807950132
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.18238673551014473,
+          "ci95": [
+            0.1684495095632388,
+            0.19857358430363006
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.08298565840938722,
+          "ci95": [
+            0.07801581280477424,
+            0.0879526768148461
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05180314803745766,
+          "ci95": [
+            0.04433788912373926,
+            0.05927226479398838
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.07102845619538427,
+          "ci95": [
+            0.06289093009787344,
+            0.07872323299638703
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.06397872042559148,
+          "ci95": [
+            0.0595832425460783,
+            0.06844938233027281
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250209",
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "base_model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "display_name": "ivrit-ai Whisper large-v3-turbo (2025-02)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.20904255319148937,
+          "ci95": [
+            0.17929090577385962,
+            0.24278431025332653
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.24667296923860083,
+          "ci95": [
+            0.2316177043103158,
+            0.2639128953126879
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1000651890482399,
+          "ci95": [
+            0.09425260646206718,
+            0.10520905913045853
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07013349272763499,
+          "ci95": [
+            0.05840105601469238,
+            0.08337929076260023
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.10497423257898275,
+          "ci95": [
+            0.09072226824422737,
+            0.11784496810732666
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.0753744925101498,
+          "ci95": [
+            0.07112426644987256,
+            0.08003051276500517
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250403",
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "base_model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "display_name": "ivrit-ai Whisper large-v3-turbo (2025-04)",
+      "prompt_variant": null,
+      "engine": "faster_whisper_engine.py",
+      "category": "open",
+      "superseded": true,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.1824468085106383,
+          "ci95": [
+            0.15314800993239655,
+            0.21653892320353155
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.20936659152061668,
+          "ci95": [
+            0.19485901253377477,
+            0.22582721005564066
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09986962190352021,
+          "ci95": [
+            0.09482898216721171,
+            0.10544055065135208
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05509065550906555,
+          "ci95": [
+            0.04789220024729793,
+            0.06211511780996905
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.0611696168496527,
+          "ci95": [
+            0.05240830148837767,
+            0.06881754324996615
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.07293854122917541,
+          "ci95": [
+            0.06852749156253365,
+            0.07765799229532068
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-nemotron-3.5-asr-streaming-0.6b",
+      "model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "base_model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "display_name": "NVIDIA Nemotron 3.5 streaming 0.6B",
+      "prompt_variant": null,
+      "engine": "nemotron_asr_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-06-07",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.4602574358228492,
+          "ci95": [
+            0.437292763944936,
+            0.48445923307839056
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-06-07"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.5429595827900913,
+          "ci95": [
+            0.5280420788002887,
+            0.5587814182049907
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-06-07"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.17164773859334528,
+          "ci95": [
+            0.15984073598599746,
+            0.18145583925265693
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-06-07"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.3647770557920681,
+          "ci95": [
+            0.3178339897344297,
+            0.41158110160051015
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-06-07"
+        },
+        "saspeech": {
+          "wer": 0.24227915441691167,
+          "ci95": [
+            0.23509009126147054,
+            0.24963658677333828
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-06-07"
+        }
+      }
+    },
+    {
+      "run": "legacy-openai-gpt-4o-mini-transcribe",
+      "model": "gpt-4o-mini-transcribe",
+      "base_model": "gpt-4o-mini-transcribe",
+      "display_name": "gpt-4o-mini-transcribe",
+      "prompt_variant": null,
+      "engine": "openai_api_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.2372340425531915,
+          "ci95": [
+            0.20472620263973515,
+            0.27558446532488173
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.30085084721111194,
+          "ci95": [
+            0.28249135360126826,
+            0.31971022302998925
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.468122555410691,
+          "ci95": [
+            0.45676884296265463,
+            0.479187901445094
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.09065550906555091,
+          "ci95": [
+            0.07398091036271953,
+            0.11546546474654482
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.15807752632758235,
+          "ci95": [
+            0.1415153346004146,
+            0.17944255663564726
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.1507489850202996,
+          "ci95": [
+            0.14301650096896654,
+            0.15832669722033915
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-openai-gpt-4o-transcribe",
+      "model": "gpt-4o-transcribe",
+      "base_model": "gpt-4o-transcribe",
+      "display_name": "gpt-4o-transcribe",
+      "prompt_variant": null,
+      "engine": "openai_api_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-02-05",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.16914893617021276,
+          "ci95": [
+            0.13927173482314337,
+            0.20604425026621706
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": null,
+          "config": null,
+          "split": null,
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "fleurs": {
+          "wer": 0.2109664751654425,
+          "ci95": [
+            0.1942192609883405,
+            0.22754512510757616
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.3945893089960887,
+          "ci95": [
+            0.3824622267196556,
+            0.40729819731004396
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07282327156804144,
+          "ci95": [
+            0.06279250371924333,
+            0.08370063730957188
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12592426618866234,
+          "ci95": [
+            0.11374337829225288,
+            0.14073082197733444
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        },
+        "saspeech": {
+          "wer": 0.10981380372392552,
+          "ci95": [
+            0.10381063945555803,
+            0.1158659226551418
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-02-05"
+        }
+      }
+    },
+    {
+      "run": "legacy-soniox-20260503",
+      "model": "soniox-stt-2026-05",
+      "base_model": "soniox-stt-2026-05",
+      "display_name": "Soniox (May 2026)",
+      "prompt_variant": null,
+      "engine": "soniox_engine.py",
+      "category": "commercial",
+      "superseded": true,
+      "date": "2026-05-03",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.1770780306886772,
+          "ci95": [
+            0.16244662444348074,
+            0.19300470214320226
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.11434159061277706,
+          "ci95": [
+            0.10858970358640117,
+            0.12028049477775245
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.048216776250249054,
+          "ci95": [
+            0.04053272469918932,
+            0.05562734898901891
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08928971543804616,
+          "ci95": [
+            0.07691956615120275,
+            0.10222421745676959
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        },
+        "saspeech": {
+          "wer": 0.06571468570628587,
+          "ci95": [
+            0.0620422882748165,
+            0.06960259594236025
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-05-03"
+        }
+      }
+    },
+    {
+      "run": "legacy-soniox-stt-async-v6",
+      "model": "stt-async-v6",
+      "base_model": "stt-async-v6",
+      "display_name": "Soniox v6",
+      "prompt_variant": null,
+      "engine": "soniox_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-11-30",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.17315104356046834,
+          "ci95": [
+            0.15905355137650865,
+            0.18861914577974834
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.10984354628422426,
+          "ci95": [
+            0.10396391226515056,
+            0.11565255794900771
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05867702729627416,
+          "ci95": [
+            0.05038612743807007,
+            0.06816640204976111
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08861752184629174,
+          "ci95": [
+            0.07520584364908324,
+            0.10286563504836302
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "saspeech": {
+          "wer": 0.061514769704605905,
+          "ci95": [
+            0.05813174301398534,
+            0.06522381206379953
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        }
+      }
+    },
+    {
+      "run": "legacy-soniox-stt-rt-v6",
+      "model": "stt-rt-v6",
+      "base_model": "stt-rt-v6",
+      "display_name": "Soniox v6 (real-time)",
+      "prompt_variant": null,
+      "engine": "soniox_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-11-30",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.19889462584539305,
+          "ci95": [
+            0.18188507496411882,
+            0.2164934696032645
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.11088657105606259,
+          "ci95": [
+            0.10492178111988147,
+            0.11792004922926727
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.060669456066945605,
+          "ci95": [
+            0.04919203441869651,
+            0.07412945875086767
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09130629621330943,
+          "ci95": [
+            0.07561946492338717,
+            0.10865627185141633
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        },
+        "saspeech": {
+          "wer": 0.05991880162396752,
+          "ci95": [
+            0.05648112823269033,
+            0.06353155107541783
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-11-30"
+        }
+      }
+    },
+    {
+      "run": "legacy-yoob-asr-pro-v1",
+      "model": "yoob-asr-pro-v1",
+      "base_model": "yoob-asr-pro-v1",
+      "display_name": "Yoob ASR Pro v1",
+      "prompt_variant": null,
+      "engine": "yoob_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-01",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.15998836448258308,
+          "ci95": [
+            0.14603987340221117,
+            0.1762370071645792
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-12-01"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.06192959582790091,
+          "ci95": [
+            0.05788967233551505,
+            0.0659370067272452
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-12-01"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.044730025901574016,
+          "ci95": [
+            0.03742342943080955,
+            0.052684459022877855
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-12-01"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.0663231010531033,
+          "ci95": [
+            0.05943720622645044,
+            0.07366001379827665
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-12-01"
+        },
+        "saspeech": {
+          "wer": 0.06285874282514349,
+          "ci95": [
+            0.058411694251086395,
+            0.0675079896088406
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-12-01"
+        }
+      }
+    },
+    {
+      "run": "legacy-zipformer2-66m-streaming-he",
+      "model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "base_model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "display_name": "thewh1teagle/zipformer2-66m-streaming-he",
+      "prompt_variant": null,
+      "engine": "sherpa_onnx_streaming_engine.py",
+      "category": "open",
+      "superseded": false,
+      "date": "2026-10-14",
+      "datasets": {
+        "fleurs": {
+          "wer": 0.23438295396698422,
+          "ci95": [
+            0.21928444696896243,
+            0.25112197584400847
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": null,
+          "date": "2026-10-14"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.11831812255541069,
+          "ci95": [
+            0.11266845736544331,
+            0.12420106895248509
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": null,
+          "date": "2026-10-14"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05319784817692767,
+          "ci95": [
+            0.04600694410067028,
+            0.06105693331412289
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-10-14"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08816939278512212,
+          "ci95": [
+            0.07688171557342814,
+            0.09921413648938204
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-10-14"
+        },
+        "saspeech": {
+          "wer": 0.06451070978580428,
+          "ci95": [
+            0.0605251951772768,
+            0.06857103142167156
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": null,
+          "date": "2026-10-14"
+        }
+      }
+    },
+    {
+      "run": "openai-gpt-4o-transcribe",
+      "model": "gpt-4o-transcribe",
+      "base_model": "gpt-4o-transcribe",
+      "display_name": "gpt-4o-transcribe",
+      "prompt_variant": null,
+      "engine": "openai_api_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.24627659574468086,
+          "ci95": [
+            0.20704351562796225,
+            0.29225349455618604
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.22732892153297943,
+          "ci95": [
+            0.21008887947762547,
+            0.24543421649368052
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.30482398956975226,
+          "ci95": [
+            0.29366202646469775,
+            0.31786719730823193
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07451683602311217,
+          "ci95": [
+            0.06337854963729901,
+            0.08678495110760362
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12536410486220032,
+          "ci95": [
+            0.1114661362535254,
+            0.13895234002405524
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.10446591068178636,
+          "ci95": [
+            0.09879053694099076,
+            0.11029129111026033
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "openai-gpt-live-transcribe",
+      "model": "gpt-live-transcribe",
+      "base_model": "gpt-live-transcribe",
+      "display_name": "OpenAI gpt-live-transcribe (real-time)",
+      "prompt_variant": null,
+      "engine": "openai_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.22393617021276596,
+          "ci95": [
+            0.18926064079263646,
+            0.26218814485041664
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.814,
+              "p90": 1.814,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.533,
+              "p90": 10.533,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.735,
+              "p90": 0.844,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.563,
+              "p90": 0.563,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.28906988582648535,
+          "ci95": [
+            0.27036644825230083,
+            0.30849115827259593
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.079,
+              "p90": 2.399,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 12.378,
+              "p90": 18.596,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.765,
+              "p90": 0.875,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.75,
+              "p90": 0.828,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1864406779661017,
+          "ci95": [
+            0.17805465113235086,
+            0.1956646235941627
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.782,
+              "p90": 0.937,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06206415620641562,
+          "ci95": [
+            0.053902275805052094,
+            0.07213100488884419
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.063,
+              "p90": 1.2428,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 299.719,
+              "p90": 315.1116,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.734,
+              "p90": 0.9594,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09231458660094106,
+          "ci95": [
+            0.08039492667488515,
+            0.10602725142237508
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.9965,
+              "p90": 1.222,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 73.366,
+              "p90": 188.0255,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.711,
+              "p90": 0.9319,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.7815,
+              "p90": 0.961,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-17"
+        },
+        "saspeech": {
+          "wer": 0.09673806523869523,
+          "ci95": [
+            0.09214474083320083,
+            0.10162366121224439
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.006,
+              "p90": 1.1342,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 11.697,
+              "p90": 13.6616,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.797,
+              "p90": 0.938,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.828,
+              "p90": 0.9848,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "openai-gpt-realtime-whisper",
+      "model": "gpt-realtime-whisper",
+      "base_model": "gpt-realtime-whisper",
+      "display_name": "OpenAI gpt-realtime-whisper (real-time)",
+      "prompt_variant": null,
+      "engine": "openai_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.18138297872340425,
+          "ci95": [
+            0.15305583208893314,
+            0.21662908184426458
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.798,
+              "p90": 1.798,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.423,
+              "p90": 10.423,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.61,
+              "p90": 0.75,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.453,
+              "p90": 0.453,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.24689113519016798,
+          "ci95": [
+            0.23045886943759478,
+            0.2652094054957483
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.075,
+              "p90": 2.424,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 12.349,
+              "p90": 18.544,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.687,
+              "p90": 0.797,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.672,
+              "p90": 0.766,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.13996088657105607,
+          "ci95": [
+            0.13367635962706034,
+            0.14655710745134518
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.672,
+              "p90": 0.812,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07132894999003786,
+          "ci95": [
+            0.0595474191297301,
+            0.08407708740666991
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.964,
+              "p90": 1.2808,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 299.562,
+              "p90": 315.0864,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.625,
+              "p90": 0.7848,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.11057584584360296,
+          "ci95": [
+            0.09686828097277908,
+            0.12529595264757637
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.966,
+              "p90": 1.174,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 73.3255,
+              "p90": 188.1505,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.742,
+              "p90": 0.814,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.687,
+              "p90": 0.8285,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-17"
+        },
+        "saspeech": {
+          "wer": 0.09027019459610808,
+          "ci95": [
+            0.08617789939447862,
+            0.09492832792504943
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.964,
+              "p90": 1.114,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 11.556,
+              "p90": 13.6,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.688,
+              "p90": 0.828,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.687,
+              "p90": 0.844,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "openai-gpt-transcribe",
+      "model": "gpt-transcribe",
+      "base_model": "gpt-transcribe",
+      "display_name": "gpt-transcribe",
+      "prompt_variant": null,
+      "engine": "openai_api_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.14840425531914894,
+          "ci95": [
+            0.12105205511039373,
+            0.18048974750042365
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.19540397062031853,
+          "ci95": [
+            0.1797526626036703,
+            0.21256215744274562
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-15"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.12307692307692308,
+          "ci95": [
+            0.11683494791548875,
+            0.12946201278243405
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06694560669456066,
+          "ci95": [
+            0.058272347206498064,
+            0.0761539640598588
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09892449025319291,
+          "ci95": [
+            0.0883743256343535,
+            0.10933498231906891
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.0748145037099258,
+          "ci95": [
+            0.07053645811436368,
+            0.07929945921602344
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-15"
+        }
+      }
+    },
+    {
+      "run": "openai-whisper-1",
+      "model": "whisper-1",
+      "base_model": "whisper-1",
+      "display_name": "OpenAI whisper-1",
+      "prompt_variant": null,
+      "engine": "openai_api_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.22819148936170214,
+          "ci95": [
+            0.19467151079467646,
+            0.26563522236491327
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.28056141371536614,
+          "ci95": [
+            0.26496800760026734,
+            0.29874865276631934
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1621903520208605,
+          "ci95": [
+            0.1549792487590117,
+            0.16983528465622705
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.08208806535166367,
+          "ci95": [
+            0.07048806820114438,
+            0.09408525263091638
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.1302935245350661,
+          "ci95": [
+            0.11784193591496987,
+            0.14174832896494927
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.09654206915861682,
+          "ci95": [
+            0.09160823938916664,
+            0.10145253325590622
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "soniox-stt-async-v6",
+      "model": "stt-async-v6",
+      "base_model": "stt-async-v6",
+      "display_name": "Soniox v6",
+      "prompt_variant": null,
+      "engine": "soniox_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.12659574468085105,
+          "ci95": [
+            0.09864306822452257,
+            0.16002205895613908
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.1641335175623591,
+          "ci95": [
+            0.15095168737894665,
+            0.18055932734583555
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-15"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09322033898305085,
+          "ci95": [
+            0.08790023668548981,
+            0.09851759759693389
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05469216975493126,
+          "ci95": [
+            0.047201297431222394,
+            0.06169306132336746
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08346403764284113,
+          "ci95": [
+            0.07159077968950549,
+            0.09582800665996272
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.057398852022959544,
+          "ci95": [
+            0.05386866295821264,
+            0.06106925913028217
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-15"
+        }
+      }
+    },
+    {
+      "run": "soniox-stt-rt-v6",
+      "model": "stt-rt-v6",
+      "base_model": "stt-rt-v6",
+      "display_name": "Soniox v6 (real-time)",
+      "prompt_variant": null,
+      "engine": "soniox_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.12925531914893618,
+          "ci95": [
+            0.10204081632653061,
+            0.16175689922755754
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 2.439,
+              "p90": 2.439,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 8.283,
+              "p90": 8.283,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.406,
+              "p90": 0.438,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.375,
+              "p90": 0.375,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.18093229583303033,
+          "ci95": [
+            0.16532488315674435,
+            0.19818488389552946
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.321,
+              "p90": 2.778,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 6.09,
+              "p90": 8.25,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.375,
+              "p90": 0.422,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.375,
+              "p90": 0.422,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-17"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09641460234680574,
+          "ci95": [
+            0.09144529372272382,
+            0.10195150673863247
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 0.39,
+              "p90": 0.422,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.06086869894401275,
+          "ci95": [
+            0.049378503048229674,
+            0.07389232069786326
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.399,
+              "p90": 1.6862,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 6.282,
+              "p90": 7.045,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.391,
+              "p90": 0.4684,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09175442527447905,
+          "ci95": [
+            0.0755468251560369,
+            0.10742452813535455
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.255,
+              "p90": 1.5765,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 6.1615,
+              "p90": 6.964,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.367,
+              "p90": 0.3955,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 0.391,
+              "p90": 0.437,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-16"
+        },
+        "saspeech": {
+          "wer": 0.05963880722385552,
+          "ci95": [
+            0.056177427741943634,
+            0.06317761262629083
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.222,
+              "p90": 1.427,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 6.167,
+              "p90": 6.2138,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.407,
+              "p90": 0.438,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.422,
+              "p90": 0.4688,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "speechmatics-enhanced",
+      "model": "enhanced",
+      "base_model": "enhanced",
+      "display_name": "Speechmatics Enhanced",
+      "prompt_variant": null,
+      "engine": "speechmatics_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.10159574468085106,
+          "ci95": [
+            0.07554018073610566,
+            0.13293801809868802
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.17278743364118973,
+          "ci95": [
+            0.15869956384932635,
+            0.18862227398964201
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-15"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.12086049543676662,
+          "ci95": [
+            0.11534466500513585,
+            0.1262189808122321
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07342100019924287,
+          "ci95": [
+            0.06441117541523121,
+            0.08315704904782911
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.11651355590410038,
+          "ci95": [
+            0.1030139594050638,
+            0.12991796718687476
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.0749265014699706,
+          "ci95": [
+            0.07109209227013537,
+            0.07913322277329526
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-15"
+        }
+      }
+    },
+    {
+      "run": "speechmatics-melia-1",
+      "model": "melia-1",
+      "base_model": "melia-1",
+      "display_name": "Speechmatics Melia-1",
+      "prompt_variant": null,
+      "engine": "speechmatics_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.10531914893617021,
+          "ci95": [
+            0.08042256425747722,
+            0.13566640099888855
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.15955203257944878,
+          "ci95": [
+            0.14520701075131728,
+            0.17577271963499094
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-15"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.09498044328552803,
+          "ci95": [
+            0.09038153847869525,
+            0.09941431483934278
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05807929866507272,
+          "ci95": [
+            0.050570747592813325,
+            0.06517484771844832
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.08279184405108671,
+          "ci95": [
+            0.07345217275782817,
+            0.09203271195920834
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.056474870502589945,
+          "ci95": [
+            0.052686048536876307,
+            0.06034889709952392
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-15"
+        }
+      }
+    },
+    {
+      "run": "speechmatics-melia-1-rt",
+      "model": "melia-1",
+      "base_model": "melia-1",
+      "display_name": "Speechmatics Melia-1 (real-time)",
+      "prompt_variant": null,
+      "engine": "speechmatics_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.10638297872340426,
+          "ci95": [
+            0.08100259986794323,
+            0.13541996308016876
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 3.002,
+              "p90": 3.002,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 4.502,
+              "p90": 4.502,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.125,
+              "p90": 0.156,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.125,
+              "p90": 0.125,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.05628611277146842,
+          "ci95": [
+            0.04904408657106632,
+            0.06287562605327969
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.531,
+              "p90": 2.129,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 3.047,
+              "p90": 4.1206,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.172,
+              "p90": 0.2184,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-17"
+        }
+      }
+    },
+    {
+      "run": "speechmatics-standard",
+      "model": "standard",
+      "base_model": "standard",
+      "display_name": "Speechmatics Standard",
+      "prompt_variant": null,
+      "engine": "speechmatics_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-17",
+      "datasets": {
+        "common_voice_17": {
+          "wer": 0.12925531914893618,
+          "ci95": [
+            0.10236244282195638,
+            0.16152877197603177
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-17"
+        },
+        "fleurs": {
+          "wer": 0.17867791433350302,
+          "ci95": [
+            0.16424974926137326,
+            0.19514255403918254
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-16"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.1350717079530639,
+          "ci95": [
+            0.1296912680029483,
+            0.14074865919329774
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": null,
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-16"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.07461645746164575,
+          "ci95": [
+            0.06495901565089912,
+            0.08376958657439577
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-15"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.12099484651579655,
+          "ci95": [
+            0.10734558418621183,
+            0.13457083866698502
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": null,
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-15"
+        },
+        "saspeech": {
+          "wer": 0.07302253954920901,
+          "ci95": [
+            0.06920650472827806,
+            0.07735623917733685
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": null,
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
+          "date": "2026-12-16"
+        }
+      }
+    }
+  ],
+  "aggregates": []
+}

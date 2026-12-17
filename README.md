@@ -18,6 +18,8 @@ Dependencies are split into groups (pip >= 25.1 or uv):
 | `nemo` | `nemo_engine.py`; use a separate env |
 | `hf-new` | `transformers_pipeline_engine.py` with models that need a newer transformers; use a separate env |
 | `kolstream` | `kolstream_engine.py` (transformers>=5.19); use a separate env |
+| `qwen-asr` | `qwen_asr_engine.py` (the package pins its own transformers); use a separate env |
+| `gigaam` | `gigaam_engine.py`; use a separate env |
 | `test` | `core` plus pytest |
 
 ```bash
@@ -102,11 +104,15 @@ Run all three and report the mean and the range; sampling settings are left at e
 
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
 - `sherpa_onnx_streaming_engine.py`, `nemotron_asr_engine.py`, `omnilingual_engine.py`: other open models.
-- `nemo_engine.py`: NeMo checkpoints (a Hugging Face id or a local `.nemo` file). Needs the `nemo` group in its own env.
+- `nemo_engine.py`: NeMo checkpoints (a Hugging Face id, `owner/repo/file.nemo` or a local `.nemo` file). Needs the `nemo` group in its own env.
 - `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
   Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).
 - `kolstream_engine.py`: MaorB's EmbeddingGemma 2 transducer. It imports the inference code from the model repo, so
   it runs code downloaded from the Hub; the commit is recorded in `engine_model_revision`. Needs the `kolstream` group.
+
+- `qwen_asr_engine.py`: Qwen3-ASR fine-tunes such as `OzLabs/Caspi-1.7B`. Needs the `qwen-asr` group.
+- `gigaam_engine.py`: `asfberlin/fast-hebrew-asr`. Runs code from the model repo. Needs the `gigaam` group.
+- `vibevoice_engine.py`: `microsoft/VibeVoice-ASR-HF`, about 17 GB of weights. Needs the `hf-new` group.
 
 ### Hugging Face models added 2026-12
 
@@ -124,6 +130,36 @@ account that has been granted access on the model page.
 `Ivreet/zpe-hebrew-asr` is not included: its weights are not published (the repo holds only a README), it is used
 through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is not linked from the card.
 
+### Running the GPU models on Google Cloud
+
+`scripts/` runs the local models in `scripts/gpu_models.txt` on one NVIDIA L4 VM and keeps the results in a bucket.
+Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
+
+| Script | Where | What |
+| --- | --- | --- |
+| `upload_to_gcs.sh` | your machine | exports the eval splits (`export_datasets.py`) and uploads them with the code; `--code-only` for code changes |
+| `gcp_create_vm.sh` | your machine | creates the VM, trying several zones; Google stops it after `MAX_RUN_DURATION` (16h) whatever happens |
+| `gcp_copy_token.sh` | your machine | copies only `HF_TOKEN` to the VM |
+| `vm_setup.sh` | VM | one virtualenv per dependency group, and the audio |
+| `run_all_evals.sh` | VM, in tmux | every model in its own process; uploads after each, resumes, then shuts the VM down |
+| `gpu_eval.py` | VM | one model: sorted batches, WER, CER, RTF, peak GPU memory |
+| `result_is_current.py` | VM | used by `run_all_evals.sh`: does a result cover the current datasets? |
+| `aggregate_results.py` | anywhere | comparison table (Markdown and CSV), ranked by the mean WER over all the datasets |
+
+- `run_all_evals.sh` takes `--dry-run` (20 clips per model, in its own folder), `--force`, `--no-shutdown`, `--only a,b`
+  and `--precision`. Non-native precision has its own folder, `<name>-<precision>`.
+- When a dataset is added or changed, run `upload_to_gcs.sh`, then `vm_setup.sh` (it fetches the audio) and
+  `run_all_evals.sh` on the VM: finished models run only on what is new. `--force` runs everything again. It first copies the old result to `results/full-backup/<name>/`, and
+  deletes that copy only once the new result is complete and uploaded.
+- `scripts/gpu_models_round2.txt` is a second group of models; pass it to `vm_setup.sh` and to
+  `run_all_evals.sh --models`. Both groups end up in the same comparison table.
+- Results are in `gs://<bucket>/asr-eval/results/full/<name>/`. `<name>_metrics.json` is uploaded last, so a model counts
+  as done only if its run was complete. The folder has the same CSVs and `run.json` as `run_bench.py` writes: copy it to
+  `results/` to include it in `summarize.py`.
+- Precision is each engine's own unless `--precision` is given. Only the NeMo and transformers pipeline engines batch;
+  faster-whisper's batched mode is a different decoding algorithm, so it is not used.
+- RTF depends on the batch size, so compare it between models with that in mind.
+
 ## Datasets in the suite
 
 | Label | Dataset | Split | Text column | Config |
@@ -133,6 +169,31 @@ through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is n
 | saspeech | [upai-inc/saspeech](https://huggingface.co/datasets/upai-inc/saspeech) | test | text | - |
 | fleurs | [google/fleurs](https://huggingface.co/datasets/google/fleurs) | test | transcription | he_il |
 | hebrew_speech_kan | [imvladikon/hebrew_speech_kan](https://huggingface.co/datasets/imvladikon/hebrew_speech_kan) | validation | sentence | - |
+| common_voice_17 | [ivrit-ai/common-voice-17-he-test](https://huggingface.co/datasets/ivrit-ai/common-voice-17-he-test) (private) | test | sentence | - |
+| hanna | [ivrit-ai/hanna-he-test](https://huggingface.co/datasets/ivrit-ai/hanna-he-test) (private) | test | transcript | - |
+
+`common_voice_17` is the 260-clip Hebrew test split of Common Voice 17.0, the one the first leaderboard scored. Mozilla
+removed Common Voice from the Hub in October 2025, so the suite uses a private copy. To rebuild it from a Common Voice
+download (23.0 has all the clips), run `python scripts/build_common_voice.py --corpus <download>/he --push <repo>`. It
+checks every clip against `scripts/common_voice_17_he_test.tsv`; don't use a later release's own `test.tsv`, which holds
+other clips. Only one clip is longer than 10 s, so real-time runs get a WER on this set but no useful first-text time.
+
+`common_voice_17` and `hanna` are to count in the leaderboard's mean like the other sets. Until every model has both, they
+are `legacy` in `site/datasets.yaml`: hidden by default and left out of the mean.
+
+`hanna` is child speech: 151 of the 171 clips (29 minutes) of [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna),
+91 family WhatsApp messages of a 6-year-old girl and 60 clips of a 6-year-old boy saying the numbers 1 to 60.
+`python scripts/build_hanna.py --push <repo>` rebuilds it from a pinned commit of the source.
+`scripts/hanna_excluded.tsv` lists the 20 clips left out and why: no transcript, music, or a transcript with gaps or
+only part of the speech. Four of them were left out by a rule (30 s or longer, under 0.75 words per second), not by
+listening. `scripts/hanna_corrections.tsv` lists the typos and stretched words corrected in the transcripts; some unclear
+wording remains. When reading the scores, note that:
+
+- The boy's references were generated by ivrit-ai Whisper large-v3-turbo and lightly corrected, which favours that
+  model family. They are only about 105 words.
+- Some clips marked `hannah` are a parent replying.
+- The source is public and meant for training, so newer models may have seen it.
+- It is small, with few speakers, so the confidence intervals are wide.
 
 ## Results and the leaderboard
 
@@ -172,6 +233,12 @@ python publish_results.py --stage publish/                                   # s
 python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
 ```
 
+### A model that returns another model's output
+
+`same_as: <model id>` in `results/models.yaml` leaves a run out of `summary.json`. It is set for Speechmatics `oak-1`,
+which returned the output of `melia-1` on these sets: the same words on 6,108 of 6,109 clips, nearly always with identical
+word times and confidences.
+
 ### The leaderboard page
 
 `site/` builds a static page from `results/summary.json` and `results/pricing.yaml`, and
@@ -188,7 +255,12 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
   and left out of the mean.
 - The table shows one row per model and engine (the latest run), audio LLMs as the mean over prompt variants, and the
   list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
-- The chart plots WER against price or real-time latency (`timing` in `summary.json`).
+- `superseded: true` in `results/models.yaml` marks a version that a newer one replaced. The page hides it unless the
+  reader asks, and leaves it out of the ranking, the examples and the real-time table. Rerun `summarize.py` after a change.
+- The page opens with two rankings, files and real-time: the ten lowest means among current models with results on every
+  active set. The 95% range of a mean is approximated from the per-set intervals.
+- Latency (`timing` in `summary.json`) is shown for one test set at a time, since it depends on clip length. The set
+  marked `timing_default` in `site/datasets.yaml` comes first, and the scatter chart uses it when WER is the mean.
 - `site/samples/*.json`: example clips with every model's output, made with `site/make_sample.py`; see
   `site/samples/README.md`.
 - Slices: if a dataset entry in `summary.json` has `"slices": {"<name>": {"wer": ..., "n_utterances": ...}}`, the
@@ -232,3 +304,8 @@ CTranslate2 needs cuDNN on the library path. The pip-installed copy is usually t
 ```bash
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:`python3 -c 'import os; import nvidia.cublas.lib; import nvidia.cudnn.lib; print(os.path.dirname(nvidia.cublas.lib.__file__) + ":" + os.path.dirname(nvidia.cudnn.lib.__file__))'`
 ```
+
+### `Library libcublas.so.12 is not found` with faster-whisper
+
+CTranslate2 is built for CUDA 12, while a fresh `torch` installs CUDA 13 libraries. `scripts/vm_setup.sh` installs
+`nvidia-cublas-cu12` into a folder of its own and `run_all_evals.sh` puts it on `LD_LIBRARY_PATH`.

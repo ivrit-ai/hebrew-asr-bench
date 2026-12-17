@@ -38,14 +38,14 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     )
     assert run_bench.main() == 1
     summary = capsys.readouterr().out
-    assert "Done: 3 of 5 datasets." in summary
+    assert "Done: 5 of 7 datasets." in summary
     assert "MISSING ivrit_ai_eval_whatsapp: not accessible" in summary
     assert "MISSING saspeech: evaluate_model.py exited with code 1" in summary
 
     meta = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert meta["model"] == "m@he"
     assert meta["engine"] == "x_engine.py"
-    assert set(meta["datasets"]) == {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan"}
+    assert set(meta["datasets"]) == {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan", "common_voice_17", "hanna"}
     details = meta["datasets"]["fleurs"].pop("run")
     assert details["workers"] == 1 and details["batch_size"] == 1 and details["resumed"] is False
     assert details["started_at"] <= details["finished_at"]
@@ -60,7 +60,7 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     }
     assert meta["date"] == run_bench.datetime.date.today().isoformat()
     assert meta["datasets"]["hebrew_speech_kan"]["split"] == "validation"
-    assert len(calls) == 4
+    assert len(calls) == 6
     # Run through the interpreter: Windows cannot execute evaluate_model.py directly.
     assert all(c[0] == sys.executable and Path(c[1]).is_absolute() and Path(c[1]).is_file() for c in calls)
     fleurs_cmd = next(c for c in calls if "google/fleurs:test:transcription" in c)
@@ -125,7 +125,7 @@ def test_env_is_loaded_before_access_checks(tmp_path, monkeypatch):
     monkeypatch.setattr(run_bench.subprocess, "run", lambda cmd, check: None)
     monkeypatch.setattr("sys.argv", ["run_bench.py", "--engine", str(engine), "--model", "m", "--output-dir", str(tmp_path / "r")])
     assert run_bench.main() == 0
-    assert tokens == ["from-dotenv"] * 5
+    assert tokens == ["from-dotenv"] * len(run_bench.DATASETS)
 
 
 def test_code_version_and_packages():
@@ -142,7 +142,7 @@ def test_finished_dataset_needs_no_access(bench, monkeypatch, capsys):
     monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
     assert bench("m") == first
     out = capsys.readouterr().out
-    assert "Done: 1 of 5 datasets." in out
+    assert "Done: 1 of 7 datasets." in out
     assert "MISSING fleurs" not in out
 
 

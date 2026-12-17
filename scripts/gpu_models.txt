@@ -1,0 +1,17 @@
+# Models run by scripts/run_all_evals.sh, in this order. Columns, separated by spaces:
+#   name         used for file names and --only
+#   env          dependency group in pyproject.toml; vm_setup.sh makes one virtualenv per group
+#   engine       file in engines/, without "_engine.py"
+#   model        --model id
+#   batch_size   1 for engines that transcribe one clip at a time
+
+ivrit-whisper-turbo     local      faster_whisper         ivrit-ai/whisper-large-v3-turbo-ct2                              1
+ivrit-whisper-large-v3  local      faster_whisper         ivrit-ai/whisper-large-v3-ct2                                    1
+caspi-1.7b              qwen-asr   qwen_asr               OzLabs/Caspi-1.7B                                                8
+hebstt-v11              local      faster_whisper         showf/hebstt-he-v11-ct2                                          1
+mighty-whisper-small    local      faster_whisper         Mighty1234/whisper-small-hebrew/ct2                              1
+daf-yomi-whisper-turbo  hf-new     transformers_pipeline  portal-daf-yomi/whisper-large-v3-turbo                           8
+parakeet-thewh1teagle   nemo       nemo                   thewh1teagle/parakeet-tdt-0.6b-v3-he                             16
+parakeet-dm15-v4        nemo       nemo                   dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo   16
+nemotron-hebrew         nemo       nemo                   notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b                 16
+kolstream               kolstream  kolstream              MaorB/embeddinggemma-2-asr-hebrew-english-streaming              1

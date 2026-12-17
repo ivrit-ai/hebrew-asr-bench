@@ -1,6 +1,7 @@
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from html.parser import HTMLParser
@@ -189,3 +190,87 @@ def test_builds_from_what_summarize_writes(tmp_path, monkeypatch):
     embedded = json.loads(page.split('id="lb-data">')[1].split("</script>")[0])
     timing = next(r["timing"] for r in embedded["rows"] if r["mode"] == "realtime")
     assert timing["fleurs"] == {"first_final": 2.0, "finalize": 0.2}
+
+
+def test_row_missing_an_active_set_is_marked_partial(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    rows = page_rows(page)
+    assert "חסר: eval-whatsapp" in rows["Google Chirp 3"]
+    assert "תוצאות חלקיות" not in rows["Soniox v6"]
+
+
+def test_page_has_every_element_the_script_looks_up(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    script = (out / "assets" / "leaderboard.js").read_text(encoding="utf-8")
+    ids = set(re.findall(r'getElementById\("([^"]+)"\)', script)) - {"show-legacy", "show-old"}  # only with old sets or models
+    assert "dots-scroll" in ids
+    assert [i for i in ids if f'id="{i}"' not in page] == []
+
+
+def page_rows(page):
+    """The main table's rows, by model name."""
+    body = page.split('<table id="lb">')[1].split("</table>")[0]
+    return {re.search(r'class="model-name" dir="auto">([^<]+)<', r).group(1): r for r in body.split("<tr ")[1:]}
+
+
+def test_superseded_model_is_hidden_and_not_ranked(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
+    run["superseded"] = True
+    for d in run["datasets"].values():
+        d["wer"] = 0.001  # best everywhere: must still not take the rank or the highlight
+    out, stats = build(tmp_path, summary)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    rows = page_rows(page)
+    assert 'id="show-old"' in page
+    assert 'data-old="1"' in rows["Soniox v6"] and '<td class="rank"></td>' in rows["Soniox v6"]
+    assert "best" not in rows["Soniox v6"]
+    assert any('class="num avg best"' in r for r in rows.values())
+    ranks = [int(n) for n in re.findall(r'<td class="rank">(\d+)</td>', page)]
+    assert ranks == list(range(1, stats["rows"]))
+    assert f'{stats["rows"] - 1} מודלים' in page
+    assert "<bdi>Soniox v6</bdi>" not in page.split('id="ranking"')[1].split("תמלול בזמן אמת")[0]
+    assert "Soniox v6 (commercial, batch)" not in (out / "llms.txt").read_text(encoding="utf-8")
+    models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
+    assert [m["name"] for m in models if m["superseded"]] == ["Soniox v6"]
+
+
+def test_ranking_splits_modes_and_leaves_out_partial_models(tmp_path):
+    out, _ = build(tmp_path)
+    ranking = (out / "index.html").read_text(encoding="utf-8").split('id="ranking"')[1].split("</section>")[0]
+    files, live = ranking.split('<div class="rk">')[1:]
+    assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
+    assert "Scribe v3 Live" in live
+    assert "Chirp 3" not in ranking  # no eval-whatsapp result
+
+
+def test_mean_half_width_combines_the_sets():
+    row = {"scores": {"a": {"ci95": [0.07, 0.13]}, "b": {"ci95": [0.16, 0.24]}, "c": {"ci95": None}}}
+    assert site_build.mean_half_width(row, ["a", "b"]) == pytest.approx(0.025)  # sqrt(.03^2 + .04^2) / 2
+    assert site_build.mean_half_width(row, ["a", "c"]) is None
+
+
+def test_example_outputs_match_by_run():
+    def row(key, model, superseded=False):
+        return {"key": key, "model": model, "superseded": superseded}
+
+    rows = [row("dg-rt", "nova-3"), row("dg", "nova-3"), row("old", "v1", True), row("agg:llm", "llm")]
+    outputs = [{"run": r, "model": m} for r, m in
+               [("dg", "nova-3"), ("dg-2025", "nova-3"), ("dg-rt", "nova-3"), ("old", "v1"), ("llm-he", "llm")]]
+    pairs = site_build.match_outputs({"outputs": outputs}, rows)
+    assert [(o["run"], r["key"]) for o, r in pairs] == [("dg-rt", "dg-rt"), ("dg", "dg"), ("llm-he", "agg:llm")]
+
+
+def test_realtime_table_shows_one_set_at_a_time(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["run"] == "scribe-v3-live")
+    run["datasets"]["fleurs"]["timing"] = None
+    out, _ = build(tmp_path, summary)
+    table = (out / "index.html").read_text(encoding="utf-8").split('id="rt-table"')[1].split("</table>")[0]
+    shown = re.findall(r'<tbody data-set="([^"]+)">', table)
+    assert shown == ["fleurs"]  # timing_default in datasets.yaml; the rest are hidden
+    body = table.split('data-set="fleurs">')[1].split("</tbody>")[0]
+    last = body.split("<tr>")[-1]
+    assert "Scribe v3 Live" in last and last.count(">—</td>") >= 7
