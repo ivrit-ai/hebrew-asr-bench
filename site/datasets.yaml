@@ -4,6 +4,8 @@
 # status: active  - shown
 #         legacy  - hidden unless the reader ticks "show old sets"; use it for a set replaced by a cleaned version
 #                   (add the cleaned set as a new label and point `replaces` at the old one)
+#         pending - a set the suite will add but that is not ready to score; kept off the page and out of the mean,
+#                   even if a trial run has results for it
 # hours: total audio in the split, shown in the sets section (null if not measured)
 ivrit_ai_eval_d1:
   name: eval-d1
@@ -35,3 +37,11 @@ hebrew_speech_kan:
   status: active
   hours: 1.7
   domain_he: תוכן מגוון מערוץ היוטיוב של כאן
+# Not in run_bench.py yet: the published split needs filtering first (see README, "Pending sets").
+hanna:
+  name: hanna
+  hf_id: MosheLm/hanna
+  status: pending
+  hours: 0.9
+  domain_he: דיבור ילדים בני 6, הודעות קוליות בוואטסאפ והקראת שעות ומספרים
+  domain_en: Speech of 6-year-old children, WhatsApp voice notes and reading out times and numbers
