@@ -52,6 +52,19 @@ def read_tsv(path: Path) -> list[dict]:
         return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
+CARD = f"""
+# HUJI Corpus of Spoken Hebrew: phone calls, as an ASR test set
+
+The transcribed parts of the 30 phone calls in the audio archive of the [HUJI Corpus of Spoken Hebrew]({SITE}), one row per
+call. License: see the corpus license on the website, {SITE}
+
+- `text`: everything that was said, without the GAT2 notation of the original transcripts.
+- `text_polished`: without hesitations, listener sounds and cut-off words.
+
+Built by `scripts/build_huji_corpus.py` in [hebrew-asr-bench](https://github.com/ivrit-ai/hebrew-asr-bench).
+"""
+
+
 # --- PDF to lines ---
 
 
@@ -294,7 +307,12 @@ def main():
         args.save.mkdir(parents=True, exist_ok=True)
         ds.to_parquet(args.save / "test.parquet")
     if args.push:
+        from huggingface_hub import DatasetCard
+
         ds.push_to_hub(args.push, split="test", private=True)
+        card = DatasetCard.load(args.push)  # push_to_hub wrote its metadata
+        card.text = CARD
+        card.push_to_hub(args.push)
         print(f"Uploaded to https://huggingface.co/datasets/{args.push}")
 
 
