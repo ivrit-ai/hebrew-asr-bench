@@ -134,6 +134,38 @@ through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is n
 | fleurs | [google/fleurs](https://huggingface.co/datasets/google/fleurs) | test | transcription | he_il |
 | hebrew_speech_kan | [imvladikon/hebrew_speech_kan](https://huggingface.co/datasets/imvladikon/hebrew_speech_kan) | validation | sentence | - |
 
+### Pending sets
+
+Listed in `site/datasets.yaml` with `status: pending`, not yet in `run_bench.py`. The page ignores their scores.
+
+| Label | Dataset | Split | Text column | What blocks it |
+| --- | --- | --- | --- | --- |
+| hanna | [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna) | train (the only split) | transcript | see below |
+| hcsh | HUJI Corpus of Spoken Hebrew (not on the Hub) | - | - | transcripts need normalizing |
+
+**hanna** (Hebrew child speech, MIT): 171 clips, 55.6 minutes. 111 are WhatsApp voice notes from a 6-year-old girl
+(54.1 minutes), 60 are a 6-year-old boy reading out times and numbers (1.4 minutes). Before it can be scored as is:
+
+- One clip, `PTT-20261009-WA0006.opus`, is 10.9 minutes of music with the transcript `מוזיקה`, and 5 clips have empty
+  transcripts. `evaluate_model.py` passes every reference to jiwer, which rejects empty ones.
+- `PTT-20260428-WA0020.opus` (2.7 minutes) is transcribed for its first 35 seconds only (`notes` column), and the card
+  says long recordings may be partly transcribed. Untranscribed speech counts as insertions.
+- The 60 clips of the boy (`speaker == "yosef"`) were transcribed by ivrit.ai's `whisper-large-v3-turbo` with light
+  fixes (`notes` column). Scoring models against them, ivrit.ai's above all, measures agreement with that model.
+- References keep a child's spelling of drawn-out words (`אבאאאא`, `מאוווווד`), some joined words (`בפעםהבאה`) and
+  runs of `...` or `---`; some clips seem to include other speakers (a sibling, a parent's message).
+- The card says the set is meant for model training. Once a model trains on it, its score here means little;
+  ask whether a held-out test split can be kept apart.
+
+Likely path: score the girl's clips with a non-empty transcript other than the music clip (about 105 clips, 43
+minutes), as a cleaned test split on the Hub or a filter in the harness, and leave the boy's clips out until they are
+hand-checked.
+
+**hcsh** (HUJI Corpus of Spoken Hebrew, Hebrew University): recordings of spontaneous Hebrew conversations with
+linguistic transcripts. Used with the corpus team's permission; access is through the corpus site, not the Hub. Its
+transcripts follow linguistic conventions and need to be normalized to plain text before WER means anything. Hours
+not measured yet.
+
 ## Results and the leaderboard
 
 ```
@@ -186,6 +218,7 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
 - `site/datasets.yaml`: column order, Hebrew names and `status` of each dataset label. When a cleaned version of a set
   is ready, add it as a new label and set the old one to `legacy`: it is then hidden unless the reader asks for it,
   and left out of the mean.
+  A set marked `pending` is not ready to score: the page drops its results and leaves it out of the mean.
 - The table shows one row per model and engine (the latest run), audio LLMs as the mean over prompt variants, and the
   list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
 - The chart plots WER against price or real-time latency (`timing` in `summary.json`).

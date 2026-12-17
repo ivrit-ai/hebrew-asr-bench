@@ -123,6 +123,26 @@ def test_legacy_set_hidden_by_default(tmp_path):
     assert soniox["wer_mean_over_active_sets"] == pytest.approx(sum(active) / len(active))
 
 
+def test_pending_set_kept_off_page_and_mean(tmp_path):
+    datasets = (ROOT / "site" / "datasets.yaml").read_text(encoding="utf-8")
+    datasets = datasets.replace("hf_id: google/fleurs\n  status: active", "hf_id: google/fleurs\n  status: pending")
+    path = tmp_path / "datasets.yaml"
+    path.write_text(datasets, encoding="utf-8")
+    out, stats = build(tmp_path, datasets=path)
+    assert stats["columns"] == 4
+    data = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))
+    assert all("fleurs" not in m["wer"] for m in data["models"])
+    soniox = next(m for m in data["models"] if m["name"] == "Soniox v6")
+    assert soniox["wer_mean_over_active_sets"] == pytest.approx(sum(soniox["wer"].values()) / len(soniox["wer"]))
+
+
+def test_pending_set_without_results_is_fine(tmp_path):
+    datasets = (ROOT / "site" / "datasets.yaml").read_text(encoding="utf-8")
+    assert "status: pending" in datasets  # hanna
+    out, stats = build(tmp_path)
+    assert stats["columns"] == 5
+
+
 def test_sample_needs_license_for_audio(tmp_path):
     samples = tmp_path / "samples"
     samples.mkdir()

@@ -8,7 +8,7 @@ Inputs:
     results/summary.json   summarize.py output: WER, CI and timing per run and dataset
     results/models.yaml    read by summarize.py already; not needed here
     results/pricing.yaml   list prices, matched to rows by provider, model id and mode
-    site/datasets.yaml     column order, Hebrew names and status (active / legacy) of each dataset label
+    site/datasets.yaml     column order, Hebrew names and status (active / legacy / pending) of each dataset label
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
 
 Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, the assets, and CNAME if --cname is given.
@@ -37,7 +37,8 @@ CATEGORIES = {
     "commercial": "מסחרי",
     "audio-llm": "מודל שפה עם אודיו",
 }
-STATUSES = {"active", "legacy"}
+# pending: a set the suite will add, not yet run on every model. Kept off the page and out of the mean.
+STATUSES = {"active", "legacy", "pending"}
 # Engine file prefix -> provider name used in pricing.yaml.
 PROVIDERS = {
     "amazon": "aws",
@@ -113,8 +114,12 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
 
     for label, cfg in datasets_cfg.items():
         if (cfg or {}).get("status", "active") not in STATUSES:
-            errors.append(f"site/datasets.yaml: {label} has status {cfg.get('status')!r}; use active or legacy")
+            errors.append(
+                f"site/datasets.yaml: {label} has status {cfg.get('status')!r}; use active, legacy or pending"
+            )
 
+    # Scores on a pending set are dropped, so a trial run cannot reach the page or leaderboard.json too early.
+    pending = {label for label, cfg in datasets_cfg.items() if (cfg or {}).get("status") == "pending"}
     price_entries = pricing.get("entries") or []
     rows = []
 
@@ -141,6 +146,8 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
             continue
         scores, timing = {}, {}
         for label, d in run.get("datasets", {}).items():
+            if label in pending:
+                continue
             wer = check_wer(d.get("wer"), f"run {run['run']} / {label}", errors)
             if wer is None:
                 continue
@@ -183,6 +190,8 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
             continue
         scores = {}
         for label, d in agg.get("datasets", {}).items():
+            if label in pending:
+                continue
             wer = check_wer(d.get("wer_mean"), f"aggregate {agg['base_model']} / {label}", errors)
             if wer is None:
                 continue
