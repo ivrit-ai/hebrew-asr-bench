@@ -45,3 +45,11 @@ hanna:
   hours: 0.9
   domain_he: דיבור ילדים בני 6, הודעות קוליות בוואטסאפ והקראת שעות ומספרים
   domain_en: Speech of 6-year-old children, WhatsApp voice notes and reading out times and numbers
+# Not on the Hub; used with the corpus team's permission. Transcripts need normalizing before scoring.
+hcsh:
+  name: HCSH
+  hf_id: null
+  status: pending
+  hours: null
+  domain_he: שיחות ספונטניות בעברית מדוברת, תעתיק בלשני שצריך נרמול (הקורפוס העברי המדובר, האוניברסיטה העברית)
+  domain_en: Spontaneous spoken Hebrew conversations, linguistic transcripts that need normalizing (HUJI Corpus of Spoken Hebrew)

@@ -141,6 +141,7 @@ Listed in `site/datasets.yaml` with `status: pending`, not yet in `run_bench.py`
 | Label | Dataset | Split | Text column | What blocks it |
 | --- | --- | --- | --- | --- |
 | hanna | [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna) | train (the only split) | transcript | see below |
+| hcsh | HUJI Corpus of Spoken Hebrew (not on the Hub) | - | - | transcripts need normalizing |
 
 **hanna** (Hebrew child speech, MIT): 171 clips, 55.6 minutes. 111 are WhatsApp voice notes from a 6-year-old girl
 (54.1 minutes), 60 are a 6-year-old boy reading out times and numbers (1.4 minutes). Before it can be scored as is:
@@ -159,6 +160,11 @@ Listed in `site/datasets.yaml` with `status: pending`, not yet in `run_bench.py`
 Likely path: score the girl's clips with a non-empty transcript other than the music clip (about 105 clips, 43
 minutes), as a cleaned test split on the Hub or a filter in the harness, and leave the boy's clips out until they are
 hand-checked.
+
+**hcsh** (HUJI Corpus of Spoken Hebrew, Hebrew University): recordings of spontaneous Hebrew conversations with
+linguistic transcripts. Used with the corpus team's permission; access is through the corpus site, not the Hub. Its
+transcripts follow linguistic conventions and need to be normalized to plain text before WER means anything. Hours
+not measured yet.
 
 ## Results and the leaderboard
 
