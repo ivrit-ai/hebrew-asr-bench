@@ -55,3 +55,9 @@ def test_no_push_without_flag(results, tmp_path, monkeypatch):
     publish_results.main()
     assert called == []
     assert json.loads((tmp_path / "s" / "manifest.json").read_text(encoding="utf-8"))["runs"]
+
+
+def test_card_points_to_the_huji_corpus_license(results, tmp_path):
+    publish_results.stage_results(results, tmp_path / "stage")
+    card = (tmp_path / "stage" / "README.md").read_text(encoding="utf-8")
+    assert "huji_corpus.csv" in card and "https://huji-corpus.huji.ac.il" in card

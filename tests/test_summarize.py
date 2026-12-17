@@ -246,3 +246,26 @@ def test_summary_has_timing_for_real_time_runs_only(results):
     runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
     assert runs["open"]["datasets"]["fleurs"]["timing"]["speech_to_first_text_s"]["n"] == 3
     assert runs["llm-he"]["datasets"]["fleurs"]["timing"] is None
+
+
+def test_second_reference_is_scored_from_the_same_transcripts(results, capsys):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["metadata_text_polished"] = ["אחת שתיים", "ארבע", "שש", "שמונה תשע עשר"]
+    df.to_csv(path, index=False, encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    verbatim, polished = (runs["open"]["datasets"][name] for name in ("fleurs", "fleurs_polished"))
+    assert verbatim["wer"] == pytest.approx(2 / 9) and verbatim["n_ref_words"] == 9
+    assert polished["wer"] == pytest.approx(2 / 7) and polished["n_ref_words"] == 7  # two insertions
+    assert polished["revision"] == "abc123" and polished["timing"] is None
+    assert set(runs["llm-he"]["datasets"]) == {"fleurs"}
+
+
+def test_warns_about_cut_off_transcripts(results, capsys):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["audio_duration"] = [300.0, 300.0, 300.0, 5.0]
+    df["predicted_text"] = ["אחת", "ארבע", "שש", None]  # 1 of 3 words, 1 of 2, all, and a short clip
+    df.to_csv(path, index=False, encoding="utf-8")
+    summarize.build_summary(results, results / "models.yaml", resamples=50)
+    assert "cut off? ids [0]" in capsys.readouterr().err

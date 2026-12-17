@@ -6,6 +6,7 @@
 #                   (add the cleaned set as a new label and point `replaces` at the old one)
 # short_he: two or three words under the column name
 # timing_default: the set the real-time table opens with; pick one with many clips of 10 s or more
+# url: where the set links to when it is not a public Hugging Face dataset (instead of hf_id)
 # hours: total audio in the split, shown in the sets section (null if not measured)
 ivrit_ai_eval_d1:
   name: eval-d1
@@ -61,3 +62,19 @@ hanna:
   hours: 0.5
   domain_he: הודעות קוליות של ילדה בת 6 ומספרים שאומר ילד בן 6
   short_he: דיבור ילדים
+# One transcription scored against two references. When every model has been run on it, make only huji_corpus active:
+# with both, the same calls would count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
+huji_corpus:
+  name: קורפוס העברית
+  url: https://huji-corpus.huji.ac.il/audio-archive
+  status: legacy
+  hours: 3.9
+  domain_he: שיחות טלפון בין חברים ובני משפחה, תמלול מילה במילה של האוניברסיטה העברית
+  short_he: שיחות טלפון
+huji_corpus_polished:
+  name: קורפוס העברית, נקי
+  url: https://huji-corpus.huji.ac.il/audio-archive
+  status: legacy
+  hours: 3.9
+  domain_he: אותן שיחות, בלי היסוסים ומילים קטועות בתמלול
+  short_he: שיחות, תמלול נקי

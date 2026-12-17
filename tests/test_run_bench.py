@@ -38,14 +38,15 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     )
     assert run_bench.main() == 1
     summary = capsys.readouterr().out
-    assert "Done: 5 of 7 datasets." in summary
+    assert "Done: 6 of 8 datasets." in summary
     assert "MISSING ivrit_ai_eval_whatsapp: not accessible" in summary
     assert "MISSING saspeech: evaluate_model.py exited with code 1" in summary
 
     meta = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert meta["model"] == "m@he"
     assert meta["engine"] == "x_engine.py"
-    assert set(meta["datasets"]) == {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan", "common_voice_17", "hanna"}
+    ran = {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan", "common_voice_17", "hanna", "huji_corpus"}
+    assert set(meta["datasets"]) == ran
     details = meta["datasets"]["fleurs"].pop("run")
     assert details["workers"] == 1 and details["batch_size"] == 1 and details["resumed"] is False
     assert details["started_at"] <= details["finished_at"]
@@ -60,7 +61,7 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     }
     assert meta["date"] == run_bench.datetime.date.today().isoformat()
     assert meta["datasets"]["hebrew_speech_kan"]["split"] == "validation"
-    assert len(calls) == 6
+    assert len(calls) == 7
     # Run through the interpreter: Windows cannot execute evaluate_model.py directly.
     assert all(c[0] == sys.executable and Path(c[1]).is_absolute() and Path(c[1]).is_file() for c in calls)
     fleurs_cmd = next(c for c in calls if "google/fleurs:test:transcription" in c)
@@ -142,7 +143,7 @@ def test_finished_dataset_needs_no_access(bench, monkeypatch, capsys):
     monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
     assert bench("m") == first
     out = capsys.readouterr().out
-    assert "Done: 1 of 7 datasets." in out
+    assert "Done: 1 of 8 datasets." in out
     assert "MISSING fleurs" not in out
 
 

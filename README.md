@@ -171,6 +171,7 @@ Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
 | hebrew_speech_kan | [imvladikon/hebrew_speech_kan](https://huggingface.co/datasets/imvladikon/hebrew_speech_kan) | validation | sentence | - |
 | common_voice_17 | [ivrit-ai/common-voice-17-he-test](https://huggingface.co/datasets/ivrit-ai/common-voice-17-he-test) (private) | test | sentence | - |
 | hanna | [ivrit-ai/hanna-he-test](https://huggingface.co/datasets/ivrit-ai/hanna-he-test) (private) | test | transcript | - |
+| huji_corpus | [ivrit-ai/huji-corpus-he-test](https://huggingface.co/datasets/ivrit-ai/huji-corpus-he-test) (private) | test | text | - |
 
 `common_voice_17` is the 260-clip Hebrew test split of Common Voice 17.0, the one the first leaderboard scored. Mozilla
 removed Common Voice from the Hub in October 2025, so the suite uses a private copy. To rebuild it from a Common Voice
@@ -194,6 +195,28 @@ wording remains. When reading the scores, note that:
 - Some clips marked `hannah` are a parent replying.
 - The source is public and meant for training, so newer models may have seen it.
 - It is small, with few speakers, so the confidence intervals are wide.
+
+`huji_corpus` is natural conversation: the 30 phone calls (3.9 hours) of the audio archive of the
+[HUJI Corpus of Spoken Hebrew](https://huji-corpus.huji.ac.il), recorded in 2020-2022 and transcribed by linguists at the
+Hebrew University. For the license see the corpus license on the website. Each call is one row of 5 to 15 minutes.
+`python scripts/build_huji_corpus.py --work <folder> --push <repo>` (group `huji`) rebuilds it from the website's audio and
+PDF transcripts. It removes the GAT2 notation (pauses, prosody, overlaps, notes) and fails on notation it doesn't know.
+`scripts/huji_corpus_fixes.tsv` lists the typos corrected in the notation.
+
+Every transcription is scored twice, and `summarize.py` lists both: `huji_corpus` against everything that was said, and
+`huji_corpus_polished` against the same text without hesitations (אה, אמ, ממ), listener sounds (מהמ, אהא) and cut-off words,
+and with drawn-out prefixes attached to their word ("ו:: אני" becomes "ואני"). When it becomes `active`, make only one of them active, or the calls count twice in
+the mean. When reading the scores, note that:
+
+- About 18% of the words are on lines with overlapping or unclear speech, and the speakers share one audio channel. The
+  text follows the order of the transcript's lines, so a model that orders an overlap differently gets errors. Compare
+  models with each other, not this WER with that of other sets.
+- The corpus replaced names with pseudonyms in the transcripts and muffled them in the audio, so every model misses them.
+- English words are in Hebrew letters, as the corpus writes them.
+- With 30 rows the confidence intervals are wide, and there are few latency measurements.
+- Engines need to handle 15 minutes: `transformers_engine.py` hears only the first 30 s, `google_chirp3_engine.py` needs
+  `CHIRP3_GCS_BUCKET`, and `google_speech_engine.py` waits only 90 s for the result. `summarize.py` warns about transcripts
+  that look cut off.
 
 ## Results and the leaderboard
 

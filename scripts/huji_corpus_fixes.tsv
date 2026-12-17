@@ -1,0 +1,51 @@
+id	line	old	new	reason
+HCSH001	14	][היום	] [ היום	two words
+HCSH001	156	((קליק)	((קליק))	missing parenthesis
+HCSH003	67	>>f 	<<f> 	label turned around
+HCSH003	209	”פיפול	פיפול	stray quotation mark
+HCSH006	81	אהבתי<	אהבתי	stray mark
+HCSH007	173	רוצה!סתם	רוצה !סתם	two words
+HCSH007	193	>>p>	<<p>	label turned around
+HCSH008	143	לה<	לה>	closing mark turned around
+HCSH009	247	))קליק))	((קליק))	parentheses turned around
+HCSH009	368	-h>	->	label repeated at the closing mark
+HCSH009	370	,all>	,>	label repeated at the closing mark
+HCSH009	497	(1.0(	(1.0)	parenthesis turned around
+HCSH009	531	<<l[	<<l> [	label not closed
+HCSH009	532	לזה/	לזה	stray mark
+HCSH010	299	מה <<צחוק> סיבות	<<צחוק> מהסיבות	label inside a word
+HCSH010	588	]ˆ ליז	]ˆליז	space inside a word
+HCSH011	177	][זה	] [זה	two words
+HCSH011	290	]לא ס	] לא ס	two words
+HCSH013	92	אה:[: 	אה: [: 	two words
+HCSH014	28	ו[:: 	ו [:: 	two words
+HCSH014	78	]אביב	] אביב	two words
+HCSH014	404	][לספר	] [לספר	two words
+HCSH015	84	יוסף|:	יוסף:	stray mark
+HCSH015	107	בס>דר	בסדר	closing mark inside a word
+HCSH015	126	][מה	] [ מה	two words
+HCSH015	238	(לא מובן, 1.1 שנ׳))	((לא מובן, 1.1 שנ׳))	missing parenthesis
+HCSH015	266	]עשי	] עשי	two words
+HCSH016	145	(לא מובן)	((לא מובן))	a note, not words
+HCSH016	198	(רעש רקע למשך 0.7 שניות)	((רעש רקע למשך 0.7 שניות))	a note, not words
+HCSH016	282	]מין	] מין	two words
+HCSH017	252	][ל	] [ ל	two words
+HCSH017	546	][את	] [ את	two words
+HCSH017	749	][כן	] [ כן	two words
+HCSH021	6	(לא בטוח שזה מה שנאמר)	((לא בטוח שזה מה שנאמר))	a note, not words
+HCSH021	205	הכרטי [	הכרטי[	space inside a word
+HCSH022	35	]היא	] היא	two words
+HCSH023	501	]איזה	] איזה	two words
+HCSH025	175	du måste skölja de Paul.		Swedish, said to someone else
+HCSH025	179	Paul du måste skölja de;		Swedish, said to someone else
+HCSH025	180	och ckså ge mig lite.		Swedish, said to someone else
+HCSH025	181	]לדבר	] לדבר	two words
+HCSH026	108	כ : ן	כ:ן	space inside a word
+HCSH027	182	שזה<	שזה>	closing mark turned around
+HCSH028	109	][לא	] [לא	two words
+HCSH029	279	] [ים	][ים	space inside a word
+HCSH030	190	((<	((	stray mark
+HCSH030	196	]זה	] זה	two words
+HCSH030	224	ENadap. "theories of(( ))intrnational migration		note broken over two rows
+HCSH031	197	(1.5 ש' לא ברורות)	((1.5 ש' לא ברורות))	a note, not words
+HCSH032	41	<<pp 	<<pp> 	label not closed

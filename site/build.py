@@ -233,6 +233,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
                 "label": label,
                 "name": cfg.get("name", label),
                 "hf_id": cfg.get("hf_id"),
+                "url": cfg.get("url"),
                 "status": cfg.get("status", "active"),
                 "hours": cfg.get("hours"),
                 "domain_he": cfg.get("domain_he"),
@@ -397,7 +398,7 @@ def render_head(columns: list[dict]) -> str:
     ]
     for col in columns:
         cls = "ds legacy" if col["status"] == "legacy" else "ds"
-        title = col["hf_id"] or col["label"]
+        title = col["hf_id"] or col["url"] or col["label"]
         sub = f'<span class="th-sub">{e(col["short_he"])}</span>' if col["short_he"] else ""
         cells.append(
             f'<th scope="col" class="{cls}"><button type="button" title="{e(title)}">{e(col["name"])}</button>{sub}</th>'
@@ -679,11 +680,12 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
 def render_sets(columns: list[dict]) -> str:
     items = []
     for col in columns:
-        link = (
-            f'<a href="https://huggingface.co/datasets/{e(col["hf_id"])}" dir="ltr">{e(col["hf_id"])}</a>'
-            if col["hf_id"]
-            else e(col["label"])
-        )
+        if col["url"]:
+            link = f'<a href="{e(col["url"])}" dir="ltr">{e(col["url"].split("//")[-1].split("/")[0])}</a>'
+        elif col["hf_id"]:
+            link = f'<a href="https://huggingface.co/datasets/{e(col["hf_id"])}" dir="ltr">{e(col["hf_id"])}</a>'
+        else:
+            link = e(col["label"])
         hours = f'{col["hours"]:g} שעות' if col["hours"] else ""
         status = ' <span class="badge">גרסה ישנה</span>' if col["status"] == "legacy" else ""
         extra = " · ".join(x for x in (col["domain_he"] and e(col["domain_he"]), hours) if x)

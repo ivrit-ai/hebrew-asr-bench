@@ -58,6 +58,9 @@ produced by [ivrit-ai/hebrew-asr-bench](https://github.com/ivrit-ai/hebrew-asr-b
 - `summary.json`: the leaderboard numbers (WER with 95% bootstrap CI per dataset).
 
 See `manifest.json` for the datasets each run includes.
+
+The reference texts in `huji_corpus.csv` come from the HUJI Corpus of Spoken Hebrew. For their license see the corpus
+license on the website: https://huji-corpus.huji.ac.il
 """
 
 

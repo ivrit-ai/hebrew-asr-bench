@@ -274,3 +274,13 @@ def test_realtime_table_shows_one_set_at_a_time(tmp_path):
     body = table.split('data-set="fleurs">')[1].split("</tbody>")[0]
     last = body.split("<tr>")[-1]
     assert "Scribe v3 Live" in last and last.count(">—</td>") >= 7
+
+
+def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):
+    summary = load_summary()
+    for run in summary["runs"]:
+        run["datasets"]["huji_corpus"] = run["datasets"]["fleurs"]
+    out, _ = build(tmp_path, summary)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert '<a href="https://huji-corpus.huji.ac.il/audio-archive" dir="ltr">huji-corpus.huji.ac.il</a>' in page
+    assert "datasets/ivrit-ai/huji" not in page  # the suite's copy is private

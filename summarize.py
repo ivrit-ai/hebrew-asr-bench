@@ -11,6 +11,9 @@ run is scored with the same normalizer whatever version wrote the CSV. The 95% C
 bootstrap over utterances (corpus WER of each resample).
 
 Real-time runs also get latency percentiles per dataset, see timing_stats().
+
+A dataset with a text_polished column (huji_corpus: the reference without hesitations and cut-off words) is scored against
+both references. The second score is listed as <dataset>_polished.
 """
 
 import argparse
@@ -35,6 +38,10 @@ CATEGORIES = {"open", "commercial", "audio-llm"}
 DEFAULT_VARIANT = "he"
 # Shortest clip used for time to first text / first final text.
 TIMING_MIN_CLIP_S = 10.0
+# The second reference, as evaluate_model.py names the dataset's text_polished column.
+POLISHED_COLUMN = "metadata_text_polished"
+# A transcript of a clip at least this long, with under half the words of the reference, was probably cut off.
+CUT_OFF_MIN_CLIP_S = 60.0
 # Packages whose behaviour changes normalized text or WER.
 SCORING_PACKAGES = ("openai-whisper", "hebrew", "jiwer")
 
@@ -64,10 +71,12 @@ def normalizer_fingerprint() -> str:
     return hashlib.sha256(source.encode("utf-8")).hexdigest()[:16]
 
 
-def per_utterance_counts(df: pandas.DataFrame, normalizer) -> tuple[np.ndarray, np.ndarray]:
+def per_utterance_counts(
+    df: pandas.DataFrame, normalizer, reference: str = "reference_text"
+) -> tuple[np.ndarray, np.ndarray]:
     """Errors (S + D + I) and reference word counts per utterance, after normalization."""
     errors, ref_words = [], []
-    for ref, pred in zip(df["reference_text"].fillna(""), df["predicted_text"].fillna("")):
+    for ref, pred in zip(df[reference].fillna(""), df["predicted_text"].fillna("")):
         ref, pred = normalizer(str(ref)), normalizer(str(pred))
         if not ref.split():
             # jiwer rejects empty references; count every predicted word as an insertion.
@@ -124,18 +133,38 @@ def timing_stats(df: pandas.DataFrame) -> dict | None:
     }
 
 
-def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
-    df = pandas.read_csv(path)
-    errors, ref_words = per_utterance_counts(df, normalizer)
+def score_reference(df: pandas.DataFrame, normalizer, resamples: int, seed: int, reference: str) -> dict:
+    errors, ref_words = per_utterance_counts(df, normalizer, reference)
     if ref_words.sum() == 0:
-        raise ValueError(f"{path}: no reference words")
+        raise ValueError(f"no reference words in {reference}")
     lo, hi = bootstrap_ci(errors, ref_words, resamples, seed)
     return {
         "wer": float(errors.sum() / ref_words.sum()),
         "ci95": [lo, hi],
         "n_utterances": int(len(df)),
         "n_ref_words": int(ref_words.sum()),
+    }
+
+
+def cut_off_clips(df: pandas.DataFrame) -> list[int]:
+    """Ids of long clips whose transcript is far too short: a model's length limit looks like a plain bad WER."""
+    if "audio_duration" not in df or "id" not in df:
+        return []
+    ref_words = df["reference_text"].fillna("").astype(str).str.split().str.len()
+    pred_words = df["predicted_text"].fillna("").astype(str).str.split().str.len()
+    return [int(i) for i in df["id"][(df["audio_duration"] >= CUT_OFF_MIN_CLIP_S) & (pred_words < ref_words / 2)]]
+
+
+def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
+    df = pandas.read_csv(path)
+    scores = score_reference(df, normalizer, resamples, seed, "reference_text")
+    polished = score_reference(df, normalizer, resamples, seed, POLISHED_COLUMN) if POLISHED_COLUMN in df else None
+    if cut_off := cut_off_clips(df):
+        print(f"Warning: {path}: transcripts under half the reference's length, cut off? ids {cut_off}", file=sys.stderr)
+    return {
+        **scores,
         "timing": timing_stats(df),
+        "_polished": polished,
         "_model": df["model"].iloc[0] if "model" in df and len(df) else None,
         "_engine": df["engine"].iloc[0] if "engine" in df and len(df) else None,
         "_dataset": df["dataset"].iloc[0] if "dataset" in df and len(df) else None,
@@ -192,6 +221,9 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
             "revision": info.get("revision"),
             "date": info.get("date"),
         }
+        if scored["_polished"]:
+            # The same transcripts, so the latency is not repeated.
+            datasets[f"{csv.stem}_polished"] = {**datasets[csv.stem], **scored["_polished"], "timing": None}
 
     if not datasets:
         print(f"Warning: skipping {run_dir}: no usable CSV", file=sys.stderr)

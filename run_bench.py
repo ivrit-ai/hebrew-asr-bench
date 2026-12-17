@@ -25,6 +25,8 @@ DATASETS = [
     ("ivrit-ai/common-voice-17-he-test:test:sentence", None, "common_voice_17"),
     # Private copy of MosheLm/hanna without the clips that can't be scored: scripts/build_hanna.py
     ("ivrit-ai/hanna-he-test:test:transcript", None, "hanna"),
+    # Phone calls from the HUJI Corpus of Spoken Hebrew, whole conversations: scripts/build_huji_corpus.py
+    ("ivrit-ai/huji-corpus-he-test:test:text", None, "huji_corpus"),
 ]
 
 
