@@ -40,6 +40,8 @@ PROMPTS = {
 INLINE_MAX_BYTES = 14 * 1024 * 1024
 FILE_POLL_S = 2
 FILE_WAIT_S = 600
+# The SDK waits forever by default; a 15-minute call takes 1-2 minutes, so a request past this is retried.
+REQUEST_TIMEOUT_MS = 900_000
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 _LABEL = re.compile(r"^(transcript(ion)?|תמלול)\s*:\s*", re.IGNORECASE)
@@ -80,7 +82,8 @@ def create_app(**kwargs) -> Callable:
         print(f"Initializing Gemini model {model}, prompt variant '{variant}'")
 
     # The transcription models are served on v1beta only.
-    client = genai.Client(http_options={"api_version": "v1beta"}) if dedicated else genai.Client()
+    http_options = {"timeout": REQUEST_TIMEOUT_MS, **({"api_version": "v1beta"} if dedicated else {})}
+    client = genai.Client(http_options=http_options)
 
     def upload(wav: bytes):
         """Upload through the Files API and wait until the file can be used."""

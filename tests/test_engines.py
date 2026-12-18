@@ -239,7 +239,7 @@ def test_gemini_dedicated_transcription_model():
     _, transcribe = load_engine("gemini", fakes, model_path="gemini-transcribe-1")
     assert_contract(transcribe([make_entry()]), 1, ["שלום"])
     genai = fakes["google.genai"]
-    assert genai.Client.call_args.kwargs == {"http_options": {"api_version": "v1beta"}}
+    assert genai.Client.call_args.kwargs == {"http_options": {"timeout": 900_000, "api_version": "v1beta"}}
     call = genai.Client.return_value.interactions.create.call_args.kwargs
     assert call["model"] == "gemini-transcribe-1"
     assert call["generation_config"] == {"transcription_config": {"language_codes": ["he-IL"]}}
