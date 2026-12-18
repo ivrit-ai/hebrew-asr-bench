@@ -13,8 +13,9 @@ for _ in $(seq 30); do nvidia-smi >/dev/null 2>&1 && break; sleep 10; done
 nvidia-smi || die "no working NVIDIA driver after 5 minutes; check: sudo journalctl -u google-startup-scripts"
 
 log "System packages"
+# python3-dev: Triton (used by NeMo) compiles a C helper against Python.h on first use.
 sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
-sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq tmux ffmpeg libsndfile1 build-essential curl >/dev/null
+sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq tmux ffmpeg libsndfile1 build-essential python3-dev curl >/dev/null
 
 export PATH="$HOME/.local/bin:$PATH"
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
