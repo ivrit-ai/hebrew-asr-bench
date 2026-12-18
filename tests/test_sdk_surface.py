@@ -49,10 +49,13 @@ def test_google_genai():
 
     assert hasattr(types.Part, "from_bytes")
     assert {"data", "mime_type"} <= params(types.Part.from_bytes)
-    assert "audio_transcription_config" in model_fields(types.GenerateContentConfig), (
-        "GenerateContentConfig has no audio_transcription_config in this google-genai"
-    )
-    assert "language_codes" in model_fields(types.AudioTranscriptionConfig)
+    # Transcription models: the Interactions API, with transcription_config.language_codes.
+    from google.genai import Client
+    import google.genai.interactions as interactions
+
+    assert hasattr(Client(api_key="x"), "interactions"), "this google-genai has no Interactions API"
+    assert {"uri", "data", "mime_type"} <= set(interactions.AudioContentParam.__annotations__)
+    assert "language_codes" in interactions.TranscriptionConfigParam.__annotations__
     # Long audio: gemini_engine.py uploads it with the Files API.
     from google.genai.files import Files
 

@@ -192,7 +192,9 @@ def test_elevenlabs(monkeypatch):
 
 def _gemini_fakes(text):
     fakes = stub_modules("google.genai.types")
-    fakes["google.genai"].Client.return_value.models.generate_content.return_value = NS(text=text)
+    client = fakes["google.genai"].Client.return_value
+    client.models.generate_content.return_value = NS(text=text)
+    client.interactions.create.return_value = NS(output_text=text, model="gemini-transcribe-1")
     return fakes
 
 
@@ -220,19 +222,30 @@ def test_gemini_long_audio_goes_through_the_files_api(monkeypatch):
     assert_contract(transcribe([make_entry()]), 1, ["שלום"])
     types = fakes["google.genai.types"]
     assert types.UploadFileConfig.call_args.kwargs == {"mime_type": "audio/wav"}
-    assert types.Part.from_uri.call_args.kwargs == {"file_uri": "https://x/files/a", "mime_type": "audio/wav"}
-    types.Part.from_bytes.assert_not_called()
+    audio = client.interactions.create.call_args.kwargs["input"][0]
+    assert audio == {"type": "audio", "uri": "https://x/files/a", "mime_type": "audio/wav"}
     client.files.delete.assert_called_once_with(name="files/a")
+
+    # A chat model gets the uploaded file as a Part.
+    module, transcribe = load_engine("gemini", fakes, model_path="gemini-3.8-flash@he")
+    monkeypatch.setattr(module, "INLINE_MAX_BYTES", 100)
+    monkeypatch.setattr(module, "FILE_POLL_S", 0)
+    transcribe([make_entry()])
+    assert types.Part.from_uri.call_args.kwargs == {"file_uri": "https://x/files/a", "mime_type": "audio/wav"}
 
 
 def test_gemini_dedicated_transcription_model():
     fakes = _gemini_fakes(" שלום ")
-    _, transcribe = load_engine("gemini", fakes, model_path="gemini-3.5-transcribe")
+    _, transcribe = load_engine("gemini", fakes, model_path="gemini-transcribe-1")
     assert_contract(transcribe([make_entry()]), 1, ["שלום"])
-    types = fakes["google.genai.types"]
-    assert types.AudioTranscriptionConfig.call_args.kwargs == {"language_codes": ["he-IL"]}
-    call = fakes["google.genai"].Client.return_value.models.generate_content.call_args.kwargs
-    assert len(call["contents"]) == 1  # audio only, no prompt
+    genai = fakes["google.genai"]
+    assert genai.Client.call_args.kwargs == {"http_options": {"api_version": "v1beta"}}
+    call = genai.Client.return_value.interactions.create.call_args.kwargs
+    assert call["model"] == "gemini-transcribe-1"
+    assert call["generation_config"] == {"transcription_config": {"language_codes": ["he-IL"]}}
+    [audio] = call["input"]  # audio only, no prompt
+    assert audio["type"] == "audio" and audio["mime_type"] == "audio/wav" and audio["data"]
+    genai.Client.return_value.models.generate_content.assert_not_called()
 
 
 @pytest.mark.parametrize("variant,n_contents", [("empty", 1), ("en", 2), ("he", 2), ("", 2)])
