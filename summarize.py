@@ -15,6 +15,9 @@ Real-time runs also get latency percentiles per dataset, see timing_stats().
 A dataset with a second reference column is scored against both references. The second score is listed as <dataset>_<name>:
 text_polished (huji_corpus: without hesitations and cut-off words) as _polished, text_hebrew (reversim: English words in
 Hebrew letters) as _hebrew.
+
+FLEURS and Common Voice are also scored on the clips a manual review kept (scripts/clean_clips.tsv), as <dataset>_clean.
+A CSV that lacks one of those clips gets no _clean score.
 """
 
 import argparse
@@ -41,6 +44,8 @@ DEFAULT_VARIANT = "he"
 TIMING_MIN_CLIP_S = 10.0
 # Second references, as evaluate_model.py names the dataset's text_polished and text_hebrew columns: name -> column.
 SECOND_REFERENCES = {"polished": "metadata_text_polished", "hebrew": "metadata_text_hebrew"}
+# Clips kept by a manual review, scored again as <dataset>_clean: scripts/build_clean_lists.py.
+CLEAN_CLIPS = Path(__file__).resolve().parent / "scripts" / "clean_clips.tsv"
 # A transcript of a clip at least this long, with under half the words of the reference, was probably cut off.
 CUT_OFF_MIN_CLIP_S = 60.0
 # Packages whose behaviour changes normalized text or WER.
@@ -156,7 +161,37 @@ def cut_off_clips(df: pandas.DataFrame) -> list[int]:
     return [int(i) for i in df["id"][(df["audio_duration"] >= CUT_OFF_MIN_CLIP_S) & (pred_words < ref_words / 2)]]
 
 
-def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
+def load_clean_clips(path: Path = CLEAN_CLIPS) -> dict[str, set[str]]:
+    """Dataset label -> audio file names of the kept clips."""
+    if not path.exists():
+        return {}
+    kept: dict[str, set[str]] = {}
+    for row in pandas.read_csv(path, sep="\t", dtype=str).itertuples():
+        if row.decision == "keep":
+            kept.setdefault(row.dataset, set()).add(row.file)
+    return kept
+
+
+def clip_files(df: pandas.DataFrame) -> pandas.Series:
+    """Audio file name of each row; metadata_path may be a full path from the machine that ran it."""
+    return df["metadata_path"].astype(str).str.replace("\\", "/", regex=False).str.rsplit("/", n=1).str[-1]
+
+
+def clean_subset(df: pandas.DataFrame, kept: set[str], path: Path) -> pandas.DataFrame | None:
+    """The rows of the kept clips, or None (with a warning) if the CSV lacks any of them."""
+    if "metadata_path" not in df:
+        print(f"Warning: {path}: no metadata_path column, so no _clean score", file=sys.stderr)
+        return None
+    files = clip_files(df)
+    missing = kept - set(files)
+    if missing:
+        print(f"Warning: {path}: {len(missing)} of the {len(kept)} kept clips are missing, so no _clean score",
+              file=sys.stderr)
+        return None
+    return df[files.isin(kept)]
+
+
+def score_csv(path: Path, normalizer, resamples: int, seed: int, clean: set[str] | None = None) -> dict:
     df = pandas.read_csv(path)
     scores = score_reference(df, normalizer, resamples, seed, "reference_text")
     second = {
@@ -164,6 +199,8 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
         for name, column in SECOND_REFERENCES.items()
         if column in df
     }
+    if clean and (subset := clean_subset(df, clean, path)) is not None:
+        second["clean"] = score_reference(subset, normalizer, resamples, seed, "reference_text")
     if cut_off := cut_off_clips(df):
         print(f"Warning: {path}: transcripts under half the reference's length, cut off? ids {cut_off}", file=sys.stderr)
     return {
@@ -194,7 +231,9 @@ def split_variant(model: str) -> tuple[str, str | None]:
     return base, (variant or None)
 
 
-def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, seed: int) -> dict | None:
+def summarize_run(
+    run_dir: Path, registry: dict, normalizer, resamples: int, seed: int, clean: dict[str, set[str]] | None = None
+) -> dict | None:
     csvs = sorted(run_dir.glob("*.csv"))
     if not csvs:
         return None
@@ -205,7 +244,7 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
     csv_models, csv_engines = set(), set()
     for csv in csvs:
         try:
-            scored = score_csv(csv, normalizer, resamples, seed)
+            scored = score_csv(csv, normalizer, resamples, seed, (clean or {}).get(csv.stem))
         except Exception as exc:  # empty, truncated or unrelated CSV: skip it, keep the rest of the summary
             print(f"Warning: skipping {csv}: {exc}", file=sys.stderr)
             continue
@@ -319,9 +358,10 @@ def build_summary(results_dir: Path, registry_path: Path | None, resamples: int 
         registry = yaml.safe_load(registry_path.read_text(encoding="utf-8")) or {}
 
     normalizer = evaluate_model.HebrewTextNormalizer()
+    clean = load_clean_clips()
     runs = []
     for run_dir in sorted(p for p in results_dir.iterdir() if p.is_dir()):
-        run = summarize_run(run_dir, registry, normalizer, resamples, seed)
+        run = summarize_run(run_dir, registry, normalizer, resamples, seed, clean)
         if run:
             runs.append(run)
 

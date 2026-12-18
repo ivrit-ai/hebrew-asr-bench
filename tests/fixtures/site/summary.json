@@ -104,6 +104,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0305,
+     "ci95": [
+      0.0284,
+      0.0327
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -197,6 +212,21 @@
      "n_ref_words": 15000,
      "timing": null,
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0406,
+     "ci95": [
+      0.0378,
+      0.0434
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -298,6 +328,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0837,
+     "ci95": [
+      0.0778,
+      0.0896
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -381,6 +426,21 @@
      "n_ref_words": 15000,
      "timing": null,
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0345,
+     "ci95": [
+      0.0321,
+      0.0369
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -472,6 +532,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0353,
+     "ci95": [
+      0.0328,
+      0.0377
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -555,6 +630,21 @@
      "n_ref_words": 15000,
      "timing": null,
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0466,
+     "ci95": [
+      0.0433,
+      0.0498
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -646,6 +736,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0368,
+     "ci95": [
+      0.0342,
+      0.0394
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -714,6 +819,21 @@
      "n_ref_words": 15000,
      "timing": null,
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.058,
+     "ci95": [
+      0.0539,
+      0.062
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -915,6 +1035,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.042,
+     "ci95": [
+      0.0391,
+      0.0449
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -1108,6 +1243,21 @@
       }
      },
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0415,
+     "ci95": [
+      0.0386,
+      0.0444
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -1309,6 +1459,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0515,
+     "ci95": [
+      0.0479,
+      0.0551
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -1392,6 +1557,21 @@
      "n_ref_words": 15000,
      "timing": null,
      "hf_id": "hebrew_speech_kan",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0874,
+     "ci95": [
+      0.0812,
+      0.0935
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
      "config": null,
      "split": "test",
      "revision": "0123abc",
@@ -1483,6 +1663,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0667,
+     "ci95": [
+      0.062,
+      0.0713
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   },
@@ -1570,6 +1765,21 @@
      "split": "test",
      "revision": "0123abc",
      "date": "2026-12-14"
+    },
+    "fleurs_clean": {
+     "wer": 0.0589,
+     "ci95": [
+      0.0548,
+      0.0631
+     ],
+     "n_utterances": 500,
+     "n_ref_words": 16000,
+     "timing": null,
+     "hf_id": "fleurs",
+     "config": null,
+     "split": "test",
+     "revision": "0123abc",
+     "date": "2026-12-14"
     }
    }
   }
@@ -1619,6 +1829,12 @@
      "wer_mean": 0.2103,
      "wer_min": 0.1768,
      "wer_max": 0.2475,
+     "n_variants": 3
+    },
+    "fleurs_clean": {
+     "wer_mean": 0.071,
+     "wer_min": 0.0589,
+     "wer_max": 0.0874,
      "n_variants": 3
     }
    }

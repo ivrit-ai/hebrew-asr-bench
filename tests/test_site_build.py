@@ -44,7 +44,7 @@ def build(tmp_path, summary=None, **kwargs):
 
 def test_builds_all_outputs(tmp_path):
     out, stats = build(tmp_path, cname="leaderboard.example")
-    assert stats == {"rows": 12, "columns": 5, "samples": 1}
+    assert stats == {"rows": 12, "columns": 6, "samples": 1}
     for name in ("index.html", "leaderboard.json", "leaderboard.csv", "llms.txt", "CNAME", "assets/leaderboard.js"):
         assert (out / name).exists(), name
     page = (out / "index.html").read_text(encoding="utf-8")
@@ -109,11 +109,7 @@ def test_bad_summary_fails(tmp_path, change, message):
 
 
 def test_legacy_set_hidden_by_default(tmp_path):
-    datasets = (ROOT / "site" / "datasets.yaml").read_text(encoding="utf-8")
-    datasets = datasets.replace("hf_id: google/fleurs\n  status: active", "hf_id: google/fleurs\n  status: legacy")
-    path = tmp_path / "datasets.yaml"
-    path.write_text(datasets, encoding="utf-8")
-    out, _ = build(tmp_path, datasets=path)
+    out, _ = build(tmp_path)  # fleurs is legacy: fleurs_clean replaces it
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'id="show-legacy"' in page
     assert 'class="ds legacy"' in page
@@ -146,7 +142,7 @@ def test_no_mean_while_an_active_set_has_no_results_at_all(tmp_path):
         for item in group:
             item["datasets"].pop("hebrew_speech_kan", None)
     out, stats = build(tmp_path, summary)
-    assert stats["columns"] == 4
+    assert stats["columns"] == 5
     models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
     assert all(m["wer_mean_over_active_sets"] is None for m in models)
 
@@ -284,3 +280,16 @@ def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):
     page = (out / "index.html").read_text(encoding="utf-8")
     assert '<a href="https://huji-corpus.huji.ac.il/audio-archive" dir="ltr">huji-corpus.huji.ac.il</a>' in page
     assert "datasets/ivrit-ai/huji" not in page  # the suite's copy is private
+
+
+def test_clean_sets_replace_the_full_ones_in_the_config():
+    import yaml
+
+    cfg = yaml.safe_load((ROOT / "site" / "datasets.yaml").read_text(encoding="utf-8"))
+    assert cfg["fleurs_clean"]["replaces"] == "fleurs" and cfg["fleurs_clean"]["status"] == "active"
+    assert cfg["fleurs"]["status"] == "legacy"
+    assert cfg["common_voice_17_clean"]["replaces"] == "common_voice_17"
+    # Only one version of a set counts in the mean.
+    for label, entry in cfg.items():
+        if entry.get("replaces") and entry["status"] == "active":
+            assert cfg[entry["replaces"]]["status"] == "legacy", label

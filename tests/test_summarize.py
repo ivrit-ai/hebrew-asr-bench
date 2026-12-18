@@ -280,3 +280,29 @@ def test_warns_about_cut_off_transcripts(results, capsys):
     df.to_csv(path, index=False, encoding="utf-8")
     summarize.build_summary(results, results / "models.yaml", resamples=50)
     assert "cut off? ids [0]" in capsys.readouterr().err
+
+
+def test_clean_subset_is_scored_on_the_kept_clips_only(tmp_path):
+    rows = [("אחת שתיים", "אחת שתיים"), ("שלוש", "ארבע"), ("חמש שש", "חמש שש")]
+    df = write_run(tmp_path, "r", "m", "x_engine.py", rows)
+    df["metadata_path"] = [r"C:\cache\a.wav", "/root/cache/b.wav", "c.wav"]  # full paths from other machines
+    df.to_csv(tmp_path / "r" / "fleurs.csv", index=False, encoding="utf-8")
+    run = summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0, {"fleurs": {"a.wav", "c.wav"}})
+    assert run["datasets"]["fleurs"]["wer"] == pytest.approx(1 / 5)
+    clean = run["datasets"]["fleurs_clean"]
+    assert clean["wer"] == 0 and clean["n_utterances"] == 2 and clean["n_ref_words"] == 4
+    assert clean["revision"] == "abc123" and clean["timing"] is None
+
+
+def test_no_clean_score_when_a_kept_clip_is_missing(tmp_path, capsys):
+    df = write_run(tmp_path, "r", "m", "x_engine.py", [("אחת", "אחת")])
+    df["metadata_path"] = ["a.wav"]
+    df.to_csv(tmp_path / "r" / "fleurs.csv", index=False, encoding="utf-8")
+    run = summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0, {"fleurs": {"a.wav", "z.wav"}})
+    assert "fleurs_clean" not in run["datasets"]
+    assert "1 of the 2 kept clips are missing" in capsys.readouterr().err
+
+
+def test_clean_list_covers_the_suite():
+    kept = summarize.load_clean_clips()
+    assert len(kept["fleurs"]) == 500 and len(kept["common_voice_17"]) == 186

@@ -180,6 +180,14 @@ download (23.0 has all the clips), run `python scripts/build_common_voice.py --c
 checks every clip against `scripts/common_voice_17_he_test.tsv`; don't use a later release's own `test.tsv`, which holds
 other clips. Only one clip is longer than 10 s, so real-time runs get a WER on this set but no useful first-text time.
 
+`fleurs` and `common_voice_17` are also scored on the clips that a manual review kept, as `fleurs_clean` (500 of 792
+clips) and `common_voice_17_clean` (186 of 260). Every clip was listened to. Clips were left out for reading mistakes, a
+reader with weak reading skills, broken right-to-left text in the reference, very formal or archaic Hebrew, or bad audio.
+`scripts/clean_clips.tsv` lists every clip with its decision and reason, and
+`python scripts/build_clean_lists.py --decisions <decisions.jsonl>` rebuilds it from the review tool's export.
+`summarize.py` scores the kept clips from each run's existing CSV, so nothing is transcribed again. A run whose CSV lacks
+any kept clip gets no clean score. `fleurs_clean` replaces `fleurs` in the leaderboard's mean.
+
 `common_voice_17` and `hanna` are to count in the leaderboard's mean like the other sets. Until every model has both, they
 are `legacy` in `site/datasets.yaml`: hidden by default and left out of the mean.
 
