@@ -34,7 +34,8 @@ def create_app(**kwargs) -> Callable:
     print(f"Initializing Deepgram client, model: {model_path}")
 
     api_key = os.environ["DEEPGRAM_API_KEY"]
-    client = DeepgramClient(api_key=api_key)
+    # The SDK's default 60 s timeout is too short for hosted Whisper on a 15-minute clip (huji_corpus).
+    client = DeepgramClient(api_key=api_key, timeout=600)
 
     # Long backoff: hosted Whisper has a much lower rate limit than Nova, and blocks the account for up to a minute.
     @retry(exceptions=TransientError, tries=10, delay=5, backoff=2, max_delay=60, jitter=(0, 5))

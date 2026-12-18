@@ -86,9 +86,11 @@ def test_elevenlabs():
 
 def test_deepgram():
     pytest.importorskip("deepgram")
+    from deepgram.base_client import BaseClient
     from deepgram.listen.v1.media.client import MediaClient
 
     assert {"request", "model", "language"} <= params(MediaClient.transcribe_file)
+    assert "timeout" in params(BaseClient.__init__)  # DeepgramClient passes **kwargs on to it
 
 
 def test_soniox():

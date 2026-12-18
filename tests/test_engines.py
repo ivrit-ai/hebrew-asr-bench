@@ -154,6 +154,7 @@ def test_deepgram(monkeypatch):
     assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
     assert transcribe_file.call_args.kwargs["model"] == "nova-3"
     assert transcribe_file.call_args.kwargs["language"] == "he"
+    assert fakes["deepgram"].DeepgramClient.call_args.kwargs["timeout"] == 600
 
 
 def test_deepgram_retries_rate_limits_and_accepts_no_alternatives(monkeypatch):
