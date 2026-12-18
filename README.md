@@ -172,6 +172,7 @@ Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
 | common_voice_17 | [ivrit-ai/common-voice-17-he-test](https://huggingface.co/datasets/ivrit-ai/common-voice-17-he-test) (private) | test | sentence | - |
 | hanna | [ivrit-ai/hanna-he-test](https://huggingface.co/datasets/ivrit-ai/hanna-he-test) (private) | test | transcript | - |
 | huji_corpus | [ivrit-ai/huji-corpus-he-test](https://huggingface.co/datasets/ivrit-ai/huji-corpus-he-test) (private) | test | text | - |
+| reversim | [ivrit-ai/reversim-he-test](https://huggingface.co/datasets/ivrit-ai/reversim-he-test) (private) | test | text | - |
 
 `common_voice_17` is the 260-clip Hebrew test split of Common Voice 17.0, the one the first leaderboard scored. Mozilla
 removed Common Voice from the Hub in October 2025, so the suite uses a private copy. To rebuild it from a Common Voice
@@ -217,6 +218,44 @@ the mean. When reading the scores, note that:
 - Engines need to handle 15 minutes: `transformers_engine.py` hears only the first 30 s, `google_chirp3_engine.py` needs
   `CHIRP3_GCS_BUCKET`, and `google_speech_engine.py` waits only 90 s for the result. `summarize.py` warns about transcripts
   that look cut off.
+
+`reversim` is technical conversation with many English words: three episodes of the Hebrew software podcast
+[Reversim](https://www.reversim.com) (רברס עם פלטפורמה), 1.8 hours, used with the podcast's permission:
+[463](https://www.reversim.com/2023/07/463-synthetic-data-generation-at.html),
+[473](https://www.reversim.com/2024/07/473-product-thinking-for-devs-with-with.html) and
+[475](https://www.reversim.com/2024/08/475-jamba-with-hofit-from-ai21.html). The transcripts on the site were made by hand
+by Ofer Forer. Each of the 24 rows is one section of an episode, from half a minute to 13 minutes.
+`python scripts/build_reversim.py --work <folder> --push <repo>` rebuilds it from the episode pages. It removes speaker
+names, the transcriber's notes and formatting, and fails on notation it doesn't know. `scripts/reversim_segments.tsv` has the
+exact times of the cuts, and `scripts/reversim_fixes.tsv` the corrections, which are of formatting only.
+
+Every transcription is scored twice, and `summarize.py` lists both: `reversim` against the text as published, with English
+words in Latin letters ("ה-Context"), and `reversim_hebrew` against the same text with them in Hebrew letters ("הקונטקסט"),
+from `scripts/reversim_terms.tsv`. Acronyms (GPU, MVP) stay in Latin letters in both. When it becomes `active`, make only one
+of them active, or the clips count twice in the mean.
+
+The Hebrew spellings follow these rules, and the whole list was reviewed by hand before the upload:
+
+- An English word is written as it is said in Hebrew speech, not translated: Violation is ויוליישן, not ויולציה.
+- Hebrew prefixes and suffixes join the word: "ה-Context" is הקונטקסט and "Token-ים" is טוקנים, with final letters
+  corrected. Where a plural is not regular, the list has its own entry, such as Data-אות → דאטות.
+- Acronyms, model codes and numbers with letters stay in Latin letters: GPU, KPIs, R&D, 256K, AI21. A name made of a word
+  and an acronym keeps the acronym: ChatGPT is צ'אט GPT and OpenAI is אופן AI.
+- A word the transcriber misspelled is listed as published (`accurecy`), so the build reads the page unchanged.
+- An English word that is not in the list stops the build, so a new or changed page can't leave Latin letters in
+  `text_hebrew` unnoticed.
+
+The cuts were checked by transcribing the first and last 15 seconds of every row with Soniox: each row begins and ends
+with the words of its text. Some rows have a few extra words at an edge that the transcript leaves out (such as
+"נהדר, יופי" at the start of `473_04`), and `463_10` and `463_11` share 0.17 seconds because their words run together.
+
+When reading the scores, note that:
+
+- The published text is edited: repetitions and hesitations are left out and some sentences are reworded. A model that writes
+  exactly what was said gets errors for it, so compare models with each other, not this WER with that of other sets.
+- A model that writes some English words in Latin and others in Hebrew letters gets errors against both references.
+- With 24 rows and six speakers in all, the confidence intervals are wide.
+- Engines need to handle 13 minutes, with the same limits as for `huji_corpus` above.
 
 ## Results and the leaderboard
 

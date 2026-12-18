@@ -27,6 +27,8 @@ DATASETS = [
     ("ivrit-ai/hanna-he-test:test:transcript", None, "hanna"),
     # Phone calls from the HUJI Corpus of Spoken Hebrew, whole conversations: scripts/build_huji_corpus.py
     ("ivrit-ai/huji-corpus-he-test:test:text", None, "huji_corpus"),
+    # Sections of three Reversim podcast episodes, Hebrew with many English words: scripts/build_reversim.py
+    ("ivrit-ai/reversim-he-test:test:text", None, "reversim"),
 ]
 
 

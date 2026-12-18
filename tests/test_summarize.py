@@ -261,6 +261,17 @@ def test_second_reference_is_scored_from_the_same_transcripts(results, capsys):
     assert set(runs["llm-he"]["datasets"]) == {"fleurs"}
 
 
+def test_reference_in_hebrew_letters_is_listed_under_its_own_name(results):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["metadata_text_hebrew"] = df["predicted_text"]
+    df.to_csv(path, index=False, encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    datasets = runs["open"]["datasets"]
+    assert set(datasets) == {"fleurs", "fleurs_hebrew"}
+    assert datasets["fleurs"]["wer"] > 0 and datasets["fleurs_hebrew"]["wer"] == 0
+
+
 def test_warns_about_cut_off_transcripts(results, capsys):
     path = results / "open" / "fleurs.csv"
     df = pandas.read_csv(path)

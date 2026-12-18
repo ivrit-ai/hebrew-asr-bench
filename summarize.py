@@ -12,8 +12,9 @@ bootstrap over utterances (corpus WER of each resample).
 
 Real-time runs also get latency percentiles per dataset, see timing_stats().
 
-A dataset with a text_polished column (huji_corpus: the reference without hesitations and cut-off words) is scored against
-both references. The second score is listed as <dataset>_polished.
+A dataset with a second reference column is scored against both references. The second score is listed as <dataset>_<name>:
+text_polished (huji_corpus: without hesitations and cut-off words) as _polished, text_hebrew (reversim: English words in
+Hebrew letters) as _hebrew.
 """
 
 import argparse
@@ -38,8 +39,8 @@ CATEGORIES = {"open", "commercial", "audio-llm"}
 DEFAULT_VARIANT = "he"
 # Shortest clip used for time to first text / first final text.
 TIMING_MIN_CLIP_S = 10.0
-# The second reference, as evaluate_model.py names the dataset's text_polished column.
-POLISHED_COLUMN = "metadata_text_polished"
+# Second references, as evaluate_model.py names the dataset's text_polished and text_hebrew columns: name -> column.
+SECOND_REFERENCES = {"polished": "metadata_text_polished", "hebrew": "metadata_text_hebrew"}
 # A transcript of a clip at least this long, with under half the words of the reference, was probably cut off.
 CUT_OFF_MIN_CLIP_S = 60.0
 # Packages whose behaviour changes normalized text or WER.
@@ -158,13 +159,17 @@ def cut_off_clips(df: pandas.DataFrame) -> list[int]:
 def score_csv(path: Path, normalizer, resamples: int, seed: int) -> dict:
     df = pandas.read_csv(path)
     scores = score_reference(df, normalizer, resamples, seed, "reference_text")
-    polished = score_reference(df, normalizer, resamples, seed, POLISHED_COLUMN) if POLISHED_COLUMN in df else None
+    second = {
+        name: score_reference(df, normalizer, resamples, seed, column)
+        for name, column in SECOND_REFERENCES.items()
+        if column in df
+    }
     if cut_off := cut_off_clips(df):
         print(f"Warning: {path}: transcripts under half the reference's length, cut off? ids {cut_off}", file=sys.stderr)
     return {
         **scores,
         "timing": timing_stats(df),
-        "_polished": polished,
+        "_second": second,
         "_model": df["model"].iloc[0] if "model" in df and len(df) else None,
         "_engine": df["engine"].iloc[0] if "engine" in df and len(df) else None,
         "_dataset": df["dataset"].iloc[0] if "dataset" in df and len(df) else None,
@@ -221,9 +226,9 @@ def summarize_run(run_dir: Path, registry: dict, normalizer, resamples: int, see
             "revision": info.get("revision"),
             "date": info.get("date"),
         }
-        if scored["_polished"]:
+        for name, scores in scored["_second"].items():
             # The same transcripts, so the latency is not repeated.
-            datasets[f"{csv.stem}_polished"] = {**datasets[csv.stem], **scored["_polished"], "timing": None}
+            datasets[f"{csv.stem}_{name}"] = {**datasets[csv.stem], **scores, "timing": None}
 
     if not datasets:
         print(f"Warning: skipping {run_dir}: no usable CSV", file=sys.stderr)

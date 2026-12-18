@@ -61,3 +61,9 @@ def test_card_points_to_the_huji_corpus_license(results, tmp_path):
     publish_results.stage_results(results, tmp_path / "stage")
     card = (tmp_path / "stage" / "README.md").read_text(encoding="utf-8")
     assert "huji_corpus.csv" in card and "https://huji-corpus.huji.ac.il" in card
+
+
+def test_card_credits_reversim(results, tmp_path):
+    publish_results.stage_results(results, tmp_path / "stage")
+    card = (tmp_path / "stage" / "README.md").read_text(encoding="utf-8")
+    assert "reversim.csv" in card and "https://www.reversim.com" in card and "Ofer Forer" in card

@@ -78,3 +78,18 @@ huji_corpus_polished:
   hours: 3.9
   domain_he: אותן שיחות, בלי היסוסים ומילים קטועות בתמלול
   short_he: שיחות, תמלול נקי
+# Also one transcription scored against two references: when every model has been run on it, make only reversim active.
+reversim:
+  name: רברס עם פלטפורמה
+  url: https://www.reversim.com
+  status: legacy
+  hours: 1.8
+  domain_he: פודקאסט טכנולוגיה, שיחה עם הרבה מונחים באנגלית
+  short_he: פודקאסט טכנולוגי
+reversim_hebrew:
+  name: רברס, אנגלית בתעתיק
+  url: https://www.reversim.com
+  status: legacy
+  hours: 1.8
+  domain_he: אותם פרקים, המילים האנגליות בתמלול כתובות באותיות עבריות
+  short_he: אנגלית בתעתיק

@@ -61,6 +61,9 @@ See `manifest.json` for the datasets each run includes.
 
 The reference texts in `huji_corpus.csv` come from the HUJI Corpus of Spoken Hebrew. For their license see the corpus
 license on the website: https://huji-corpus.huji.ac.il
+
+The reference texts in `reversim.csv` come from the podcast Reversim (https://www.reversim.com), used with permission.
+They were transcribed by Ofer Forer.
 """
 
 
