@@ -32,6 +32,18 @@ DATASETS = [
 ]
 
 
+def select_datasets(labels: str | None) -> list[tuple]:
+    """The DATASETS entries named in a comma-separated list of labels, in its order; all of them for None."""
+    if not labels:
+        return list(DATASETS)
+    by_label = {entry[2]: entry for entry in DATASETS}
+    names = [name.strip() for name in labels.split(",") if name.strip()]
+    unknown = [name for name in names if name not in by_label]
+    if unknown or not names:
+        raise SystemExit(f"Unknown dataset labels {unknown}; known: {', '.join(by_label)}")
+    return [by_label[name] for name in names]
+
+
 def extract_hf_model_path(ds_path: str) -> str:
     return ds_path.split(":")[0]
 
@@ -181,7 +193,10 @@ def main() -> int:
     parser.add_argument("--batch-size", type=str, default="1", help="per transcribe call batch size")
     parser.add_argument("--benchmark-timing", type=int, default=None, metavar="N",
                         help="Run each transcription N times and store all timing results")
+    parser.add_argument("--datasets", default=None, metavar="LABELS",
+                        help="Comma-separated dataset labels to run, in this order (default: all of DATASETS)")
     args = parser.parse_args()
+    datasets = select_datasets(args.datasets)
 
     # Ensure engine script exists
     engine_path = Path(args.engine)
@@ -212,7 +227,7 @@ def main() -> int:
     machine_saved = False
     missing = {}
     # Iterate over datasets and run evaluation
-    for ds_path, ds_name, ds_output_name in DATASETS:
+    for ds_path, ds_name, ds_output_name in datasets:
         output_file = os.path.join(args.output_dir, f"{ds_output_name}.csv")
         interrupted = None
         if not args.overwrite:
@@ -324,7 +339,7 @@ def main() -> int:
         with open(run_meta_path, "w", encoding="utf-8") as f:
             json.dump(run_meta, f, indent=2)
 
-    print(f"\nDone: {len(DATASETS) - len(missing)} of {len(DATASETS)} datasets.")
+    print(f"\nDone: {len(datasets) - len(missing)} of {len(datasets)} datasets.")
     for name, reason in missing.items():
         print(f"  MISSING {name}: {reason}")
     return 1 if missing else 0

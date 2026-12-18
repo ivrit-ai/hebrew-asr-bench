@@ -241,3 +241,21 @@ def test_partial_file_without_clips_of_this_run_is_not_resumed(tmp_path, content
     assert run_bench.interrupted_run(str(output), {"model": "m"}) is None
     (tmp_path / "o.csv.partial.jsonl").write_text(content, encoding="utf-8")
     assert run_bench.interrupted_run(str(output), {"model": "m"}) is None
+
+
+def test_select_datasets_keeps_the_given_order():
+    picked = run_bench.select_datasets("reversim, hanna")
+    assert [entry[2] for entry in picked] == ["reversim", "hanna"]
+    assert run_bench.select_datasets(None) == run_bench.DATASETS
+
+
+@pytest.mark.parametrize("labels", ["nope", "hanna,nope", ","])
+def test_select_datasets_rejects_unknown_labels(labels):
+    with pytest.raises(SystemExit, match="Unknown dataset labels"):
+        run_bench.select_datasets(labels)
+
+
+def test_datasets_option_runs_only_those(bench, monkeypatch):
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: True)
+    meta = bench("m", "--datasets", "fleurs,ivrit_ai_eval_d1")
+    assert list(meta["datasets"]) == ["fleurs", "ivrit_ai_eval_d1"]
