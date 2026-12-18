@@ -10,6 +10,7 @@ from types import SimpleNamespace as NS
 from unittest import mock
 
 import pytest
+import torch
 import soundfile
 
 from conftest import ENGINES_DIR, assert_contract, fake_librosa, load_engine, make_entry, stub_modules
@@ -591,6 +592,30 @@ def test_nemo(as_tuple):
     assert_contract(transcribe(TWO), 2, ["שלום", "עולם"])
     audios = model.transcribe.call_args.args[0]
     assert [len(a) for a in audios] == [16000, 8000]  # 8 kHz clip resampled to 16 kHz
+
+
+def test_nemo_retries_a_single_clip_with_sdpa_when_out_of_memory():
+    fakes = {**stub_modules("nemo.collections.asr.models"), **fake_librosa()}
+    model = fakes["nemo.collections.asr.models"].ASRModel.from_pretrained.return_value
+    attention = NS(use_pytorch_sdpa=False)
+    model.modules.return_value = [attention, NS()]
+    used = []
+
+    def fake_transcribe(audios, **kwargs):
+        used.append(attention.use_pytorch_sdpa)
+        if not attention.use_pytorch_sdpa:
+            raise torch.cuda.OutOfMemoryError("CUDA out of memory")
+        return [NS(text="שלום")]
+
+    model.transcribe.side_effect = fake_transcribe
+    _, transcribe = load_engine("nemo", fakes, model_path="org/parakeet-he", device="cpu")
+    assert transcribe([make_entry()])[0][0] == "שלום"
+    assert used == [False, True]
+    assert attention.use_pytorch_sdpa is False  # the next clip starts with the model's own setting
+
+    with pytest.raises(torch.cuda.OutOfMemoryError):  # a batch is left for gpu_eval.py to split
+        transcribe([make_entry(), make_entry()])
+    assert used == [False, True, False]
 
 
 def test_nemo_local_file():

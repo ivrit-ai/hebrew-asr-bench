@@ -10,6 +10,7 @@ torch and transformers versions. Install it in a separate environment.
 """
 
 import contextlib
+import gc
 import os
 import time
 from typing import Callable
@@ -30,6 +31,20 @@ def resolve_nemo_file(model_path: str) -> str:
     from huggingface_hub import hf_hub_download
 
     return hf_hub_download("/".join(parts[:2]), "/".join(parts[2:]))
+
+
+@contextlib.contextmanager
+def sdpa_attention(model):
+    """Compute the model's attention with torch's SDPA: the same formula and weights, with fewer full-size score matrices."""
+    modules = [module for module in model.modules() if hasattr(module, "use_pytorch_sdpa")]
+    before = [module.use_pytorch_sdpa for module in modules]
+    for module in modules:
+        module.use_pytorch_sdpa = True
+    try:
+        yield
+    finally:
+        for module, value in zip(modules, before):
+            module.use_pytorch_sdpa = value
 
 
 def create_app(**kwargs) -> Callable:
@@ -64,10 +79,26 @@ def create_app(**kwargs) -> Callable:
             entries = [entries]
         audios = [to_16k(entry) for entry in entries]
 
-        start_time = time.time()
-        with torch.inference_mode(), autocast():
-            hypotheses = model.transcribe(audios, batch_size=len(audios), verbose=False)
-        elapsed = time.time() - start_time
+        def run():
+            start_time = time.time()
+            with torch.inference_mode(), autocast():
+                result = model.transcribe(audios, batch_size=len(audios), verbose=False)
+            return result, time.time() - start_time
+
+        hypotheses = None
+        try:
+            hypotheses, elapsed = run()
+        except torch.cuda.OutOfMemoryError:
+            if len(audios) > 1:
+                raise  # scripts/gpu_eval.py retries the batch in halves
+        if hypotheses is None:
+            # A 15-minute call needs over 22 GB with NeMo's own attention code. Retried outside the except block:
+            # the traceback keeps the failed attempt's tensors alive.
+            print("Out of GPU memory with one clip; retrying it with SDPA attention", flush=True)
+            gc.collect()
+            torch.cuda.empty_cache()
+            with sdpa_attention(model):
+                hypotheses, elapsed = run()
 
         # Some NeMo versions return (best, all) for RNNT/TDT models.
         if isinstance(hypotheses, tuple):
