@@ -57,7 +57,8 @@ local = [
     # Real-time engines (*_rt_engine.py) talk to the vendor websockets directly.
     "websockets>=13",
 ]
-nemo = ["nemo_toolkit[asr]"]
+# torch 2.16 removed torch.jit.script, which nemo_toolkit 3.1 uses at import.
+nemo = ["nemo_toolkit[asr]", "torch<2.16"]
 hf-new = ["transformers>=4.57"]
 # kolstream_engine.py (MaorB/embeddinggemma-2-asr-hebrew-english-streaming): the model repo's requirements.txt.
 kolstream = ["torch>=2.5", "transformers>=5.19", "huggingface_hub", "safetensors", "sentencepiece", "soundfile", "soxr", "numpy"]
