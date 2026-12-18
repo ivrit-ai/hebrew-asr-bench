@@ -12,6 +12,9 @@ Two families, chosen by --model:
   Sampling settings (temperature, thinking level) are left at the vendor defaults on purpose:
   Google advises against lowering the temperature of Gemini 3 models.
 
+Audio up to INLINE_MAX_BYTES goes inline. Longer audio (the 15-minute huji_corpus calls) would pass the API's 20 MB request
+limit, so it is uploaded with the Files API and deleted after the call. The audio is the same WAV either way.
+
 Environment: GEMINI_API_KEY (or GOOGLE_API_KEY).
 """
 
@@ -31,6 +34,11 @@ PROMPTS = {
     "en": "Transcribe this audio.",
     "he": "תמלל את ההקלטה בעברית מילה במילה. החזר רק את התמלול, בלי שום טקסט נוסף.",
 }
+
+# The whole request must stay under 20 MB; leave room for the prompt and the request's encoding.
+INLINE_MAX_BYTES = 14 * 1024 * 1024
+FILE_POLL_S = 2
+FILE_WAIT_S = 600
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 _LABEL = re.compile(r"^(transcript(ion)?|תמלול)\s*:\s*", re.IGNORECASE)
@@ -74,15 +82,42 @@ def create_app(**kwargs) -> Callable:
 
     client = genai.Client()
 
+    def upload(wav: bytes):
+        """Upload through the Files API and wait until the file can be used."""
+        uploaded = client.files.upload(file=io.BytesIO(wav), config=types.UploadFileConfig(mime_type="audio/wav"))
+        deadline = time.time() + FILE_WAIT_S
+        while getattr(uploaded.state, "name", uploaded.state) == "PROCESSING":
+            if time.time() > deadline:
+                raise TimeoutError(f"{uploaded.name} still processing after {FILE_WAIT_S} s")
+            time.sleep(FILE_POLL_S)
+            uploaded = client.files.get(name=uploaded.name)
+        if getattr(uploaded.state, "name", uploaded.state) == "FAILED":
+            raise RuntimeError(f"Files API could not process {uploaded.name}")
+        return uploaded
+
     @retry(tries=5, delay=2, backoff=2, max_delay=60)
     def transcribe_one(entry):
         wav_buffer = io.BytesIO()
         soundfile.write(wav_buffer, entry["audio"]["array"], entry["audio"]["sampling_rate"], format="WAV")
-        audio = types.Part.from_bytes(data=wav_buffer.getvalue(), mime_type="audio/wav")
+        wav = wav_buffer.getvalue()
+        uploaded = None
+        if len(wav) > INLINE_MAX_BYTES:
+            uploaded = upload(wav)
+            audio = types.Part.from_uri(file_uri=uploaded.uri, mime_type=uploaded.mime_type or "audio/wav")
+        else:
+            audio = types.Part.from_bytes(data=wav, mime_type="audio/wav")
         contents = [audio] if prompt is None else [prompt, audio]
 
+        # Timed from the request, as for inline audio: the upload is not transcription time.
         start_time = time.time()
-        response = client.models.generate_content(model=model, contents=contents, config=config)
+        try:
+            response = client.models.generate_content(model=model, contents=contents, config=config)
+        finally:
+            if uploaded is not None:
+                try:
+                    client.files.delete(name=uploaded.name)
+                except Exception as exc:  # the file expires after 48 h anyway
+                    print(f"Warning: could not delete {uploaded.name}: {exc}")
         transcription_time = time.time() - start_time
 
         text = response.text or ""

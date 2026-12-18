@@ -53,6 +53,14 @@ def test_google_genai():
         "GenerateContentConfig has no audio_transcription_config in this google-genai"
     )
     assert "language_codes" in model_fields(types.AudioTranscriptionConfig)
+    # Long audio: gemini_engine.py uploads it with the Files API.
+    from google.genai.files import Files
+
+    assert {"file", "config"} <= params(Files.upload)
+    assert "name" in params(Files.get) and "name" in params(Files.delete)
+    assert "mime_type" in model_fields(types.UploadFileConfig)
+    assert {"file_uri", "mime_type"} <= params(types.Part.from_uri)
+    assert {"PROCESSING", "ACTIVE", "FAILED"} <= {state.name for state in types.FileState}
 
 
 def test_assemblyai():

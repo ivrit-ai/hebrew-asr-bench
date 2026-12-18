@@ -209,6 +209,22 @@ def test_gemini(monkeypatch):
     assert soundfile.info(io.BytesIO(part_kwargs["data"])).samplerate == 8000
 
 
+def test_gemini_long_audio_goes_through_the_files_api(monkeypatch):
+    fakes = _gemini_fakes("שלום")
+    client = fakes["google.genai"].Client.return_value
+    client.files.upload.return_value = NS(name="files/a", uri="https://x/files/a", mime_type="audio/wav", state=NS(name="PROCESSING"))
+    client.files.get.return_value = NS(name="files/a", uri="https://x/files/a", mime_type="audio/wav", state=NS(name="ACTIVE"))
+    module, transcribe = load_engine("gemini", fakes, model_path="gemini-transcribe-1")
+    monkeypatch.setattr(module, "INLINE_MAX_BYTES", 100)
+    monkeypatch.setattr(module, "FILE_POLL_S", 0)
+    assert_contract(transcribe([make_entry()]), 1, ["שלום"])
+    types = fakes["google.genai.types"]
+    assert types.UploadFileConfig.call_args.kwargs == {"mime_type": "audio/wav"}
+    assert types.Part.from_uri.call_args.kwargs == {"file_uri": "https://x/files/a", "mime_type": "audio/wav"}
+    types.Part.from_bytes.assert_not_called()
+    client.files.delete.assert_called_once_with(name="files/a")
+
+
 def test_gemini_dedicated_transcription_model():
     fakes = _gemini_fakes(" שלום ")
     _, transcribe = load_engine("gemini", fakes, model_path="gemini-3.5-transcribe")
