@@ -109,7 +109,9 @@ def run_session(ws, send_audio: Callable[[], None], on_message: Callable[[object
     threading.Thread(target=sender, daemon=True).start()
     deadline = time.monotonic() + audio_seconds + finalize_timeout
     while True:
-        if errors:
+        # When the server closed the connection, its Error message may still be unread and says why: read on until
+        # recv reports the close.
+        if errors and not isinstance(errors[0], ConnectionClosed):
             raise errors[0]
         if time.monotonic() > deadline:
             raise TimeoutError(f"no final transcript {finalize_timeout:.0f}s after the audio ended")
@@ -123,6 +125,8 @@ def run_session(ws, send_audio: Callable[[], None], on_message: Callable[[object
             raise RuntimeError(f"connection closed before the final transcript: {exc}") from exc
         clock.received(message)
         if on_message(message):
+            if errors:  # not all the audio was sent, so the transcript is not complete
+                raise errors[0]
             clock.mark("finished")
             return
 

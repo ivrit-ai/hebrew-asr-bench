@@ -1,4 +1,5 @@
 import sys
+import time
 
 import numpy as np
 import pytest
@@ -53,6 +54,35 @@ def test_run_session_raises_sender_errors():
 
     with pytest.raises(ValueError, match="boom"):
         rt.run_session(FakeWebSocket(), send_audio, lambda m: False, clock, audio_seconds=0.1, finalize_timeout=5)
+
+
+@pytest.mark.parametrize("last", ["Error", "Termination"])
+def test_run_session_reads_the_servers_last_message_when_sending_fails(last):
+    from websockets.exceptions import ConnectionClosedError
+
+    closed = ConnectionClosedError(None, None)
+
+    class ClosedByServer(FakeWebSocket):
+        def send(self, message, text=None):
+            raise closed
+
+        def recv(self, timeout=None, decode=None):
+            time.sleep(0.05)  # the sender fails first
+            if not self._queue:
+                raise closed
+            return super().recv(timeout, decode)
+
+    ws = ClosedByServer(opening=[{"type": last}])
+
+    def on_message(raw):
+        if rt.loads(raw)["type"] == "Error":
+            raise RuntimeError("too many concurrent sessions")
+        return True
+
+    # A final message after a failed send must not pass as a complete transcript.
+    expected = (RuntimeError, "concurrent sessions") if last == "Error" else (ConnectionClosedError, None)
+    with pytest.raises(expected[0], match=expected[1]):
+        rt.run_session(ws, lambda: ws.send(b"x"), on_message, rt.StreamClock(), audio_seconds=0.1)
 
 
 def test_run_session_times_out_without_final():
