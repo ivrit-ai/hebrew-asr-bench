@@ -323,9 +323,15 @@ word times and confidences.
 
 ### The leaderboard page
 
-`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`, and
-`.github/workflows/pages.yml` publishes it to GitHub Pages at leaderboard.ivrit.ai whenever either file, or `site/`,
-changes on `main`. It uses the design tokens, font and logo of www.ivrit.ai (copied into `site/assets`).
+`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`. It uses the design tokens, font and
+logo of www.ivrit.ai (copied into `site/assets`).
+
+The page is live at https://hebrew-asr-leaderboard-yanirmr.xhostd.app, hosted on xhost. Updates there are manual: build
+with `--base-url` set to that address, copy the files to the xhost repo and deploy. `--out` deletes every file in its
+target folder, `.git` included, so don't point it at that repo.
+
+`.github/workflows/pages.yml` would also publish the page to GitHub Pages at leaderboard.ivrit.ai when either file, or
+`site/`, changes on `main`. GitHub Pages is not turned on for this repo, and where that address will point is undecided.
 
 ```bash
 python site/build.py                       # results/summary.json -> site/dist/
