@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T14:48:23+00:00",
+  "generated_at": "2026-12-19T16:33:34+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -11929,6 +11929,58 @@
       "superseded": false,
       "date": "2026-12-19",
       "datasets": {
+        "fleurs": {
+          "wer": 0.1741691513344484,
+          "ci95": [
+            0.15981849810518925,
+            0.1901288386686978
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.006,
+              "p90": 2.218,
+              "n": 281
+            },
+            "speech_to_first_final_s": {
+              "median": 5.129,
+              "p90": 6.496,
+              "n": 281
+            },
+            "finalize_latency_short_s": {
+              "median": 0.25,
+              "p90": 0.344,
+              "n": 511
+            },
+            "finalize_latency_long_s": {
+              "median": 0.234,
+              "p90": 0.281,
+              "n": 281
+            }
+          },
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-19"
+        },
+        "fleurs_clean": {
+          "wer": 0.1070518266779949,
+          "ci95": [
+            0.09838725329858228,
+            0.11666520954160756
+          ],
+          "n_utterances": 500,
+          "n_ref_words": 8239,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-19"
+        },
         "hanna": {
           "wer": 0.3742757821552723,
           "ci95": [
