@@ -18,6 +18,9 @@ Hebrew letters) as _hebrew.
 
 FLEURS and Common Voice are also scored on the clips a manual review kept (scripts/clean_clips.tsv), as <dataset>_clean.
 A CSV that lacks one of those clips gets no _clean score.
+
+hanna has numbers, which its reference spells out and many models write as digits. It is also scored as hanna_numbers, where
+each clip counts its better score against the reference in words and the one in digits (scripts/hanna_digits.tsv).
 """
 
 import argparse
@@ -46,6 +49,8 @@ TIMING_MIN_CLIP_S = 10.0
 SECOND_REFERENCES = {"polished": "metadata_text_polished", "hebrew": "metadata_text_hebrew"}
 # Clips kept by a manual review, scored again as <dataset>_clean: scripts/build_clean_lists.py.
 CLEAN_CLIPS = Path(__file__).resolve().parent / "scripts" / "clean_clips.tsv"
+# Numbers of the hanna references written as digits: clip id, text as written, the same text in digits.
+HANNA_DIGITS = Path(__file__).resolve().parent / "scripts" / "hanna_digits.tsv"
 # A transcript of a clip at least this long, with under half the words of the reference, was probably cut off.
 CUT_OFF_MIN_CLIP_S = 60.0
 # Packages whose behaviour changes normalized text or WER.
@@ -139,8 +144,14 @@ def timing_stats(df: pandas.DataFrame) -> dict | None:
     }
 
 
-def score_reference(df: pandas.DataFrame, normalizer, resamples: int, seed: int, reference: str) -> dict:
+def score_reference(
+    df: pandas.DataFrame, normalizer, resamples: int, seed: int, reference: str, alternative: str | None = None
+) -> dict:
+    """WER against a reference column. With `alternative`, another spelling of the same words, each clip counts the fewer
+    errors of the two, over the words of `reference`, so every run is divided by the same number of words."""
     errors, ref_words = per_utterance_counts(df, normalizer, reference)
+    if alternative:
+        errors = np.minimum(errors, per_utterance_counts(df, normalizer, alternative)[0])
     if ref_words.sum() == 0:
         raise ValueError(f"no reference words in {reference}")
     lo, hi = bootstrap_ci(errors, ref_words, resamples, seed)
@@ -191,6 +202,16 @@ def clean_subset(df: pandas.DataFrame, kept: set[str], path: Path) -> pandas.Dat
     return df[files.isin(kept)]
 
 
+def digit_references(df: pandas.DataFrame, path: Path = HANNA_DIGITS) -> pandas.Series:
+    """The hanna references with their numbers as digits. Raises ValueError if a listed clip or text is not there."""
+    references = dict(zip(df["metadata_id"].astype(str), df["reference_text"].fillna("")))
+    for row in pandas.read_csv(path, sep="\t", dtype=str).itertuples():
+        if row.written not in references.get(row.id, ""):
+            raise ValueError(f"{row.id}: no {row.written!r} to write in digits")
+        references[row.id] = references[row.id].replace(row.written, row.digits)
+    return df["metadata_id"].astype(str).map(references)
+
+
 def score_csv(path: Path, normalizer, resamples: int, seed: int, clean: set[str] | None = None) -> dict:
     df = pandas.read_csv(path)
     scores = score_reference(df, normalizer, resamples, seed, "reference_text")
@@ -201,6 +222,12 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int, clean: set[str]
     }
     if clean and (subset := clean_subset(df, clean, path)) is not None:
         second["clean"] = score_reference(subset, normalizer, resamples, seed, "reference_text")
+    if path.stem == "hanna" and "metadata_id" in df:
+        try:
+            digits = df.assign(_digits=digit_references(df))
+            second["numbers"] = score_reference(digits, normalizer, resamples, seed, "reference_text", "_digits")
+        except ValueError as exc:
+            print(f"Warning: {path}: {exc}, so no hanna_numbers score", file=sys.stderr)
     if cut_off := cut_off_clips(df):
         print(f"Warning: {path}: transcripts under half the reference's length, cut off? ids {cut_off}", file=sys.stderr)
     return {

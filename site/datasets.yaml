@@ -82,6 +82,16 @@ hanna:
   hours: 0.5
   domain_he: הודעות קוליות של ילדה בת 6 ומספרים שאומר ילד בן 6
   short_he: דיבור ילדים
+# The same transcriptions, where a number is right in words or in digits (scripts/hanna_digits.tsv). When every model has
+# been run on hanna, make this one active, not hanna.
+hanna_numbers:
+  name: חנה ויוסף, מספרים
+  hf_id: MosheLm/hanna
+  status: legacy
+  replaces: hanna
+  hours: 0.5
+  domain_he: אותן הקלטות, מספר נחשב נכון במילים או בספרות
+  short_he: ילדים, גם ספרות
 # One transcription scored against two references. When every model has been run on it, make only huji_corpus active:
 # with both, the same calls would count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
 huji_corpus:

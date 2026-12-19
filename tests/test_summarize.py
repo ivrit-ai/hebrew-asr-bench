@@ -303,6 +303,30 @@ def test_no_clean_score_when_a_kept_clip_is_missing(tmp_path, capsys):
     assert "1 of the 2 kept clips are missing" in capsys.readouterr().err
 
 
+def test_hanna_numbers_count_in_words_or_digits(tmp_path, monkeypatch):
+    digits = tmp_path / "digits.tsv"
+    digits.write_text("id\twritten\tdigits\n21.mp3\tעשרים ואחד\t21\n22.mp3\tעשרים ושתיים\t22\n", encoding="utf-8")
+    monkeypatch.setattr(summarize.digit_references, "__defaults__", (digits,))
+    rows = [("עשרים ואחד", "21."), ("עשרים ושתיים", "עשרים ושתיים"), ("שלום", "להתראות")]
+    df = write_run(tmp_path, "r", "m", "x_engine.py", rows)
+    df["metadata_id"] = ["21.mp3", "22.mp3", "a.opus"]
+    df.to_csv(tmp_path / "r" / "hanna.csv", index=False, encoding="utf-8")
+    (tmp_path / "r" / "fleurs.csv").unlink()
+    score = lambda: summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0)["datasets"]
+    assert score()["hanna"]["wer"] == pytest.approx(3 / 5)
+    assert score()["hanna_numbers"]["wer"] == pytest.approx(1 / 5) and score()["hanna_numbers"]["n_ref_words"] == 5
+
+    df[:1].to_csv(tmp_path / "r" / "hanna.csv", index=False, encoding="utf-8")  # a listed clip is missing
+    assert set(score()) == {"hanna"}
+
+
+def test_hanna_digits_list_the_number_clips():
+    rows = pandas.read_csv(summarize.HANNA_DIGITS, sep="\t", dtype=str)
+    assert len(rows) == 64 and rows["id"].is_unique
+    numbers = rows[rows["id"].str.endswith(".mp3")]
+    assert list(numbers["digits"] + ".mp3") == list(numbers["id"]) and len(numbers) == 60
+
+
 def test_clean_list_covers_the_suite():
     kept = summarize.load_clean_clips()
     assert len(kept["fleurs"]) == 500 and len(kept["common_voice_17"]) == 186

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T18:23:25+00:00",
+  "generated_at": "2026-12-19T18:39:09+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -90,6 +90,21 @@
           "ci95": [
             0.27731459185324087,
             0.3922941561839575
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.3302433371958285,
+          "ci95": [
+            0.27640789472846466,
+            0.39227573997769605
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -368,6 +383,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.44071069911162614,
+          "ci95": [
+            0.38538762069878885,
+            0.5104388025065442
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -676,6 +706,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-19"
         },
+        "hanna_numbers": {
+          "wer": 0.37620702974121284,
+          "ci95": [
+            0.3304528652939717,
+            0.43335558852621164
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
         "huji_corpus": {
           "wer": 0.2931781266919329,
           "ci95": [
@@ -942,6 +987,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.36809578988026265,
+          "ci95": [
+            0.3123865752463171,
+            0.4268162556846542
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.0985006518904824,
           "ci95": [
@@ -1140,6 +1200,21 @@
           "ci95": [
             0.29597449651990426,
             0.37088442512205194
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.3275395905755118,
+          "ci95": [
+            0.28759528949661595,
+            0.3642525502263182
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -1418,6 +1493,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
+        "hanna_numbers": {
+          "wer": 0.3874082657396678,
+          "ci95": [
+            0.3485556365668868,
+            0.42692163066705824
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -1764,6 +1854,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.49942062572421786,
+          "ci95": [
+            0.4414130167641124,
+            0.5532885676581577
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.1784876140808344,
           "ci95": [
@@ -1962,6 +2067,21 @@
           "ci95": [
             0.3161755536562792,
             0.42387306894937465
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.3650057937427578,
+          "ci95": [
+            0.3155308612726234,
+            0.4237374411659993
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -2240,6 +2360,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.5133256083429896,
+          "ci95": [
+            0.45921922458922926,
+            0.5706707041195767
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -2586,6 +2721,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.6763229045963692,
+          "ci95": [
+            0.27153057245401147,
+            1.6030009179391533
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.10801825293350717,
           "ci95": [
@@ -2854,6 +3004,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.3611432985708768,
+          "ci95": [
+            0.31574110410310274,
+            0.41097268046621077
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -3200,6 +3365,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-19"
         },
+        "hanna_numbers": {
+          "wer": 2.11201235998455,
+          "ci95": [
+            1.7307343962391226,
+            2.7083730044781578
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
         "hebrew_speech_kan": {
           "wer": 5.998631029986962,
           "ci95": [
@@ -3398,6 +3578,21 @@
           "ci95": [
             0.41031383685952544,
             1.9458662353965457
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 1.1293935882580146,
+          "ci95": [
+            0.407493153280226,
+            1.9440274318842927
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -3616,6 +3811,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.3538045577443028,
+          "ci95": [
+            0.2940339090147542,
+            0.4177284225786886
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.11114732724902217,
           "ci95": [
@@ -3814,6 +4024,21 @@
           "ci95": [
             0.29121671045996234,
             0.3985329325789722
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.30127462340672073,
+          "ci95": [
+            0.2541672266281604,
+            0.35869016556394245
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -4032,6 +4257,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.33603707995365006,
+          "ci95": [
+            0.28259939315502347,
+            0.3975812527533008
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.11349413298565841,
           "ci95": [
@@ -4230,6 +4470,21 @@
           "ci95": [
             0.552964052158919,
             0.7087103918208685
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.6272692159134801,
+          "ci95": [
+            0.5390853768082476,
+            0.699175642650832
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -4448,6 +4703,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 1.2220934723831596,
+          "ci95": [
+            0.7326049608184412,
+            1.7183201707235731
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.12998696219035202,
           "ci95": [
@@ -4646,6 +4916,21 @@
           "ci95": [
             0.5083402653279155,
             0.5961188580588527
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
+        "hanna_numbers": {
+          "wer": 0.544611819235226,
+          "ci95": [
+            0.5013790331188304,
+            0.5889554211693869
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -4864,6 +5149,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.3294708381614523,
+          "ci95": [
+            0.27814056936427173,
+            0.38326948481995066
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.0940026075619296,
           "ci95": [
@@ -5062,6 +5362,21 @@
           "ci95": [
             0.2787642934486281,
             0.692776350204194
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.41869447663190423,
+          "ci95": [
+            0.27558223432090284,
+            0.6903127911321459
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -5280,6 +5595,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.39165701042873696,
+          "ci95": [
+            0.3051423634099436,
+            0.5137015703898076
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.08285528031290743,
           "ci95": [
@@ -5478,6 +5808,21 @@
           "ci95": [
             0.38628765469147447,
             0.47046354518517636
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.402858246427192,
+          "ci95": [
+            0.35890662306428267,
+            0.44459196639679893
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -5696,6 +6041,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.5527230590961761,
+          "ci95": [
+            0.46280429527182776,
+            0.6996175524480803
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.15065189048239896,
           "ci95": [
@@ -5904,6 +6264,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.6786404016994979,
+          "ci95": [
+            0.6420672246067607,
+            0.7068021939038548
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.2501303780964798,
           "ci95": [
@@ -6098,6 +6473,21 @@
           "date": "2026-12-18"
         },
         "hanna": {
+          "wer": 0.4391657010428737,
+          "ci95": [
+            0.40470753244314384,
+            0.474253366318984
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
           "wer": 0.4391657010428737,
           "ci95": [
             0.40470753244314384,
@@ -6320,6 +6710,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.3831595210505987,
+          "ci95": [
+            0.3379841171267081,
+            0.43053976634879204
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.09778357235984354,
           "ci95": [
@@ -6518,6 +6923,21 @@
           "ci95": [
             0.531798456526845,
             0.6766949451956634
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
+        "hanna_numbers": {
+          "wer": 0.5979142526071842,
+          "ci95": [
+            0.5195252076019153,
+            0.6671552970416897
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -9806,6 +10226,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.6172267284665894,
+          "ci95": [
+            0.5564351615024846,
+            0.6888778986193601
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.30482398956975226,
           "ci95": [
@@ -10074,6 +10509,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.4943993820007725,
+          "ci95": [
+            0.44979228281628325,
+            0.5494811360674676
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -10486,6 +10936,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.4380069524913094,
+          "ci95": [
+            0.3936668117861101,
+            0.48629000228873
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.13996088657105607,
           "ci95": [
@@ -10826,6 +11291,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.4167632290459637,
+          "ci95": [
+            0.3705596691461398,
+            0.46834813159674243
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.12307692307692308,
           "ci95": [
@@ -11034,6 +11514,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.4314407106991116,
+          "ci95": [
+            0.3886082284687041,
+            0.47766036863482
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.1621903520208605,
           "ci95": [
@@ -11232,6 +11727,21 @@
           "ci95": [
             0.290078418230563,
             0.3966592307934278
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.2962533796832754,
+          "ci95": [
+            0.24443474492322934,
+            0.3511039596119361
           ],
           "n_utterances": 151,
           "n_ref_words": 2589,
@@ -11510,6 +12020,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.30513711857860176,
+          "ci95": [
+            0.24795384945684296,
+            0.3807261153269656
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -11856,6 +12381,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.3437620702974121,
+          "ci95": [
+            0.2930814244225184,
+            0.3996419114820842
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.12086049543676662,
           "ci95": [
@@ -12072,6 +12612,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-19"
+        },
+        "hanna_numbers": {
+          "wer": 0.33719582850521435,
+          "ci95": [
+            0.289242688730939,
+            0.38887891414724063
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -12381,6 +12936,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.29239088451139433,
+          "ci95": [
+            0.24171770274868115,
+            0.34427693836236634
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.09498044328552803,
           "ci95": [
@@ -12649,6 +13219,21 @@
               "n": 46
             }
           },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
+        "hanna_numbers": {
+          "wer": 0.2954808806488992,
+          "ci95": [
+            0.24673598635410474,
+            0.3471265193279111
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
           "hf_id": "ivrit-ai/hanna-he-test",
           "config": null,
           "split": "test",
@@ -12995,6 +13580,21 @@
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-18"
         },
+        "hanna_numbers": {
+          "wer": 0.36732329084588644,
+          "ci95": [
+            0.32086557429769275,
+            0.41976570493145077
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-18"
+        },
         "hebrew_speech_kan": {
           "wer": 0.1350717079530639,
           "ci95": [
@@ -13164,6 +13764,12 @@
           "wer_mean": 1.2022659971675036,
           "wer_min": 0.35496330629586714,
           "wer_max": 2.1201235998455004,
+          "n_variants": 3
+        },
+        "hanna_numbers": {
+          "wer_mean": 1.1984035019956225,
+          "wer_min": 0.3538045577443028,
+          "wer_max": 2.11201235998455,
           "n_variants": 3
         },
         "hebrew_speech_kan": {

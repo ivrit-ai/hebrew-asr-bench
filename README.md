@@ -198,6 +198,10 @@ are `legacy` in `site/datasets.yaml`: hidden by default and left out of the mean
 
 `hanna` is child speech: 151 of the 171 clips (29 minutes) of [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna),
 91 family WhatsApp messages of a 6-year-old girl and 60 clips of a 6-year-old boy saying the numbers 1 to 60.
+The references spell the numbers out, so a model that writes "21" for עשרים ואחד gets them wrong. `summarize.py` therefore
+also scores the set as `hanna_numbers`: `scripts/hanna_digits.tsv` has the same numbers as digits (the 60 number clips and 4
+of the messages), each clip counts the fewer errors of the two references, and the words of the original reference stay the
+divisor for every model. `hanna_numbers` is to replace `hanna` in the mean.
 `python scripts/build_hanna.py --push <repo>` rebuilds it from a pinned commit of the source.
 `scripts/hanna_excluded.tsv` lists the 20 clips left out and why: no transcript, music, or a transcript with gaps or
 only part of the speech. Four of them were left out by a rule (30 s or longer, under 0.75 words per second), not by
