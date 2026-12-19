@@ -12,7 +12,7 @@ entries:
   - {provider: openai, model: gpt-4o-transcribe-diarize, mode: batch, usd_per_audio_minute: 0.006, token_pricing: {audio_input_per_1m: 6.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
   - {provider: openai, model: gpt-live-transcribe, mode: realtime, usd_per_audio_minute: 0.017, source: "https://developers.openai.com/api/docs/pricing"}
   - {provider: openai, model: gpt-realtime-whisper, mode: realtime, usd_per_audio_minute: 0.017, source: "https://developers.openai.com/api/docs/pricing"}
-  - {provider: openai, model: gpt-audio-1.5, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 32.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
+  - {provider: openai, model: gpt-audio-1.5, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 32.00, audio_output_per_1m: 64.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
   - {provider: openai, model: gpt-audio, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 32.00, text_input_per_1m: 2.50, text_output_per_1m: 10.00}, source: "https://developers.openai.com/api/docs/pricing"}
   - {provider: openai, model: gpt-audio-mini, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 10.00, text_input_per_1m: 0.60, text_output_per_1m: 2.40}, source: "https://developers.openai.com/api/docs/pricing"}
 
@@ -20,6 +20,7 @@ entries:
   - {provider: assemblyai, model: assemblyai-stt-3-7, mode: batch, usd_per_audio_minute: 0.0035, hebrew_listed: true, source: "https://www.assemblyai.com/pricing"}
   - {provider: assemblyai, model: universal-2, mode: batch, usd_per_audio_minute: 0.0025, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "on 2026-12-15 a Hebrew request with speech_models [universal-2] reported speech_model_used universal-3-5-pro (undocumented); check engine_speech_model in the results"}
   - {provider: assemblyai, model: assemblyai-stt-3-7-realtime, mode: realtime, usd_per_audio_minute: 0.005, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "billed per session time"}
+  - {provider: assemblyai, model: assemblyai-stt-3-7-realtime+he, mode: realtime, usd_per_audio_minute: 0.005, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "the same model with language_codes=he; billed per session time"}
   - {provider: assemblyai, model: assemblyai-stt-3-7-realtime-agent, mode: realtime, usd_per_audio_minute: null, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "price not checked"}
   - {provider: assemblyai, model: universal-3-6-pro, mode: realtime, usd_per_audio_minute: null, hebrew_listed: true, source: "https://www.assemblyai.com/pricing", notes: "price not checked"}
 

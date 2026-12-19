@@ -1099,6 +1099,17 @@ def test_assemblyai_rt(monkeypatch):
     assert extras[0]["turns"] == 2 and extras[0]["model_used"] == "assemblyai-stt-3-7-realtime"
 
 
+def test_assemblyai_rt_hebrew_hint(monkeypatch):
+    from conftest import FakeWebSocket
+
+    ws = FakeWebSocket(lambda sent: [] if isinstance(sent, bytes) else [{"type": "Termination"}])
+    model = "assemblyai-stt-3-7-realtime+he"
+    transcribe, calls = _rt_engine("assemblyai_rt", model, ws, monkeypatch, {"ASSEMBLYAI_API_KEY": "k"})
+    extras = assert_contract(transcribe([make_entry(0.2)]), 1, [""])
+    assert calls[0]["url"].endswith("?speech_model=assemblyai-stt-3-7-realtime&sample_rate=16000&encoding=pcm_s16le&language_codes=he")
+    assert extras[0]["model"] == model
+
+
 def test_speechmatics_rt_waits_for_the_session_limit(monkeypatch):
     from conftest import FakeWebSocket
 

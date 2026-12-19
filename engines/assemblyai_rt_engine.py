@@ -2,8 +2,9 @@
 (assemblyai.com/docs/api-reference/streaming-api/streaming-api).
 
 --model: the streaming speech_model, e.g. assemblyai-stt-3-7-realtime (default), assemblyai-stt-3-7-realtime-agent,
-universal-3-6-pro. All code-switch across 32 languages including Hebrew; set ASSEMBLYAI_RT_LANGUAGE_HINT=1 to also
-send language_codes=he (documented for the Universal-3.x Pro models).
+universal-3-6-pro. All code-switch across 32 languages including Hebrew. "+he" after the model (or
+ASSEMBLYAI_RT_LANGUAGE_HINT=1) also sends language_codes=he, documented for the Universal-3.x Pro models; without it, short
+clips often come back in English. A run with "+he" is listed as its own model.
 Audio is streamed at real-time pace as pcm_s16le, then Terminate flushes the last Turn and the server answers with
 Termination. Turns are keyed by turn_order; the latest Turn of each order is its transcript.
 
@@ -44,8 +45,9 @@ class TooManySessions(RuntimeError):
 def create_app(**kwargs) -> Callable:
     load_dotenv()
     model = kwargs.get("model_path") or "assemblyai-stt-3-7-realtime"
-    language_hint = os.environ.get("ASSEMBLYAI_RT_LANGUAGE_HINT") == "1"
-    url = session_url(model, language_hint)
+    speech_model = model.removesuffix("+he")
+    language_hint = model != speech_model or os.environ.get("ASSEMBLYAI_RT_LANGUAGE_HINT") == "1"
+    url = session_url(speech_model, language_hint)
     headers = {"Authorization": os.environ["ASSEMBLYAI_API_KEY"]}  # no "Bearer" prefix
     print(f"Initializing AssemblyAI streaming, model: {model}")
 

@@ -40,6 +40,7 @@ gpt-realtime-whisper: {category: commercial, display_name: OpenAI gpt-realtime-w
 scribe_v3_live: {category: commercial, display_name: ElevenLabs Scribe v3 Live (real-time)}
 scribe_v2_realtime: {category: commercial, display_name: ElevenLabs Scribe v2 (real-time)}
 assemblyai-stt-3-7-realtime: {category: commercial, display_name: AssemblyAI STT 3.7 (real-time)}
+assemblyai-stt-3-7-realtime+he: {category: commercial, display_name: "AssemblyAI STT 3.7 (real-time, Hebrew hint)"}
 assemblyai-stt-3-7-realtime-agent: {category: commercial, display_name: AssemblyAI STT 3.7 agent (real-time)}
 universal-3-6-pro: {category: commercial, engine: assemblyai_rt_engine.py, display_name: AssemblyAI Universal-3.6 Pro (real-time)}
 deepgram_rt_engine.py::nova-3: {category: commercial, display_name: Deepgram Nova-3 (real-time)}

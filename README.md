@@ -78,7 +78,7 @@ even with `--batch-size 1`. `tests/test_engines.py` checks this for every engine
 | Engine file | `--model` examples | Credentials |
 | --- | --- | --- |
 | `assemblyai_engine.py` | `assemblyai-stt-3-7`, `universal-2` | `ASSEMBLYAI_API_KEY` |
-| `assemblyai_rt_engine.py` | `assemblyai-stt-3-7-realtime`, `assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro` | `ASSEMBLYAI_API_KEY` |
+| `assemblyai_rt_engine.py` | `assemblyai-stt-3-7-realtime`, `assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro`; `+he` after the id sends a Hebrew hint | `ASSEMBLYAI_API_KEY` |
 | `speechmatics_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
 | `speechmatics_rt_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
 | `azure_fast_transcription_engine.py` | `fast`, `llm-speech`, `MAI-Transcribe-2.5` | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_ENDPOINT` |
