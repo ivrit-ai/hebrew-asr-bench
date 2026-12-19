@@ -30,7 +30,7 @@ def test_openai():
     transcribe = params(Transcriptions.create)
     assert {"model", "file", "language"} <= transcribe
     chat = params(Completions.create)
-    assert {"model", "messages", "modalities"} <= chat
+    assert {"model", "messages", "modalities", "audio"} <= chat
 
 
 def test_openai_gpt_transcribe_languages():

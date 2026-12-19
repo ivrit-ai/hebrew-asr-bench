@@ -389,15 +389,20 @@ def test_openai_audio_llm(variant, has_prompt):
     create = fakes["openai"].OpenAI.return_value.chat.completions.create
     usage = mock.MagicMock()
     usage.model_dump.return_value = {"prompt_tokens_details": {"audio_tokens": 120}}
-    create.return_value = NS(choices=[NS(message=NS(content="Transcript: שלום"))], usage=usage, model="gpt-audio-1.5-x")
+    create.side_effect = lambda **_: NS(
+        choices=[NS(message=NS(content=None, audio=NS(transcript="Transcript: שלום", data="QUJD")), finish_reason="stop")],
+        usage=usage, model="gpt-audio-1.5-x")
 
     _, transcribe = load_engine("openai_audio_llm", fakes, model_path=f"gpt-audio-1.5@{variant}")
     extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
     assert json.loads(extras[0]["usage"]) == {"prompt_tokens_details": {"audio_tokens": 120}}
     assert extras[0]["model_version"] == "gpt-audio-1.5-x"
+    assert extras[0]["finish_reason"] == "stop"
+    assert extras[0]["raw_response"].choices[0].message.audio.data == "", "the audio must not be saved"
     call = create.call_args.kwargs
     assert call["model"] == "gpt-audio-1.5"
-    assert call["modalities"] == ["text"]
+    assert call["modalities"] == ["text", "audio"]
+    assert {"voice", "format"} == set(call["audio"])
     assert "temperature" not in call
     content = call["messages"][0]["content"]
     assert (content[0]["type"] == "text") == has_prompt

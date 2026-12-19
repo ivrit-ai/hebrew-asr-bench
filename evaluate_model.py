@@ -10,6 +10,7 @@ import importlib.util
 import json
 import math
 import os
+import time
 import threading
 
 import datasets
@@ -144,6 +145,19 @@ def responses_path(output):
     return f"{os.path.splitext(output)[0]}.responses.jsonl.gz"
 
 
+def replace_file(source, target, wait_s=30):
+    """os.replace, retried while another program has the target open: on Windows a file that is being synced (Dropbox),
+    scanned or read can't be replaced, and that is over in a moment."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            return os.replace(source, target)
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+
 def save_responses(results_df, output):
     """Move the provider responses out of the table into <output>.responses.jsonl.gz. Returns the table without them."""
     path = responses_path(output)
@@ -156,7 +170,7 @@ def save_responses(results_df, output):
             if isinstance(raw, float):  # pandas fills rows without a response with NaN
                 raw = None
             f.write(json.dumps({"id": int(id_), "response": raw}, ensure_ascii=False, allow_nan=False) + "\n")
-    os.replace(f"{path}.tmp", path)
+    replace_file(f"{path}.tmp", path)
     return results_df.drop(columns="raw_response")
 
 
@@ -279,7 +293,7 @@ class PartialResults:
         with open(temp, "w", encoding="utf-8") as f:
             for record in [self.run, *self.rows]:
                 f.write(self._line(record))
-        os.replace(temp, self.path)
+        replace_file(temp, self.path)
 
     def add(self, rows):
         with open(self.path, "a", encoding="utf-8") as f:
@@ -734,7 +748,7 @@ if __name__ == "__main__":
 
         # Through a temporary file: a CSV cut off midway would be reused as complete.
         results_df.to_csv(f"{args.output}.tmp", encoding="utf-8", index=False)
-        os.replace(f"{args.output}.tmp", args.output)
+        replace_file(f"{args.output}.tmp", args.output)
         partial.remove()
         print(f"Results saved to {args.output}")
 
