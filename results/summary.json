@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T16:33:34+00:00",
+  "generated_at": "2026-12-19T18:23:25+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -3955,7 +3955,7 @@
       "engine": "google_chirp3_engine.py",
       "category": "commercial",
       "superseded": false,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "datasets": {
         "common_voice_17": {
           "wer": 0.16702127659574467,
@@ -3987,6 +3987,36 @@
           "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
           "date": "2026-12-18"
         },
+        "fleurs": {
+          "wer": 0.1659515671587521,
+          "ci95": [
+            0.1508582123411978,
+            0.18238841917392826
+          ],
+          "n_utterances": 792,
+          "n_ref_words": 13751,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-19"
+        },
+        "fleurs_clean": {
+          "wer": 0.0978274062386212,
+          "ci95": [
+            0.08808463543690076,
+            0.10848775505721628
+          ],
+          "n_utterances": 500,
+          "n_ref_words": 8239,
+          "timing": null,
+          "hf_id": "google/fleurs",
+          "config": "he_il",
+          "split": "test",
+          "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+          "date": "2026-12-19"
+        },
         "hanna": {
           "wer": 0.3750482811896485,
           "ci95": [
@@ -4016,6 +4046,36 @@
           "split": "validation",
           "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
           "date": "2026-12-18"
+        },
+        "huji_corpus": {
+          "wer": 0.32719725681284967,
+          "ci95": [
+            0.2574763465126573,
+            0.42517454020680356
+          ],
+          "n_utterances": 30,
+          "n_ref_words": 33246,
+          "timing": null,
+          "hf_id": "ivrit-ai/huji-corpus-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "eb882f2aa025285be831a0883d9b42651b9814cb",
+          "date": "2026-12-19"
+        },
+        "huji_corpus_polished": {
+          "wer": 0.29707755102040817,
+          "ci95": [
+            0.22316858982899834,
+            0.3998808580355372
+          ],
+          "n_utterances": 30,
+          "n_ref_words": 30625,
+          "timing": null,
+          "hf_id": "ivrit-ai/huji-corpus-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "eb882f2aa025285be831a0883d9b42651b9814cb",
+          "date": "2026-12-19"
         },
         "ivrit_ai_eval_d1": {
           "wer": 0.059274755927475595,

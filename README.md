@@ -55,6 +55,11 @@ If a run is interrupted, run the same command again without `--overwrite`: finis
 interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed, on the dataset
 revision it began with. This also finishes an interrupted `--overwrite` run; until it is complete, the old CSV stays.
 
+A clip the provider never answers, however often it is sent, counts as a failed transcription: an empty transcript (every
+word an error), with the reason in the `engine_failed` column and no transcription time. Without it the dataset would get
+no CSV, and the model no mean. So far this is two clips, both `chirp_3`: `13701706937244368169.wav` in `fleurs` (a clip the
+manual review rejected, so it is not in `fleurs_clean`) and `HCSH022` in `huji_corpus`. The rows were added by hand.
+
 To try an engine on a few clips first, call `evaluate_model.py` on one dataset:
 
 ```bash
