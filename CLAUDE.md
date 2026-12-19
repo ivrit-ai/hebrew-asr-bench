@@ -45,7 +45,7 @@ Data flow: `run_bench.py` → (subprocess per dataset) `evaluate_model.py` → e
 
 **Scoring**: `summarize.py` ignores the WER columns in the CSVs and recomputes WER from raw texts with the current normalizer. The CSV `model` column wins over `run.json`. Category and display name come from `results/models.yaml`; a key `<engine file>::<model id>` wins over the bare id, and an `engine:` field restricts an entry to that engine. This is how batch and real-time runs of the same id get separate rows. `same_as: <model id>` leaves a run out of the summary, for a vendor that returned another model's output.
 
-**Audio LLMs** (`gemini_engine.py` chat models, `openai_audio_llm_engine.py`) take a prompt variant in the model id: `@empty`, `@en`, `@he` (default `he`). Run all three; `summarize.py` aggregates mean/min/max using the latest run of each variant.
+**Audio LLMs** (`gemini_engine.py` chat models, `openai_audio_llm_engine.py`) take a prompt variant in the model id: `@empty`, `@en`, `@he` (default `he`). Run all three; `summarize.py` aggregates mean/min/max using the latest run of each variant, and the leaderboard page shows the prompt with the best mean over the active sets.
 
 **Real-time engines** use `realtime_common.py`: `paced_chunks` sends at real-time speed, `run_session` sends in a thread while reading server messages until `on_message` returns True, and `StreamClock` produces the latency fields. Raw engine times count from the first audio byte; `summarize.py` subtracts `speech_start_s` (measured in `evaluate_model.py`) and uses only clips of 10 s or more for first-text times. Each vendor signals end of stream differently; the engine docstrings describe it.
 

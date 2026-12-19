@@ -6,7 +6,23 @@
   const table = document.getElementById("lb");
   const tbody = table.tBodies[0];
   const rows = Array.from(tbody.rows).filter((r) => r.dataset.cat);
-  const CAT_NAMES = { open: "קוד פתוח", commercial: "מסחרי", "audio-llm": "מודל שפה עם אודיו" };
+  const CAT_NAMES = { open: "קוד פתוח", commercial: "מסחרי", "audio-llm": "מודל שפה" };
+
+  // ---- ranking: the strip shows the range of the marked model, at first the leader's; a click marks another
+  document.querySelectorAll(".rk-list").forEach((list) => {
+    const items = Array.from(list.children);
+    list.addEventListener("click", (ev) => {
+      const chosen = ev.target.closest("li");
+      if (!chosen) return;
+      items.forEach((li) => {
+        li.classList.toggle("on", li === chosen);
+        li.querySelector(".rk-name").setAttribute("aria-pressed", li === chosen);
+        li.querySelector(".rk-lead").style.cssText = chosen.dataset.span;
+      });
+    });
+  });
+
+  let sortedBy = table.querySelector("th.avg").cellIndex;
 
   // ---- sorting: WER and price ascending first, empty cells always last
   table.querySelectorAll("th.ds button").forEach((button) => {
@@ -24,65 +40,46 @@
         return dir * (parseFloat(va) - parseFloat(vb));
       });
       rows.forEach((r) => tbody.appendChild(r));
+      sortedBy = col;
       renumber();
     });
   });
 
-  // ---- filters, shared by the table, the slices tables and the chart
-  const catBoxes = Array.from(document.querySelectorAll(".cat-filter"));
-  const rtOnly = document.getElementById("rt-only");
+  // ---- filters, shared by the table, the slices tables and the charts
+  const radios = Array.from(document.querySelectorAll(".seg input"));
   const search = document.getElementById("q");
-  const legacy = document.getElementById("show-legacy");
-  const showOld = document.getElementById("show-old");
-  const oldShown = () => !!(showOld && showOld.checked);
+  const count = document.getElementById("shown-count");
+  const picked = (name) => radios.find((r) => r.name === name && r.checked)?.value || "all";
 
-  function visible(cat, mode, name, old) {
-    if (old && !oldShown()) return false;
-    const cats = catBoxes.filter((b) => b.checked).map((b) => b.value);
-    const q = (search.value || "").trim().toLowerCase();
-    return cats.includes(cat) && (!rtOnly.checked || mode === "realtime") && (!q || name.toLowerCase().includes(q));
+  function visible(cat, mode, name) {
+    const c = picked("category"), m = picked("mode"), q = search.value.trim().toLowerCase();
+    return (c === "all" || c === cat) && (m === "all" || m === mode) && (!q || name.toLowerCase().includes(q));
   }
 
   function renumber() {
-    let n = 0;
-    // Until a filter is used, old versions are hidden by the style sheet only.
-    rows.forEach((r) => { if (!r.hidden && (oldShown() || !r.dataset.old)) r.cells[0].textContent = ++n; });
-  }
-
-  // Best value per column among the models on offer: old versions count only while they are shown.
-  function markBest() {
-    const pool = rows.filter((r) => oldShown() || !r.dataset.old);
-    table.querySelectorAll("th.ds:not(.price)").forEach((th) => {
-      const cells = pool.map((r) => r.cells[th.cellIndex]).filter((c) => c.dataset.v !== "");
-      const best = Math.min(...cells.map((c) => parseFloat(c.dataset.v)));
-      rows.forEach((r) => r.cells[th.cellIndex].classList.remove("best"));
-      cells.forEach((c) => c.classList.toggle("best", parseFloat(c.dataset.v) === best));
+    // A model with no value in the column the table is sorted by is listed, but has no place in the order.
+    let n = 0, place = 0;
+    rows.forEach((r) => {
+      if (r.hidden) return;
+      n++;
+      r.cells[0].textContent = r.cells[sortedBy].dataset.v === "" ? "" : ++place;
     });
+    count.textContent = n === rows.length ? `${n} מודלים` : `${n} מתוך ${rows.length} מודלים`;
   }
 
   function applyFilters() {
-    rows.forEach((r) => {
-      r.hidden = !visible(r.dataset.cat, r.dataset.mode, r.querySelector(".model-name").textContent, !!r.dataset.old);
-    });
-    document.querySelectorAll("table.slices tbody tr").forEach((r) => {
-      if (r.dataset.cat) r.hidden = !catBoxes.find((b) => b.value === r.dataset.cat)?.checked;
-    });
+    rows.forEach((r) => { r.hidden = !visible(r.dataset.cat, r.dataset.mode, r.querySelector(".model-name").textContent); });
+    document.querySelectorAll("table.slices tbody tr").forEach((r) => { r.hidden = !visible(r.dataset.cat, r.dataset.mode, r.cells[0].textContent); });
     renumber();
     drawDots();
     drawChart();
   }
-  catBoxes.forEach((b) => b.addEventListener("change", applyFilters));
-  rtOnly.addEventListener("change", () => {
-    if (rtOnly.checked && xSelect.value === "price") xSelect.value = "first_final";
+  radios.forEach((r) => r.addEventListener("change", () => {
+    if (picked("mode") === "realtime" && xSelect.value === "price") xSelect.value = "first_final";
+    if (picked("mode") === "batch") xSelect.value = "price";
     applyFilters();
-  });
+  }));
   search.addEventListener("input", applyFilters);
-  if (showOld) showOld.addEventListener("change", () => {
-    document.body.classList.toggle("show-old", showOld.checked);
-    markBest();
-    applyFilters();
-  });
-  if (legacy) legacy.addEventListener("change", () => document.body.classList.toggle("show-legacy", legacy.checked));
 
   // ---- real-time table: one tbody per test set
   const rtSet = document.getElementById("rt-set");
@@ -136,7 +133,7 @@
 
   const avgOption = new Option("ממוצע על כל הסטים", "avg");
   ySelect.add(avgOption);
-  data.columns.filter((c) => c.status === "active").forEach((c) => ySelect.add(new Option(c.name, c.label)));
+  data.columns.forEach((c) => ySelect.add(new Option(c.name, c.label)));
   xSelect.addEventListener("change", drawChart);
   ySelect.addEventListener("change", drawChart);
 
@@ -146,10 +143,15 @@
     finalize: "חציון המתנה לטקסט אחרי סוף הדיבור, קטעים קצרים (שניות)",
   };
 
+  // The set to take latency from: the chosen one, or the default if it has none (a set scored from another's run).
+  function timingSet(label) {
+    return data.rows.some((r) => r.timing[label]) ? label : data.timing_set;
+  }
+
   function xValue(row, axis, yLabel) {
     if (axis === "price") return row.usd_per_hour;
     // Latency depends on clip length, so it always comes from one set, like the real-time table's default.
-    const t = row.timing[yLabel === "avg" ? data.timing_set : yLabel];
+    const t = row.timing[timingSet(yLabel)];
     return t ? t[axis] : null;
   }
 
@@ -173,7 +175,7 @@
   function drawChart() {
     const axis = xSelect.value, yLabel = ySelect.value;
     const points = data.rows
-      .filter((r) => visible(r.category, r.mode, r.name, r.old))
+      .filter((r) => visible(r.category, r.mode, r.name))
       .map((r) => ({ r, x: xValue(r, axis, yLabel), y: yLabel === "avg" ? r.avg : r.wer[yLabel] }))
       .filter((p) => typeof p.x === "number" && typeof p.y === "number" && (axis !== "price" || p.x > 0));
 
@@ -190,7 +192,7 @@
     }
 
     const log = axis === "price";
-    const setName = data.columns.find((c) => c.label === (yLabel === "avg" ? data.timing_set : yLabel))?.name;
+    const setName = timingSet(yLabel) === data.timing_set ? data.timing_set_name : data.columns.find((c) => c.label === yLabel)?.name;
     const xs = points.map((p) => (log ? Math.log10(p.x) : p.x));
     let x0 = Math.min(...xs), x1 = Math.max(...xs);
     if (x0 === x1) { x0 -= 0.5; x1 += 0.5; }
@@ -252,34 +254,16 @@
       });
   }
 
-  // ---- dot plot: one column per model, one mark per test set
+  // ---- dot plot: one column per model, one mark per test set. There are too many sets to give each a colour, so the
+  // marks are alike, the chosen set is highlighted and the tooltip names them all.
   const orderSelect = document.getElementById("dots-order");
   const dotsBox = document.getElementById("dots-scroll");
   const dotsTip = document.getElementById("dots-tip");
-  const dotsLegend = document.getElementById("dots-legend");
   const OVER = 0.4;  // marks above this go in a strip on top with their value, so a few failures don't squash the rest
-  const SHAPES = [
-    (x, y) => `M${x - 5} ${y}a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z`,
-    (x, y) => `M${x - 4.5} ${y - 4.5}h9v9h-9Z`,
-    (x, y) => `M${x} ${y - 5.5}l5.5 10h-11Z`,
-    (x, y) => `M${x} ${y - 6}l6 6l-6 6l-6 -6Z`,
-    (x, y) => `M${x} ${y + 5.5}l5.5 -10h-11Z`,
-    (x, y) => `M${x - 1.7} ${y - 5}h3.4v3.3h3.3v3.4h-3.3v3.3h-3.4v-3.3h-3.3v-3.4h3.3Z`,
-  ];
-  // A set keeps its colour and shape whatever is shown. Sets past the last shape share it; the tooltip names them.
-  data.columns.forEach((c, i) => { c.slot = Math.min(i, SHAPES.length - 1); });
-  const dotSets = () => data.columns.filter((c) => c.status === "active" || (legacy && legacy.checked));
   const pct = (v) => (v * 100).toFixed(1);
 
-  function setMark(c, x, y, parent) {
-    const p = el("path", { d: SHAPES[c.slot](x, y), class: "mark" }, parent);
-    p.style.fill = `var(--set-${c.slot})`;
-    return p;
-  }
-  function markIcon(c) {
-    const s = el("svg", { width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": "true" });
-    setMark(c, 8, 8, s);
-    return s;
+  function setMark(x, y, parent) {
+    return el("circle", { cx: x, cy: y, r: 4.5, class: "mark" }, parent);
   }
   function shortName(name) {
     const rt = /\((real-time|streaming)\)/.test(name);
@@ -288,28 +272,16 @@
     return s + (rt ? " · RT" : "");
   }
 
-  function fillOrder() {
-    const old = orderSelect.value || "avg";
-    orderSelect.textContent = "";
-    orderSelect.add(new Option("ממוצע על כל הסטים", "avg"));
-    dotSets().forEach((c) => orderSelect.add(new Option(c.name, c.label)));
-    orderSelect.value = Array.from(orderSelect.options).some((o) => o.value === old) ? old : "avg";
-  }
+  orderSelect.add(new Option("ממוצע על כל הסטים", "avg"));
+  data.columns.forEach((c) => orderSelect.add(new Option(c.name, c.label)));
 
   function drawDots() {
-    const sets = dotSets(), order = orderSelect.value;
+    const sets = data.columns, order = orderSelect.value;
     const value = (r) => (order === "avg" ? r.avg : r.wer[order]);
     const models = data.rows
-      .filter((r) => visible(r.category, r.mode, r.name, r.old) && sets.some((c) => c.label in r.wer))
+      .filter((r) => visible(r.category, r.mode, r.name) && sets.some((c) => c.label in r.wer))
       .sort((a, b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || 0);
 
-    dotsLegend.textContent = "";
-    sets.forEach((c) => {
-      const li = document.createElement("li");
-      li.classList.toggle("off", order !== "avg" && order !== c.label);
-      li.append(markIcon(c), c.name);
-      dotsLegend.append(li);
-    });
     dotsTip.hidden = true;
     dotsBox.textContent = "";
     if (!models.length) {
@@ -365,12 +337,13 @@
         let mark;
         if (v > yMax + 1e-9) {
           const y = 15 + 27 * over++;
-          mark = setMark(c, cx, y, g);
-          el("text", { class: "over-val" + (dim ? " dim" : ""), x: cx, y: y + 16, "text-anchor": "middle" }, g, pct(v));
+          mark = setMark(cx, y, g);
+          el("text", { class: "over-val" + (dim ? " dim" : ""), x: cx, y: y + 16, "text-anchor": "middle" }, g, Math.round(v * 100));
         } else {
-          mark = setMark(c, cx + (k - (sets.length - 1) / 2) * spread, sy(v), g);
+          mark = setMark(cx + (k - (sets.length - 1) / 2) * spread, sy(v), g);
         }
         mark.classList.toggle("dim", dim);
+        mark.classList.toggle("on", order === c.label);
       });
       if (!partial && r.avg <= yMax) {
         const half = Math.min(13, colW / 2 - 3);
@@ -397,13 +370,14 @@
       const sub = document.createElement("span");
       sub.className = "muted"; sub.textContent = CAT_NAMES[r.category] + (r.mode === "realtime" ? " · זמן אמת" : "");
       const dl = document.createElement("dl");
-      const add = (icon, label, v) => {
+      const add = (label, v, on) => {
         const dt = document.createElement("dt"), dd = document.createElement("dd");
         dt.textContent = label; dd.textContent = typeof v === "number" ? pct(v) + "%" : "—";
-        dl.append(icon || document.createElement("span"), dt, dd);
+        dt.classList.toggle("on", on);
+        dl.append(dt, dd);
       };
-      sets.forEach((c) => add(markIcon(c), c.name, r.wer[c.label]));
-      add(null, "ממוצע", r.avg);
+      sets.forEach((c) => add(c.name, r.wer[c.label], c.label === order));
+      add("ממוצע", r.avg, order === "avg");
       dotsTip.append(name, sub, dl);
       const x = m.left + colW * (i + 0.5) - dotsBox.scrollLeft, w = dotsTip.offsetWidth, frame = dotsBox.clientWidth;
       const left = x + colW / 2 + 8 + w <= frame ? x + colW / 2 + 8 : x - colW / 2 - 8 - w;
@@ -433,8 +407,7 @@
     dotsBox.onscroll = () => { if (keyScroll) keyScroll = false; else activate(-1); };
   }
   orderSelect.addEventListener("change", drawDots);
-  if (legacy) legacy.addEventListener("change", () => { fillOrder(); drawDots(); });
-  fillOrder();
+  renumber();
   drawDots();
   let dotsWidth = dotsBox.clientWidth;
   new ResizeObserver(() => {

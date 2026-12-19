@@ -27,10 +27,12 @@
     <nav class="primary-nav" aria-label="ניווט ראשי">
       <a href="#ranking">דירוג</a>
       <a href="#samples">דוגמאות</a>
+      <a href="#sets">סטי בדיקה</a>
       <a href="#board">טבלה</a>
       <a href="#realtime">זמן אמת</a>
       <a href="#method">שיטה</a>
-      <a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">GitHub</a>
+      <a href="#contribute">תרומה</a>
+      <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="הקוד ב-GitHub" title="הקוד ב-GitHub"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
       <a class="button button-primary" href="https://app.ivrit.ai/">תמלול בחינם</a>
     </nav>
   </div>
@@ -46,22 +48,26 @@
   <section id="ranking" class="block wide">
     <h2>המודלים המדויקים ביותר</h2>
     {{RANKING}}
-    <p class="muted small">ממוצע שיעור השגיאות על כל סטי הבדיקה. כשהטווחים של שני מודלים חופפים, ייתכן שאין ביניהם הבדל אמיתי. הטווח מחושב בקירוב מרווחי הסמך של הסטים.</p>
+    <p class="muted small">הנקודה מציגה את שיעור השגיאות הממוצע בכל סטי הבדיקה, והקו מציג את טווח אי־הוודאות של הממוצע. ככל שהנקודה ימינה יותר, המודל מדויק יותר. קו החופף לרצועה הבהירה מצביע על כך שייתכן שאין הבדל מובהק לעומת המודל המוביל. טווחי אי־הוודאות חושבו בקירוב מרווחי הסמך של סטי הבדיקה.</p>
   </section>
 
   {{SAMPLES}}
 
+  <section id="sets" class="block wide">
+    <h2>סטי הבדיקה</h2>
+    <ul class="sets">
+{{SETS}}
+    </ul>
+    <p class="muted small">קובצי ה-<a href="leaderboard.json">JSON</a> וה-<a href="leaderboard.csv">CSV</a> כוללים גם גרסאות קודמות של מודלים, ואת אותם סטים בגרסאות תמלול אחרות. הן לא נספרות בממוצע.</p>
+  </section>
+
   <section id="board" class="block wide">
     <h2>כל התוצאות</h2>
-    <div class="controls" role="group" aria-label="סינון">
-      <span class="controls-label">להציג:</span>
-      <label><input type="checkbox" class="cat-filter" value="open" checked> קוד פתוח</label>
-      <label><input type="checkbox" class="cat-filter" value="commercial" checked> מסחרי</label>
-      <label><input type="checkbox" class="cat-filter" value="audio-llm" checked> מודלי שפה עם אודיו</label>
-      <label><input type="checkbox" id="rt-only"> רק זמן אמת</label>
-      {{OLD_TOGGLE}}
-      {{LEGACY_TOGGLE}}
+    <div class="controls filters" role="group" aria-label="סינון">
+      {{CATEGORY_FILTER}}
+      {{MODE_FILTER}}
       <label class="search"><span class="screen-reader-text">חיפוש מודל</span><input type="search" id="q" placeholder="חיפוש מודל" dir="auto"></label>
+      <span id="shown-count" class="muted small" role="status"></span>
     </div>
     <p class="scroll-hint muted small">אפשר לגלול את הטבלה הצידה כדי לראות את כל הסטים.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="כל התוצאות">
@@ -73,7 +79,8 @@
         </tbody>
       </table>
     </div>
-    <p class="muted small">WER באחוזים, נמוך יותר עדיף. הערך הטוב בכל עמודה מודגש, וככל שהרקע כהה יותר יש יותר שגיאות. מעבר עם העכבר על ערך מראה את רווח הסמך שלו. הממוצע מחושב רק למודל שיש לו תוצאה בכל הסטים. מודלי שפה עם אודיו מוצגים כממוצע על שלוש הנחיות (ריקה, באנגלית ובעברית). המחירים הם מחירי מחירון מ-{{PRICING_DATE}}.</p>
+    {{NOTES}}
+    <p class="muted small">WER באחוזים, נמוך יותר עדיף. רקע כהה יותר: רחוק יותר מהטוב ביותר באותו סט. "חלקי": חסרות תוצאות בחלק מהסטים, ולכן אין ממוצע. מודל שפה מוצג עם ההנחיה הטובה ביותר מתוך שלוש. מחירי מחירון מ-{{PRICING_DATE}}.</p>
   </section>
 
   <section id="chart" class="block wide">
@@ -101,31 +108,33 @@
     <div class="controls" role="group" aria-label="הגדרות הגרף">
       <label>סדר והדגשה לפי <select id="dots-order"></select></label>
     </div>
-    <ul id="dots-legend" class="dots-legend"></ul>
     <figure>
       <div class="dots-frame">
         <div id="dots-scroll" class="dots-scroll" dir="ltr"></div>
         <div id="dots-tip" class="dots-tip" hidden></div>
       </div>
-      <figcaption>כל עמודה היא מודל, וכל סימן בה הוא סט בדיקה אחד. למטה עדיף. המודלים מסודרים משמאל לימין, מהמדויק לפחות מדויק, והקו האופקי הקצר הוא הממוצע. RT = זמן אמת. מודל שחסרות לו תוצאות בחלק מהסטים מופיע בסוף, באפור ובלי ממוצע. הסינון שמעל הטבלה חל גם כאן.</figcaption>
+      <figcaption>כל עמודה היא מודל, כל נקודה היא סט בדיקה, והקו האופקי הקצר הוא הממוצע. למטה עדיף. בחירת סט מסדרת את המודלים לפיו ומדגישה אותו. RT = זמן אמת. באפור: מודלים עם תוצאות חלקיות.</figcaption>
     </figure>
   </section>
 
   {{REALTIME}}
   {{SLICES}}
 
-  <section id="sets" class="block">
-    <h2>סטי הבדיקה</h2>
-    <ul class="sets">
-{{SETS}}
-    </ul>
-  </section>
-
   <section id="method" class="block">
     <h2>איך מודדים</h2>
     <p>כל מודל מתמלל את אותם קבצים. התמלול והתמלול הידני עוברים אותו נרמול (הסרת ניקוד, פיסוק ותווים מיוחדים), ואז נספרות המילים שהוחלפו, נוספו או חסרו, מחולק במספר המילים בתמלול הידני. רווח הסמך (95%) מחושב בדגימה חוזרת של קטעים.</p>
-    <p>הקוד, ההגדרות וסיכום התוצאות נמצאים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>. מזהה הנרמול של התוצאות האלה: <code dir="ltr">{{NORMALIZER}}</code>. אם המזהה משתנה, אי אפשר להשוות לתוצאות ישנות.</p>
+    <p>הקוד, ההגדרות וסיכום התוצאות נמצאים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
     <p>במודלים של זמן אמת האודיו נשלח בקצב דיבור רגיל.</p>
+  </section>
+
+  <section id="contribute" class="block">
+    <h2>רוצים לתרום?</h2>
+    <p>יש לכם סט בדיקה בעברית, או מודל שכדאי להוסיף? נשמח לשמוע:</p>
+    <ul>
+      <li>לפתוח <a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">Pull Request ב-GitHub</a></li>
+      <li>לשלוח מייל ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></li>
+      <li>לכתוב לנו ב<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ</a></li>
+    </ul>
   </section>
 </main>
 

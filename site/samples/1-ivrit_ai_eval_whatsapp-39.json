@@ -20,6 +20,13 @@
       "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
     },
     {
+      "model": "assemblyai-stt-3-7-realtime-agent",
+      "name": "AssemblyAI STT 3.7 agent (real-time)",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7-realtime-agent",
+      "text": "א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
       "model": "universal-2",
       "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
       "category": "commercial",
@@ -74,6 +81,132 @@
       "category": "commercial",
       "run": "elevenlabs-scribe_v3_live",
       "text": "אלף, יש את הדוס של הארון שהוא כאילו קבוע בארון ולא זז. אמ, בית, יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא, לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @empty",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-empty",
+      "text": "נראה שאתה מתלבט בין שתי האפשרויות:\n\n1. **האפשרות הקבועה בארון:** יציבה ולא זזה, אך אולי מוגבלת מבחינת מיקום או גישה.\n2. **האפשרות הישנה:** ניידת ועדיין עובדת, אך פחות נוחה לשימוש.\n\nבאיזה מכשיר או חפץ מדובר, ומה השימוש העיקרי שאתה מתכנן לו? (למשל, האם הניידות חשובה לך, או שהנוחות והיציבות קודמות?)"
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @en",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-en",
+      "text": "א' יש את זה של הארון שהוא כאילו קבוע בארון ולא זז. אממ ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @he",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-he",
+      "text": "א' יש את זה של הארון שהוא כאילו קבוע בארון ולא זז, אממ ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "category": "commercial",
+      "run": "gemini-gemini-transcribe-1",
+      "text": "א יש את זה של הארון שהוא כאילו קבוע בארון ולא זז. ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא לא נוח אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "chirp_3",
+      "name": "Google Chirp 3",
+      "category": "commercial",
+      "run": "google-chirp_3",
+      "text": "א, יש את זה של ארון שהוא כאילו קבור בארון ולא זז. ב, יש את הזאב הישן שהוא בעקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעקרון עובד."
+    },
+    {
+      "model": "OzLabs/Caspi-1.7B",
+      "name": "Caspi 1.7B (Qwen3-ASR)",
+      "category": "open",
+      "run": "gpu-caspi-1.7b",
+      "text": "א', יש את הזה של אהרון שהוא כאילו קבור אהרון ולא יודע אז. ב', יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון"
+    },
+    {
+      "model": "portal-daf-yomi/whisper-large-v3-turbo",
+      "name": "Portal Daf Yomi Whisper turbo (Talmud)",
+      "category": "open",
+      "run": "gpu-daf-yomi-whisper-turbo",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זה אז. ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "asfberlin/fast-hebrew-asr",
+      "name": "GigaAM-He 220M",
+      "category": "open",
+      "run": "gpu-gigaam-he",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב יש את עזה הישן שהוא ביקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא ביקרון עובד"
+    },
+    {
+      "model": "showf/hebstt-he-v11-ct2",
+      "name": "HebSTT he v11 (phone fine-tune of ivrit-ai turbo)",
+      "category": "open",
+      "run": "gpu-hebstt-v11",
+      "text": "א', יש את הזה של הארון, שהוא כאילו קבוע בארון ולא זז.  ב',  יש את הזה הישן,  שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח,  אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2",
+      "name": "ivrit-ai Whisper large-v3",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-large-v3",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז  ב',  יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2",
+      "name": "ivrit-ai Whisper large-v3-turbo",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-turbo",
+      "text": " א', יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז,  ב',  יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח,  אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "MaorB/embeddinggemma-2-asr-hebrew-english-streaming",
+      "name": "KolStream (EmbeddingGemma 2 ASR)",
+      "category": "open",
+      "run": "gpu-kolstream",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "Mighty1234/whisper-small-hebrew/ct2",
+      "name": "Hebrew Whisper Small (Mighty1234)",
+      "category": "open",
+      "run": "gpu-mighty-whisper-small",
+      "text": "א', יש את הזה של אהרון שהוא כאילו קבוע באהרון ולא ידע אז, ב', יש את הזה הישן שהוא ביקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל ביקרון עובד"
+    },
+    {
+      "model": "notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b",
+      "name": "Nemotron 3.5 streaming 0.6B Hebrew (notmax123)",
+      "category": "open",
+      "run": "gpu-nemotron-hebrew",
+      "text": "א', יש הדו של אהרן שהוא כאילו קבוע בהרעון ולא זבש אז הישן שהוא בעיקון עדיין יכול לעבוד שאת לנוח, אבל הוא בעיקר עובד."
+    },
+    {
+      "model": "dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo",
+      "name": "dm15 Parakeet Hebrew v4",
+      "category": "open",
+      "run": "gpu-parakeet-dm15-v4",
+      "text": "א' יש את הזה של אהרון שהוא כאילו קבוע בארון ולא זה אז ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד שהוא קצת לא נוח אבל הוא בעיקרון עובד"
+    },
+    {
+      "model": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "name": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "category": "open",
+      "run": "gpu-parakeet-thewh1teagle",
+      "text": "א', יש את הזה של אהרון, שהוא כאילו קבוע בארון, ולא זה אז. ב', יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "flowty1/qwen-asr-0.6b-he",
+      "name": "Qwen3-ASR 0.6B Hebrew (flowty1)",
+      "category": "open",
+      "run": "gpu-qwen-0.6b-he",
+      "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זה אז ב יש את הזה הישן שהוא בקרון עדיין יכול לעבוד פשוט קצת לא נוח אבל הוא בקרון עובד"
+    },
+    {
+      "model": "microsoft/VibeVoice-ASR-HF",
+      "name": "Microsoft VibeVoice-ASR",
+      "category": "open",
+      "run": "gpu-vibevoice-asr",
+      "text": "א' יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב' יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. קצת לא נוח, אבל הוא בעיקרון עובד."
     },
     {
       "model": "batch",
@@ -300,11 +433,25 @@
       "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. ב. יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
     },
     {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-enhanced-rt",
+      "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. ב. יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
       "model": "melia-1",
       "name": "Speechmatics Melia-1",
       "category": "commercial",
       "run": "speechmatics-melia-1",
       "text": "א יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב יש את הזה הישן שהוא בעיקרון עדיין יכול לעבוד. פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1 (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-melia-1-rt",
+      "text": "א, יש את הזה של הארון שהוא כאילו קבוע בארון ולא זז. ב, יש את הזה הישן, שהוא בעיקרון עדיין יכול לעבוד, פשוט קצת לא נוח, אבל הוא בעיקרון עובד."
     },
     {
       "model": "oak-1",

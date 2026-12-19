@@ -103,7 +103,7 @@ vendor's websocket and add `ttft_s`, `time_to_first_final_s`, `finalize_latency_
 the API returns them.
 
 For general audio LLMs (Gemini Flash, gpt-audio) the part after `@` picks the prompt: `empty` (audio only), `en` or `he`.
-Run all three and report the mean and the range; sampling settings are left at each vendor's defaults.
+Run all three; the leaderboard shows the prompt with the best mean. Sampling settings are left at each vendor's defaults.
 
 ### Local models
 
@@ -191,17 +191,20 @@ reader with weak reading skills, broken right-to-left text in the reference, ver
 `scripts/clean_clips.tsv` lists every clip with its decision and reason, and
 `python scripts/build_clean_lists.py --decisions <decisions.jsonl>` rebuilds it from the review tool's export.
 `summarize.py` scores the kept clips from each run's existing CSV, so nothing is transcribed again. A run whose CSV lacks
-any kept clip gets no clean score. `fleurs_clean` replaces `fleurs` in the leaderboard's mean.
+any kept clip gets no clean score.
 
-`common_voice_17` and `hanna` are to count in the leaderboard's mean like the other sets. Until every model has both, they
-are `legacy` in `site/datasets.yaml`: hidden by default and left out of the mean.
+The leaderboard's mean covers nine sets, the `active` ones in `site/datasets.yaml`: `ivrit_ai_eval_d1`,
+`ivrit_ai_eval_whatsapp`, `saspeech`, `fleurs_clean`, `hebrew_speech_kan`, `common_voice_17_clean`, `hanna_numbers`,
+`huji_corpus` and `reversim`. The other scorings (`fleurs`, `common_voice_17`, `hanna`, `huji_corpus_polished`,
+`reversim_hebrew`) are of the same clips, so they are only in the JSON and CSV files. A model without a result on all nine
+gets no mean and no rank.
 
 `hanna` is child speech: 151 of the 171 clips (29 minutes) of [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna),
 91 family WhatsApp messages of a 6-year-old girl and 60 clips of a 6-year-old boy saying the numbers 1 to 60.
 The references spell the numbers out, so a model that writes "21" for עשרים ואחד gets them wrong. `summarize.py` therefore
 also scores the set as `hanna_numbers`: `scripts/hanna_digits.tsv` has the same numbers as digits (the 60 number clips and 4
 of the messages), each clip counts the fewer errors of the two references, and the words of the original reference stay the
-divisor for every model. `hanna_numbers` is to replace `hanna` in the mean.
+divisor for every model. `hanna_numbers` replaces `hanna` in the mean.
 `python scripts/build_hanna.py --push <repo>` rebuilds it from a pinned commit of the source.
 `scripts/hanna_excluded.tsv` lists the 20 clips left out and why: no transcript, music, or a transcript with gaps or
 only part of the speech. Four of them were left out by a rule (30 s or longer, under 0.75 words per second), not by
@@ -223,8 +226,8 @@ PDF transcripts. It removes the GAT2 notation (pauses, prosody, overlaps, notes)
 
 Every transcription is scored twice, and `summarize.py` lists both: `huji_corpus` against everything that was said, and
 `huji_corpus_polished` against the same text without hesitations (אה, אמ, ממ), listener sounds (מהמ, אהא) and cut-off words,
-and with drawn-out prefixes attached to their word ("ו:: אני" becomes "ואני"). When it becomes `active`, make only one of them active, or the calls count twice in
-the mean. When reading the scores, note that:
+and with drawn-out prefixes attached to their word ("ו:: אני" becomes "ואני"). Only `huji_corpus` is `active`: with both, the calls would count twice in the mean.
+When reading the scores, note that:
 
 - About 18% of the words are on lines with overlapping or unclear speech, and the speakers share one audio channel. The
   text follows the order of the transcript's lines, so a model that orders an overlap differently gets errors. Compare
@@ -248,8 +251,8 @@ exact times of the cuts, and `scripts/reversim_fixes.tsv` the corrections, which
 
 Every transcription is scored twice, and `summarize.py` lists both: `reversim` against the text as published, with English
 words in Latin letters ("ה-Context"), and `reversim_hebrew` against the same text with them in Hebrew letters ("הקונטקסט"),
-from `scripts/reversim_terms.tsv`. Acronyms (GPU, MVP) stay in Latin letters in both. When it becomes `active`, make only one
-of them active, or the clips count twice in the mean.
+from `scripts/reversim_terms.tsv`. Acronyms (GPU, MVP) stay in Latin letters in both. Only `reversim` is
+`active`: with both, the clips would count twice in the mean.
 
 The Hebrew spellings follow these rules, and the whole list was reviewed by hand before the upload:
 
@@ -330,14 +333,15 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
 ```
 
 - `site/datasets.yaml`: column order, Hebrew names and `status` of each dataset label. When a cleaned version of a set
-  is ready, add it as a new label and set the old one to `legacy`: it is then hidden unless the reader asks for it,
-  and left out of the mean.
-- The table shows one row per model and engine (the latest run), audio LLMs as the mean over prompt variants, and the
-  list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
-- `superseded: true` in `results/models.yaml` marks a version that a newer one replaced. The page hides it unless the
-  reader asks, and leaves it out of the ranking, the examples and the real-time table. Rerun `summarize.py` after a change.
+  is ready, add it as a new label and set the old one to `legacy`: it is then left out of the page and the mean,
+  and stays in the JSON and CSV files.
+- The table shows one row per model and engine (the latest run), audio LLMs with their best prompt (one prompt for
+  all the sets: the lowest mean over the active ones), and the list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
+- `superseded: true` in `results/models.yaml` marks a version that a newer one replaced. It is then only in
+  the JSON and CSV files, not on the page. Rerun `summarize.py` after a change.
 - The page opens with two rankings, files and real-time: the ten lowest means among current models with results on every
   active set. The 95% range of a mean is approximated from the per-set intervals.
+- `site/notes.yaml`: remarks on single results, shown as a `*` in the table and a line under it.
 - Latency (`timing` in `summary.json`) is shown for one test set at a time, since it depends on clip length. The set
   marked `timing_default` in `site/datasets.yaml` comes first, and the scatter chart uses it when WER is the mean.
 - `site/samples/*.json`: example clips with every model's output, made with `site/make_sample.py`; see

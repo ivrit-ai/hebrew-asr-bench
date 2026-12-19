@@ -36,8 +36,9 @@ def build(tmp_path, summary=None, **kwargs):
         "https://leaderboard.example",
         kwargs.get("cname"),
         ROOT / "results" / "pricing.yaml",
-        kwargs.get("datasets", ROOT / "site" / "datasets.yaml"),
+        kwargs.get("datasets", FIXTURE / "datasets.yaml"),
         kwargs.get("samples", FIXTURE / "samples"),
+        notes_path=kwargs.get("notes", tmp_path / "no-notes.yaml"),
     )
     return out, stats
 
@@ -53,14 +54,30 @@ def test_builds_all_outputs(tmp_path):
     assert page.count('<tr data-cat="') >= 12
 
 
-def test_audio_llm_variants_shown_once_as_their_mean(tmp_path):
-    out, _ = build(tmp_path)
+def test_audio_llm_shows_its_best_prompt(tmp_path):
+    summary = load_summary()
+    runs = {r["prompt_variant"]: r for r in summary["runs"] if r["base_model"] == "gemini-3.8-flash"}
+    for prompt, wer in (("empty", 0.5), ("en", 0.1), ("he", 0.2)):
+        for d in runs[prompt]["datasets"].values():
+            d["wer"] = wer
+    runs["he"]["datasets"]["saspeech"]["wer"] = 0.05  # better on one set: the choice is one prompt for all of them
+    out, _ = build(tmp_path, summary)
     models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
     gemini = [m for m in models if m["model"] == "gemini-3.8-flash"]
     assert len(gemini) == 1
-    assert gemini[0]["prompt_variants"] == ["empty", "en", "he"]
-    agg = load_summary()["aggregates"][0]["datasets"]["fleurs"]["wer_mean"]
-    assert gemini[0]["wer"]["fleurs"] == pytest.approx(agg)
+    assert gemini[0]["prompt"] == "en" and gemini[0]["wer"]["saspeech"] == 0.1
+    assert gemini[0]["wer_mean_by_prompt"] == pytest.approx({"empty": 0.5, "en": 0.1, "he": 0.17})
+    row = next(r for r in page_rows((out / "index.html").read_text(encoding="utf-8")).values() if "gemini" in r)
+    assert "הנחיה באנגלית" in row
+
+
+def test_prompt_missing_an_active_set_is_not_the_best():
+    def run(prompt, **wers):
+        return {"prompt_variant": prompt, "datasets": {k: {"wer": v} for k, v in wers.items()}}
+
+    best, means = site_build.best_prompt([run("en", a=0.1), run("he", a=0.2, b=0.4, old=0.9)], ["a", "b"])
+    assert best["prompt_variant"] == "he"
+    assert means == pytest.approx({"en": 0.1, "he": 0.3})
 
 
 def test_mean_only_when_every_active_set_is_present(tmp_path):
@@ -108,15 +125,16 @@ def test_bad_summary_fails(tmp_path, change, message):
         build(tmp_path, summary)
 
 
-def test_legacy_set_hidden_by_default(tmp_path):
+def test_legacy_set_is_only_in_the_data_files(tmp_path):
     out, _ = build(tmp_path)  # fleurs is legacy: fleurs_clean replaces it
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert 'id="show-legacy"' in page
-    assert 'class="ds legacy"' in page
+    head = page.split('<table id="lb">')[1].split("</thead>")[0]
+    assert "FLEURS, נקי</button>" in head and "FLEURS</button>" not in head
+    assert "<strong>FLEURS</strong>" not in page
     models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
-    # The mean covers active sets only, so Chirp 3 still lacks eval-whatsapp but nobody is averaged over FLEURS.
     soniox = next(m for m in models if m["name"] == "Soniox v6")
     active = [soniox["wer"][k] for k in soniox["wer"] if k != "fleurs"]
+    assert len(active) == len(soniox["wer"]) - 1
     assert soniox["wer_mean_over_active_sets"] == pytest.approx(sum(active) / len(active))
 
 
@@ -193,14 +211,14 @@ def test_row_missing_an_active_set_is_marked_partial(tmp_path):
     page = (out / "index.html").read_text(encoding="utf-8")
     rows = page_rows(page)
     assert "חסר: eval-whatsapp" in rows["Google Chirp 3"]
-    assert "תוצאות חלקיות" not in rows["Soniox v6"]
+    assert "חלקי" in rows["Google Chirp 3"] and "חלקי" not in rows["Soniox v6"]
 
 
 def test_page_has_every_element_the_script_looks_up(tmp_path):
     out, _ = build(tmp_path)
     page = (out / "index.html").read_text(encoding="utf-8")
     script = (out / "assets" / "leaderboard.js").read_text(encoding="utf-8")
-    ids = set(re.findall(r'getElementById\("([^"]+)"\)', script)) - {"show-legacy", "show-old"}  # only with old sets or models
+    ids = set(re.findall(r'getElementById\("([^"]+)"\)', script))
     assert "dots-scroll" in ids
     assert [i for i in ids if f'id="{i}"' not in page] == []
 
@@ -208,10 +226,14 @@ def test_page_has_every_element_the_script_looks_up(tmp_path):
 def page_rows(page):
     """The main table's rows, by model name."""
     body = page.split('<table id="lb">')[1].split("</table>")[0]
-    return {re.search(r'class="model-name" dir="auto">([^<]+)<', r).group(1): r for r in body.split("<tr ")[1:]}
+    rows = {}
+    for r in body.split("<tr ")[1:]:
+        name = re.search(r'class="model-name" dir="auto">([^<]+)<', r).group(1)
+        rows[name + (" (real-time)" if 'data-mode="realtime"' in r else "")] = r
+    return rows
 
 
-def test_superseded_model_is_hidden_and_not_ranked(tmp_path):
+def test_superseded_model_is_only_in_the_data_files(tmp_path):
     summary = load_summary()
     run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
     run["superseded"] = True
@@ -220,12 +242,12 @@ def test_superseded_model_is_hidden_and_not_ranked(tmp_path):
     out, stats = build(tmp_path, summary)
     page = (out / "index.html").read_text(encoding="utf-8")
     rows = page_rows(page)
-    assert 'id="show-old"' in page
-    assert 'data-old="1"' in rows["Soniox v6"] and '<td class="rank"></td>' in rows["Soniox v6"]
-    assert "best" not in rows["Soniox v6"]
+    assert "Soniox v6" not in rows and len(rows) == stats["rows"] - 1
+    embedded = json.loads(page.split('id="lb-data">')[1].split("</script>")[0])
+    assert "Soniox v6" not in [r["name"] for r in embedded["rows"]]
     assert any('class="num avg best"' in r for r in rows.values())
     ranks = [int(n) for n in re.findall(r'<td class="rank">(\d+)</td>', page)]
-    assert ranks == list(range(1, stats["rows"]))
+    assert ranks == list(range(1, stats["rows"] - 1))  # nor has Chirp 3 a rank: it lacks an active set
     assert f'{stats["rows"] - 1} מודלים' in page
     assert "<bdi>Soniox v6</bdi>" not in page.split('id="ranking"')[1].split("תמלול בזמן אמת")[0]
     assert "Soniox v6 (commercial, batch)" not in (out / "llms.txt").read_text(encoding="utf-8")
@@ -239,7 +261,11 @@ def test_ranking_splits_modes_and_leaves_out_partial_models(tmp_path):
     files, live = ranking.split('<div class="rk">')[1:]
     assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
     assert "Scribe v3 Live" in live
-    assert "Chirp 3" not in ranking  # no eval-whatsapp result
+    assert "Chirp 3" not in files.split("</ol>")[0]  # no eval-whatsapp result
+    assert "Chirp 3" in files.split('class="rk-partial')[1]
+    assert "$" not in ranking  # prices are in the table and the chart
+    for group in (files, live):  # each list starts with its leader marked
+        assert re.findall(r'aria-pressed="(\w+)"', group) == ["true"] + ["false"] * (group.count("<li ") - 1)
 
 
 def test_mean_half_width_combines_the_sets():
@@ -252,11 +278,11 @@ def test_example_outputs_match_by_run():
     def row(key, model, superseded=False):
         return {"key": key, "model": model, "superseded": superseded}
 
-    rows = [row("dg-rt", "nova-3"), row("dg", "nova-3"), row("old", "v1", True), row("agg:llm", "llm")]
+    rows = [row("dg-rt", "nova-3"), row("dg", "nova-3"), row("old", "v1", True), row("llm-he", "llm")]
     outputs = [{"run": r, "model": m} for r, m in
-               [("dg", "nova-3"), ("dg-2025", "nova-3"), ("dg-rt", "nova-3"), ("old", "v1"), ("llm-he", "llm")]]
+               [("dg", "nova-3"), ("dg-2025", "nova-3"), ("dg-rt", "nova-3"), ("old", "v1"), ("llm-en", "llm"), ("llm-he", "llm")]]
     pairs = site_build.match_outputs({"outputs": outputs}, rows)
-    assert [(o["run"], r["key"]) for o, r in pairs] == [("dg-rt", "dg-rt"), ("dg", "dg"), ("llm-he", "agg:llm")]
+    assert [(o["run"], r["key"]) for o, r in pairs] == [("dg-rt", "dg-rt"), ("dg", "dg"), ("llm-he", "llm-he")]
 
 
 def test_realtime_table_shows_one_set_at_a_time(tmp_path):
@@ -276,9 +302,10 @@ def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):
     summary = load_summary()
     for run in summary["runs"]:
         run["datasets"]["huji_corpus"] = run["datasets"]["fleurs"]
-    out, _ = build(tmp_path, summary)
+    out, _ = build(tmp_path, summary, datasets=ROOT / "site" / "datasets.yaml")
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert '<a href="https://huji-corpus.huji.ac.il/audio-archive" dir="ltr">huji-corpus.huji.ac.il</a>' in page
+    assert '<a href="https://huji-corpus.huji.ac.il/audio-archive">לאתר המקור</a>' in page
+    assert '<a href="https://huggingface.co/datasets/ivrit-ai/eval-d1">Hugging Face</a>' in page
     assert "datasets/ivrit-ai/huji" not in page  # the suite's copy is private
 
 
@@ -293,3 +320,48 @@ def test_clean_sets_replace_the_full_ones_in_the_config():
     for label, entry in cfg.items():
         if entry.get("replaces") and entry["status"] == "active":
             assert cfg[entry["replaces"]]["status"] == "legacy", label
+
+
+def test_only_one_scoring_of_the_same_clips_is_active():
+    import yaml
+
+    cfg = yaml.safe_load((ROOT / "site" / "datasets.yaml").read_text(encoding="utf-8"))
+    active = {label for label, entry in cfg.items() if entry["status"] == "active"}
+    assert {"common_voice_17_clean", "hanna_numbers", "huji_corpus", "reversim"} <= active
+    assert not active & {"huji_corpus_polished", "reversim_hebrew"}
+    assert [label for label in active if not (cfg[label].get("domain_he") and cfg[label].get("credit_he"))] == []
+
+
+def test_note_marks_its_cell(tmp_path):
+    notes = tmp_path / "notes.yaml"
+    notes.write_text("soniox-v6: {saspeech: הסבר על התוצאה}\n", encoding="utf-8")
+    out, _ = build(tmp_path, notes=notes)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    rows = page_rows(page)
+    assert [name for name, r in rows.items() if "note-ref" in r] == ["Soniox v6"]
+    assert "הסבר על התוצאה" in page.split('id="table-notes"')[1].split("</ul>")[0]
+
+
+def test_notes_name_real_runs_and_sets():
+    """results/ is not in the repo, so the names are checked against summary.json."""
+    import yaml
+
+    notes = yaml.safe_load((ROOT / "site" / "notes.yaml").read_text(encoding="utf-8"))
+    runs = {r["run"]: r for r in json.loads((ROOT / "results" / "summary.json").read_text(encoding="utf-8"))["runs"]}
+    for run, texts in notes.items():
+        assert set(texts) <= set(runs[run]["datasets"]), run
+
+
+def test_filters_offer_all_or_one(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'name="mode" value="([^"]+)"', page) == ["all", "batch", "realtime"]
+    assert re.findall(r'name="category" value="([^"]+)"', page) == ["all", "open", "commercial", "audio-llm"]
+    assert set(re.findall(r'<tr data-cat="[^"]+" data-mode="([^"]+)"', page)) == {"batch", "realtime"}
+
+
+def test_rebuild_removes_old_files(tmp_path):
+    out, _ = build(tmp_path)
+    (out / "assets" / "old.js").write_text("", encoding="utf-8")
+    build(tmp_path)
+    assert not (out / "assets" / "old.js").exists() and (out / "assets" / "leaderboard.js").exists()

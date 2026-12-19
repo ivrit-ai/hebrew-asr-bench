@@ -2,32 +2,37 @@
 # Order here is the column order. A label in summary.json that is missing here still gets a column, after these.
 #
 # status: active  - shown
-#         legacy  - hidden unless the reader ticks "show old sets"; use it for a set replaced by a cleaned version
-#                   (add the cleaned set as a new label and point `replaces` at the old one)
+#         legacy  - left out of the page and of the mean, but in leaderboard.json and leaderboard.csv. For a set replaced by
+#                   a cleaned version (add that as a new label and point `replaces` at the old one), a second scoring of
+#                   the same clips, or a new set that few models have been run on: a row missing an active set gets no mean
 # short_he: two or three words under the column name
 # timing_default: the set the real-time table opens with; pick one with many clips of 10 s or more
-# url: where the set links to when it is not a public Hugging Face dataset (instead of hf_id)
+# domain_he, credit_he: the description and the credit in the sets section
+# url: where the set links to while its Hugging Face copy is private. Once the copy is public, put it in hf_id instead
 # hours: total audio in the split, shown in the sets section (null if not measured)
 ivrit_ai_eval_d1:
   name: eval-d1
   hf_id: ivrit-ai/eval-d1
   status: active
   hours: 1.4
-  domain_he: פודקאסט שיחתי, שני דוברים
+  domain_he: "17 קטעים של כ-5 דקות משיחה טבעית בין שני דוברים בפודקאסט."
+  credit_he: "ivrit.ai"
   short_he: שיחה בפודקאסט
 ivrit_ai_eval_whatsapp:
   name: eval-whatsapp
   hf_id: ivrit-ai/eval-whatsapp
   status: active
   hours: 1.2
-  domain_he: הקלטות וואטסאפ של מתנדבים
+  domain_he: "54 הודעות קוליות בוואטסאפ, בדיבור חופשי ובתנאי הקלטה יומיומיים."
+  credit_he: "ivrit.ai והמתנדבים שהקליטו"
   short_he: הודעות קוליות
 saspeech:
   name: SASpeech
   hf_id: upai-inc/saspeech
   status: active
   hours: 3.9
-  domain_he: פודקאסט כלכלה ופוליטיקה
+  domain_he: "2,986 קטעים קצרים של שאול אמסטרדמסקי, בקריינות נקייה מהאולפן. התמלול האוטומטי תוקן ידנית."
+  credit_he: "Orian Sharoni ואחרים (Interspeech 2023); ההקלטות של תאגיד השידור הישראלי"
   short_he: קריינות באולפן
 fleurs:
   name: FLEURS
@@ -45,17 +50,17 @@ fleurs_clean:
   status: active
   replaces: fleurs
   hours: 1.3
-  domain_he: הקראה, רק קטעים שנבדקו בהאזנה ונמצאו תקינים
+  domain_he: "משפטים שהוקראו בקול. 500 מתוך 792 הקטעים בעברית, אחרי בדיקה בהאזנה שהוציאה טעויות הקראה ותמלולים פגומים."
+  credit_he: "Google, רישיון CC BY 4.0"
   short_he: הקראה, נבדק
 hebrew_speech_kan:
   name: כאן
   hf_id: imvladikon/hebrew_speech_kan
   status: active
   hours: 1.7
-  domain_he: תוכן מגוון מערוץ היוטיוב של כאן
+  domain_he: "2,000 קטעים קצרים מסרטוני היוטיוב של כאן, במגוון נושאים ודוברים."
+  credit_he: "imvladikon; ההקלטות של תאגיד השידור הישראלי"
   short_he: סרטוני יוטיוב
-# common_voice_17 and hanna are to count in the mean like the others. Make both active once every model has been run on
-# them, not before: a row missing an active set gets no mean.
 # The suite loads a private copy (see README.md), so hf_id is the original, which Mozilla has emptied.
 common_voice_17:
   name: Common Voice 17
@@ -65,41 +70,42 @@ common_voice_17:
   domain_he: הקראת משפטים קצרים
   short_he: הקראה
 # The 186 of 260 clips a manual review kept (scripts/clean_clips.tsv); most of the others are formal or archaic Hebrew.
-# Legacy for the same reason as common_voice_17.
 common_voice_17_clean:
   name: Common Voice 17, נקי
   hf_id: mozilla-foundation/common_voice_17_0
-  status: legacy
+  status: active
   replaces: common_voice_17
   hours: 0.3
-  domain_he: הקראת משפטים קצרים, רק קטעים שנבדקו בהאזנה ונמצאו תקינים
+  domain_he: "משפטים קצרים שהקריאו מתנדבים. 186 מתוך 260 קטעים, אחרי בדיקה בהאזנה שהוציאה בעיקר עברית ארכאית ורשמית מאוד."
+  credit_he: "Mozilla Common Voice והמתנדבים שהקליטו"
   short_he: הקראה, נבדק
 # The suite loads a cleaned private copy (see README.md); hf_id is the public source. hours: the cleaned copy.
 hanna:
-  name: חנה ויוסף
+  name: חנה ויוסף, מספרים במילים בלבד
   hf_id: MosheLm/hanna
   status: legacy
   hours: 0.5
   domain_he: הודעות קוליות של ילדה בת 6 ומספרים שאומר ילד בן 6
   short_he: דיבור ילדים
-# The same transcriptions, where a number is right in words or in digits (scripts/hanna_digits.tsv). When every model has
-# been run on hanna, make this one active, not hanna.
+# The same transcriptions, where a number is right in words or in digits (scripts/hanna_digits.tsv).
 hanna_numbers:
-  name: חנה ויוסף, מספרים
+  name: חנה ויוסף
   hf_id: MosheLm/hanna
-  status: legacy
+  status: active
   replaces: hanna
   hours: 0.5
-  domain_he: אותן הקלטות, מספר נחשב נכון במילים או בספרות
-  short_he: ילדים, גם ספרות
-# One transcription scored against two references. When every model has been run on it, make only huji_corpus active:
-# with both, the same calls would count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
+  domain_he: "דיבור ילדים: 91 הודעות קוליות של ילדה בת 6, ו-60 הקלטות של ילד בן 6 שאומר מספרים. מספר נחשב נכון במילים או בספרות."
+  credit_he: "MosheLm, רישיון MIT"
+  short_he: דיבור ילדים
+# One transcription scored against two references, so only one of the two may be active: with both, the same calls would
+# count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
 huji_corpus:
   name: קורפוס העברית
   url: https://huji-corpus.huji.ac.il/audio-archive
-  status: legacy
+  status: active
   hours: 3.9
-  domain_he: שיחות טלפון בין חברים ובני משפחה, תמלול מילה במילה של האוניברסיטה העברית
+  domain_he: "30 שיחות טלפון בין חברים ובני משפחה, שהוקלטו ב-2020 עד 2022 ותומללו מילה במילה, כולל היסוסים."
+  credit_he: "מיכל מרמורשטיין ואחרים, האוניברסיטה העברית בירושלים"
   short_he: שיחות טלפון
 huji_corpus_polished:
   name: קורפוס העברית, נקי
@@ -108,13 +114,14 @@ huji_corpus_polished:
   hours: 3.9
   domain_he: אותן שיחות, בלי היסוסים ומילים קטועות בתמלול
   short_he: שיחות, תמלול נקי
-# Also one transcription scored against two references: when every model has been run on it, make only reversim active.
+# Also one transcription scored against two references: only one of the two may be active.
 reversim:
   name: רברס עם פלטפורמה
   url: https://www.reversim.com
-  status: legacy
+  status: active
   hours: 1.8
-  domain_he: פודקאסט טכנולוגיה, שיחה עם הרבה מונחים באנגלית
+  domain_he: "24 קטעים משלושה פרקים של פודקאסט טכנולוגיה (463, 473 ו-475), עם הרבה מונחים באנגלית. תמלול ידני."
+  credit_he: "רברס עם פלטפורמה; התמלול: Ofer Forer"
   short_he: פודקאסט טכנולוגי
 reversim_hebrew:
   name: רברס, אנגלית בתעתיק

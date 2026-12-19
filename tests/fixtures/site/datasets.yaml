@@ -1,0 +1,7 @@
+# Columns for the test summary, so that the tests do not depend on which sets site/datasets.yaml has active.
+ivrit_ai_eval_d1: {name: eval-d1, hf_id: ivrit-ai/eval-d1, status: active, hours: 1.4}
+ivrit_ai_eval_whatsapp: {name: eval-whatsapp, hf_id: ivrit-ai/eval-whatsapp, status: active, hours: 1.2}
+saspeech: {name: SASpeech, hf_id: upai-inc/saspeech, status: active, hours: 3.9}
+fleurs: {name: FLEURS, hf_id: google/fleurs, status: legacy, hours: 2.1, timing_default: true}
+fleurs_clean: {name: "FLEURS, נקי", hf_id: google/fleurs, status: active, replaces: fleurs, hours: 1.3}
+hebrew_speech_kan: {name: כאן, hf_id: imvladikon/hebrew_speech_kan, status: active, hours: 1.7}

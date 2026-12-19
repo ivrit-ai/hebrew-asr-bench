@@ -1,0 +1,6 @@
+# Remarks on single results, shown as a * in the table and a line under it: <run directory>: {<dataset label>: <text>}.
+# For a result that is right as measured but needs an explanation. Scores are never changed here.
+deepgram-nova-3:
+  saspeech: >-
+    המודל מחזיר כמעט את כל הטקסט בסט הזה עם ניקוד, אותיות מופרדות ברווחים ושגיאות כתיב.
+    גם חיבור האותיות היה מוריד את השיעור רק ל-51.5%. בזמן אמת אותו מודל מקבל כאן 10.5%.

@@ -20,6 +20,13 @@
       "text": "טוב, אז זה ממש יש מה שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יכול להיות יש להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
     },
     {
+      "model": "assemblyai-stt-3-7-realtime-agent",
+      "name": "AssemblyAI STT 3.7 agent (real-time)",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7-realtime-agent",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים יכול להיות יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
       "model": "universal-2",
       "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
       "category": "commercial",
@@ -74,6 +81,132 @@
       "category": "commercial",
       "run": "elevenlabs-scribe_v3_live",
       "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל, אה, שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, אה, עוד יש להם איך להשתתף בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, אה, כאילו בשימוש פעיל."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @empty",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-empty",
+      "text": "בהחלט. כמו בכל טכנולוגיה חדשה ופורצת דרך, הפוטנציאל עצום, אבל המרחק בין הדגמות והצלחות ראשוניות לבין הטמעה יומיומית, בטוחה ורחבה דורש עוד בשלות טכנולוגית, רגולציה והתאמה למציאות. אנחנו בדרך לשם, אבל יש עוד שלבים לעבור."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @en",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-en",
+      "text": "טוב, אז זה ממש נשמע שה- שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות ושיש דברים אה שיכול יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה ממש אה כאילו בשימוש פעיל."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @he",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-he",
+      "text": "טוב, אז זה ממש נשמע שה שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות ושיש דברים אה תכל'ס יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש אה כאילו בשימוש, פעיל."
+    },
+    {
+      "model": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "category": "commercial",
+      "run": "gemini-gemini-transcribe-1",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים אתה יכול יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "chirp_3",
+      "name": "Google Chirp 3",
+      "category": "commercial",
+      "run": "google-chirp_3",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "OzLabs/Caspi-1.7B",
+      "name": "Caspi 1.7B (Qwen3-ASR)",
+      "category": "open",
+      "run": "gpu-caspi-1.7b",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאיפה פעם, אבל שעוד לא הגענו לשם, ויש עוד מה לעשות, ושדברים, יכול להיות שיש להם מחיר לשאתרו בכל מיני אספקטים כדי שהדבר הזה יהיה ממש, כאילו, בשימוש פעיל."
+    },
+    {
+      "model": "portal-daf-yomi/whisper-large-v3-turbo",
+      "name": "Portal Daf Yomi Whisper turbo (Talmud)",
+      "category": "open",
+      "run": "gpu-daf-yomi-whisper-turbo",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות, ושדברים, איך עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל."
+    },
+    {
+      "model": "asfberlin/fast-hebrew-asr",
+      "name": "GigaAM-He 220M",
+      "category": "open",
+      "run": "gpu-gigaam-he",
+      "text": "טוב אז זה ממש ישמע שהעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים  יש להם איך להשפר בכל מיני אספקטים כדי שהדבר זה יהיה ממש כאילו בשימוש בעיל"
+    },
+    {
+      "model": "showf/hebstt-he-v11-ct2",
+      "name": "HebSTT he v11 (phone fine-tune of ivrit-ai turbo)",
+      "category": "open",
+      "run": "gpu-hebstt-v11",
+      "text": "טוב אז זה ממש נשמע שהעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו שימוש פעיל"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2",
+      "name": "ivrit-ai Whisper large-v3",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-large-v3",
+      "text": " טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים,  יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2",
+      "name": "ivrit-ai Whisper large-v3-turbo",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-turbo",
+      "text": " טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם.  שיש עוד מה לעשות ושדברים,  עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו שימוש פעיל."
+    },
+    {
+      "model": "MaorB/embeddinggemma-2-asr-hebrew-english-streaming",
+      "name": "KolStream (EmbeddingGemma 2 ASR)",
+      "category": "open",
+      "run": "gpu-kolstream",
+      "text": "טוב אז זה ממש נשמע שהעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים נכון יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל"
+    },
+    {
+      "model": "Mighty1234/whisper-small-hebrew/ct2",
+      "name": "Hebrew Whisper Small (Mighty1234)",
+      "category": "open",
+      "run": "gpu-mighty-whisper-small",
+      "text": "טוב אז זה ממש ישמע שעתיד מבטיח מהאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות, ושדברים,  יכול להיות יש להם אחרי לשפר בכל מיני אספקטים כדי שהדבר זה יהיה ממש שימוש פעיל."
+    },
+    {
+      "model": "notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b",
+      "name": "Nemotron 3.5 streaming 0.6B Hebrew (notmax123)",
+      "category": "open",
+      "run": "gpu-nemotron-hebrew",
+      "text": "טוב, זה ממש יש מה שעתיד מבטיח מהאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים חודש להם אחר להשתתר בכל מיני אספקטים כדי שהדבר הזה עם ממש פעיל."
+    },
+    {
+      "model": "dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo",
+      "name": "dm15 Parakeet Hebrew v4",
+      "category": "open",
+      "run": "gpu-parakeet-dm15-v4",
+      "text": "טוב אז זה ממש ישמע שעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים נכון יש להם אחרי להשתפר בכל מיני אספקטים כדי שהדבר הזה ממש כאילו שימוש בעיל"
+    },
+    {
+      "model": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "name": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "category": "open",
+      "run": "gpu-parakeet-thewh1teagle",
+      "text": "טוב, אז זה ממש נשמע שעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, יכול להיות יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש, פעיל."
+    },
+    {
+      "model": "flowty1/qwen-asr-0.6b-he",
+      "name": "Qwen3-ASR 0.6B Hebrew (flowty1)",
+      "category": "open",
+      "run": "gpu-qwen-0.6b-he",
+      "text": "טוב אז זה ממש נשמע שעתיד מבטיח מאי פעם אבל שעוד לא הגענו לשם שיש עוד מה לעשות ושדברים יכול להיות יש להם איך להשתפר בכל מיני הספקטים כדי שדבר הזה יהיה ממש כאילו בשימוש"
+    },
+    {
+      "model": "microsoft/VibeVoice-ASR-HF",
+      "name": "Microsoft VibeVoice-ASR",
+      "category": "open",
+      "run": "gpu-vibevoice-asr",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מהי פעם, אבל שעוד לא הגענו לשם. יש עוד מה לעשות, ויש עוד דברים, אה, יכול להיות, יש להם איך, אה, להשתפר בכל מיני, אה, אספקטים, כדי שהדבר הזה ממש, אה, כאילו, בשימוש, פעיל."
     },
     {
       "model": "batch",
@@ -300,11 +433,25 @@
       "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. יש עוד מה לעשות ושדברים עוד יש להם להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
     },
     {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-enhanced-rt",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. יש עוד מה לעשות ושדברים עוד יש להם להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש פעיל."
+    },
+    {
       "model": "melia-1",
       "name": "Speechmatics Melia-1",
       "category": "commercial",
       "run": "speechmatics-melia-1",
       "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים שככה עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש בשימוש, פעיל."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1 (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-melia-1-rt",
+      "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם, שיש עוד מה לעשות ושדברים, אתה יכול להודיע להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש כאילו בשימוש פעיל."
     },
     {
       "model": "oak-1",
