@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T12:32:35+00:00",
+  "generated_at": "2026-12-19T14:48:23+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -12142,6 +12142,43 @@
           "config": null,
           "split": "test",
           "revision": "56ef2b24446d5e4c89c970f66279fb710420caf0",
+          "date": "2026-12-19"
+        },
+        "saspeech": {
+          "wer": 0.07526249475010499,
+          "ci95": [
+            0.0714450152971833,
+            0.07947282764625886
+          ],
+          "n_utterances": 2986,
+          "n_ref_words": 35715,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.934,
+              "p90": 1.0658,
+              "n": 153
+            },
+            "speech_to_first_final_s": {
+              "median": 4.997,
+              "p90": 5.3898,
+              "n": 153
+            },
+            "finalize_latency_short_s": {
+              "median": 0.297,
+              "p90": 0.375,
+              "n": 2833
+            },
+            "finalize_latency_long_s": {
+              "median": 0.297,
+              "p90": 0.359,
+              "n": 153
+            }
+          },
+          "hf_id": "upai-inc/saspeech",
+          "config": null,
+          "split": "test",
+          "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
           "date": "2026-12-19"
         }
       }
