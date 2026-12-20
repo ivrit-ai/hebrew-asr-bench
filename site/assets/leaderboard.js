@@ -8,16 +8,17 @@
   const rows = Array.from(tbody.rows).filter((r) => r.dataset.cat);
   const CAT_NAMES = { open: "קוד פתוח", commercial: "מסחרי", "audio-llm": "מודל שפה" };
 
-  // ---- ranking: the strip shows the range of the marked model, at first the leader's; a click marks another
-  document.querySelectorAll(".rk-list").forEach((list) => {
-    const items = Array.from(list.children);
-    list.addEventListener("click", (ev) => {
-      const chosen = ev.target.closest("li");
+  // ---- ranking: the marked model, at first the leader, and the models the test cannot tell apart from it
+  document.querySelectorAll(".rk-table").forEach((group) => {
+    const items = Array.from(group.querySelectorAll(".rk-list li"));
+    group.addEventListener("click", (ev) => {
+      const chosen = ev.target.closest(".rk-list li");
       if (!chosen) return;
-      items.forEach((li) => {
+      const same = new Set(chosen.dataset.same.split(" ").map(Number));
+      items.forEach((li, i) => {
         li.classList.toggle("on", li === chosen);
+        li.classList.toggle("same", li !== chosen && same.has(i));
         li.querySelector(".rk-name").setAttribute("aria-pressed", li === chosen);
-        li.querySelector(".rk-lead").style.cssText = chosen.dataset.span;
       });
     });
   });
@@ -123,6 +124,72 @@
     sampleList.before(bar);
     sampleList.classList.add("tabbed");
     select(0);
+  }
+
+  // ---- example clips: choose models and sort by errors. Without a choice and in the default order, the page's own
+  // layout comes back: the featured models first and the rest under "more".
+  if (sampleList) {
+    const clips = Array.from(sampleList.querySelectorAll(".sample")).map((article) => {
+      const items = Array.from(article.querySelectorAll("ol.outputs > li"));
+      const empty = document.createElement("p");
+      empty.className = "muted small"; empty.hidden = true; empty.textContent = "אף אחד מהמודלים שנבחרו לא תמלל את הקטע הזה.";
+      article.querySelector("ol.outputs").before(empty);
+      return { main: article.querySelector("ol.outputs"), more: article.querySelector("details.more"),
+        items, homes: items.map((li) => li.parentElement), empty };
+    });
+    const models = new Map();
+    clips.forEach((c) => c.items.forEach((li) => {
+      if (!models.has(li.dataset.run)) models.set(li.dataset.run, { name: li.dataset.name, order: +li.dataset.order });
+    }));
+    const bar = document.createElement("div");
+    bar.className = "controls sample-controls";
+    const sortLabel = document.createElement("label");
+    sortLabel.textContent = "סדר ";
+    const sortSelect = document.createElement("select");
+    sortSelect.add(new Option("לפי הדירוג", "rank"));
+    sortSelect.add(new Option("מהכי פחות שגיאות להכי הרבה", "errors"));
+    sortLabel.append(sortSelect);
+    const pick = document.createElement("details");
+    pick.className = "pick";
+    const summary = document.createElement("summary");
+    const menu = document.createElement("div");
+    menu.className = "pick-menu";
+    const clear = document.createElement("button");
+    clear.type = "button"; clear.className = "pick-clear"; clear.textContent = "כל המודלים";
+    menu.append(clear);
+    const boxes = Array.from(models.entries()).sort((a, b) => a[1].order - b[1].order).map(([run, m]) => {
+      const label = document.createElement("label"), box = document.createElement("input"), name = document.createElement("bdi");
+      box.type = "checkbox"; box.value = run; name.textContent = m.name;
+      label.append(box, name); menu.append(label);
+      return box;
+    });
+    pick.append(summary, menu);
+    bar.append(pick, sortLabel);
+    (sampleList.previousElementSibling?.classList.contains("tabs") ? sampleList.previousElementSibling : sampleList).before(bar);
+
+    function applySamples() {
+      const chosen = new Set(boxes.filter((b) => b.checked).map((b) => b.value));
+      const byErrors = sortSelect.value === "errors";
+      summary.textContent = chosen.size ? `מודלים: ${chosen.size} נבחרו` : "מודלים: כולם";
+      clips.forEach((c) => {
+        if (!chosen.size && !byErrors) {
+          c.items.forEach((li, i) => { li.hidden = false; c.homes[i].append(li); });
+          if (c.more) c.more.hidden = false;
+          c.empty.hidden = true;
+          return;
+        }
+        const list = c.items.slice().sort((a, b) =>
+          (byErrors ? a.dataset.errors - b.dataset.errors : 0) || a.dataset.order - b.dataset.order);
+        list.forEach((li) => { li.hidden = chosen.size > 0 && !chosen.has(li.dataset.run); c.main.append(li); });
+        if (c.more) c.more.hidden = true;
+        c.empty.hidden = list.some((li) => !li.hidden);
+      });
+    }
+    boxes.forEach((b) => b.addEventListener("change", applySamples));
+    sortSelect.addEventListener("change", applySamples);
+    clear.addEventListener("click", () => { boxes.forEach((b) => { b.checked = false; }); applySamples(); });
+    document.addEventListener("click", (ev) => { if (pick.open && !pick.contains(ev.target)) pick.open = false; });
+    applySamples();
   }
 
   // ---- chart
@@ -259,7 +326,7 @@
   const orderSelect = document.getElementById("dots-order");
   const dotsBox = document.getElementById("dots-scroll");
   const dotsTip = document.getElementById("dots-tip");
-  const OVER = 0.4;  // marks above this go in a strip on top with their value, so a few failures don't squash the rest
+  const OVER = 0.4;  // marks above this sit on the top edge with their value above, so a few failures don't squash the rest
   const pct = (v) => (v * 100).toFixed(1);
 
   function setMark(x, y, parent) {
@@ -272,12 +339,14 @@
     return s + (rt ? " · RT" : "");
   }
 
+  orderSelect.add(new Option("דירוג ממוצע", "rank"));
   orderSelect.add(new Option("ממוצע על כל הסטים", "avg"));
   data.columns.forEach((c) => orderSelect.add(new Option(c.name, c.label)));
 
   function drawDots() {
     const sets = data.columns, order = orderSelect.value;
-    const value = (r) => (order === "avg" ? r.avg : r.wer[order]);
+    const value = (r) => (order === "rank" ? r.rank : order === "avg" ? r.avg : r.wer[order]);
+    const highlight = order !== "rank" && order !== "avg" ? order : null;  // the one set to bring forward
     const models = data.rows
       .filter((r) => visible(r.category, r.mode, r.name) && sets.some((c) => c.label in r.wer))
       .sort((a, b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || 0);
@@ -295,8 +364,7 @@
     const top = Math.max(...all);
     const yMax = top > OVER ? OVER : Math.max(0.05, Math.ceil(top / 0.05) * 0.05);
     const overCount = Math.max(...models.map((r) => sets.filter((c) => r.wer[c.label] > yMax + 1e-9).length));
-    const strip = overCount * 27 + (overCount ? 8 : 0);
-    const m = { top: 12 + strip, right: 10, left: 100, bottom: 192 };
+    const m = { top: 14 + overCount * 12, right: 10, left: 100, bottom: 192 };
     const ph = 430, H = m.top + ph + m.bottom;
     const colW = Math.min(64, Math.max(23, (dotsBox.clientWidth - m.left - m.right) / models.length));
     const W = Math.max(dotsBox.clientWidth, m.left + m.right + colW * models.length);
@@ -307,13 +375,12 @@
 
     // Drawn in layers: column hit areas (highlight), then grid, then marks.
     const hits = el("g", {}, svg), grid = el("g", { class: "grid" }, svg), marks = el("g", {}, svg);
-    if (overCount) {
-      hits.before(el("rect", { class: "over", x: m.left, y: 4, width: plotRight - m.left, height: strip }, svg));
-      el("text", { class: "tick", x: m.left - 8, y: 4 + strip / 2 + 4, "text-anchor": "end" }, svg, `>${yMax * 100}%`);
-    }
     for (let t = 0; t <= yMax + 1e-9; t += 0.05) {
       el("line", { x1: m.left, x2: plotRight, y1: sy(t), y2: sy(t) }, grid);
       el("text", { class: "tick", x: m.left - 8, y: sy(t) + 4, "text-anchor": "end" }, svg, Math.round(t * 100) + "%");
+    }
+    if (overCount) {
+      el("text", { class: "tick", x: m.left - 8, y: m.top - 8, "text-anchor": "end" }, svg, `▲ מעל ${Math.round(yMax * 100)}%`);
     }
     el("text", { x: 18, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
       transform: `rotate(-90 18 ${m.top + ph / 2})` }, svg, "WER (נמוך יותר עדיף)");
@@ -330,25 +397,27 @@
       if (lo < hi) el("line", { class: "stem", x1: cx, x2: cx, y1: sy(lo), y2: sy(hi) }, g);
       let over = 0;
       // The highlighted set is drawn last, on top.
-      sets.map((c, k) => [c, k]).sort((a, b) => (a[0].label === order) - (b[0].label === order)).forEach(([c, k]) => {
+      sets.map((c, k) => [c, k]).sort((a, b) => (a[0].label === highlight) - (b[0].label === highlight)).forEach(([c, k]) => {
         const v = r.wer[c.label];
         if (typeof v !== "number") return;
-        const dim = order !== "avg" && order !== c.label;
+        const dim = highlight !== null && highlight !== c.label;
+        const x = cx + (k - (sets.length - 1) / 2) * spread;
         let mark;
         if (v > yMax + 1e-9) {
-          const y = 15 + 27 * over++;
-          mark = setMark(cx, y, g);
-          el("text", { class: "over-val" + (dim ? " dim" : ""), x: cx, y: y + 16, "text-anchor": "middle" }, g, Math.round(v * 100));
+          // On the top edge as a triangle, the value above the plot; the tooltip has the exact number.
+          const y = sy(yMax);
+          mark = el("path", { class: "mark", d: `M${x - 5},${y + 4} L${x + 5},${y + 4} L${x},${y - 5} Z` }, g);
+          el("text", { class: "over-val" + (dim ? " dim" : ""), x: cx, y: m.top - 8 - 12 * over++, "text-anchor": "middle" }, g, Math.round(v * 100));
         } else {
-          mark = setMark(cx + (k - (sets.length - 1) / 2) * spread, sy(v), g);
+          mark = setMark(x, sy(v), g);
         }
         mark.classList.toggle("dim", dim);
-        mark.classList.toggle("on", order === c.label);
+        mark.classList.toggle("on", highlight === c.label);
       });
       if (!partial && r.avg <= yMax) {
         const half = Math.min(13, colW / 2 - 3);
         const line = el("line", { class: "mean", x1: cx - half, x2: cx + half, y1: sy(r.avg), y2: sy(r.avg) }, g);
-        line.classList.toggle("dim", order !== "avg");
+        line.classList.toggle("dim", highlight !== null);
       }
       const ly = m.top + ph + 16;
       el("text", { class: "model", x: cx + 4, y: ly, "text-anchor": "end", transform: `rotate(-55 ${cx + 4} ${ly})` }, g, shortName(r.name));
@@ -378,6 +447,10 @@
       };
       sets.forEach((c) => add(c.name, r.wer[c.label], c.label === order));
       add("ממוצע", r.avg, order === "avg");
+      const rankDt = document.createElement("dt"), rankDd = document.createElement("dd");
+      rankDt.textContent = "דירוג ממוצע"; rankDd.textContent = typeof r.rank === "number" ? r.rank.toFixed(1) : "—";
+      rankDt.classList.toggle("on", order === "rank");
+      dl.append(rankDt, rankDd);
       dotsTip.append(name, sub, dl);
       const x = m.left + colW * (i + 0.5) - dotsBox.scrollLeft, w = dotsTip.offsetWidth, frame = dotsBox.clientWidth;
       const left = x + colW / 2 + 8 + w <= frame ? x + colW / 2 + 8 : x - colW / 2 - 8 - w;

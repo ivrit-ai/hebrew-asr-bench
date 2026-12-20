@@ -255,17 +255,52 @@ def test_superseded_model_is_only_in_the_data_files(tmp_path):
     assert [m["name"] for m in models if m["superseded"]] == ["Soniox v6"]
 
 
-def test_ranking_splits_modes_and_leaves_out_partial_models(tmp_path):
+def test_ranking_splits_modes_and_ranks_partial_models(tmp_path):
     out, _ = build(tmp_path)
     ranking = (out / "index.html").read_text(encoding="utf-8").split('id="ranking"')[1].split("</section>")[0]
     files, live = ranking.split('<div class="rk">')[1:]
+    assert "תמלול כללי" in files and "תמלול בזמן אמת" in live  # batch first, real-time under it
     assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
     assert "Scribe v3 Live" in live
-    assert "Chirp 3" not in files.split("</ol>")[0]  # no eval-whatsapp result
-    assert "Chirp 3" in files.split('class="rk-partial')[1]
-    assert "$" not in ranking  # prices are in the table and the chart
-    for group in (files, live):  # each list starts with its leader marked
-        assert re.findall(r'aria-pressed="(\w+)"', group) == ["true"] + ["false"] * (group.count("<li ") - 1)
+    chirp = re.search(r'<li class="[^"]*"[^>]*>(?:(?!</li>).)*Google Chirp 3</bdi>(?:(?!</li>).)*</li>', files).group(0)
+    assert "rk-sets partial" in chirp and "4/5" in chirp  # no eval-whatsapp result, ranked on the rest
+    lists = re.sub(r'<p class="muted small rk-stats">.*?</p>|<svg.*?</svg>', "", ranking, flags=re.S)
+    assert "$" not in ranking and "%" not in lists  # ranks, not WER or prices
+    assert '<svg class="cd"' in files and "מבחן פרידמן" in files
+    for group in (files, live):  # one marked model per list: the best with every set
+        pressed = re.findall(r'aria-pressed="(\w+)"', group)
+        assert pressed.count("true") == 1 and len(pressed) == group.count("<li ")
+
+
+def test_nemenyi_q_matches_demsar_table():
+    # Demšar (2006), table 5(a), alpha 0.05
+    for k, q in ((2, 1.960), (3, 2.343), (5, 2.728), (10, 3.164)):
+        assert site_build.nemenyi_q(k) == pytest.approx(q, abs=1e-3)
+
+
+def test_chi2_tail():
+    assert site_build.chi2_sf(3.841, 1) == pytest.approx(0.05, abs=1e-4)
+    assert site_build.chi2_sf(18.307, 10) == pytest.approx(0.05, abs=1e-4)
+    assert site_build.chi2_sf(0, 4) == 1.0
+
+
+def test_rank_models_stretches_ranks_of_partial_models():
+    def row(name, **wers):
+        return {"name": name, "scores": {k: {"wer": v} for k, v in wers.items()}}
+
+    rows = [row("a", x=0.1, y=0.1), row("b", x=0.2, y=0.2), row("c", x=0.3, y=0.3), row("d", x=0.05)]
+    ranked = site_build.rank_models(rows, ["x", "y"])
+    got = {it["row"]["name"]: (it["avg_rank"], it["n_sets"]) for it in ranked["items"]}
+    # x: d1 a2 b3 c4; y has three models, stretched from 1..3 to 1..4: a1 b2.5 c4
+    assert got == {"d": (1, 1), "a": (1.5, 2), "b": (2.75, 2), "c": (4, 2)}
+    assert ranked["cd"] == pytest.approx(site_build.nemenyi_q(4) * (4 * 5 / 12) ** 0.5)
+    ties = site_build.set_ranks([row("a", x=0.1), row("b", x=0.1), row("c", x=0.2)], "x")
+    assert ties == {0: 1.5, 1: 1.5, 2: 3}
+
+
+def test_cliques_are_maximal_runs():
+    ranked = {"items": [{"same": s} for s in ([0, 1, 2], [0, 1, 2], [0, 1, 2, 3], [2, 3])]}
+    assert site_build.cliques(ranked) == [(0, 2), (2, 3)]
 
 
 def test_mean_half_width_combines_the_sets():
