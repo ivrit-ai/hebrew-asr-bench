@@ -281,6 +281,16 @@ def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
     assert order == [it["row"]["name"] for it in rated["items"]]  # in Elo order, without the rating
 
 
+def test_ranking_names_drop_parentheses_unless_names_collide():
+    names = ["Whisper large-v3", "Whisper large-v3 (2025-05)", "Caspi 1.7B (Qwen3-ASR)", "Scribe v3 Live (real-time)"]
+    assert site_build.ranking_names(names) == {
+        "Whisper large-v3": "Whisper large-v3",
+        "Whisper large-v3 (2025-05)": "Whisper large-v3 (2025-05)",
+        "Caspi 1.7B (Qwen3-ASR)": "Caspi 1.7B",
+        "Scribe v3 Live (real-time)": "Scribe v3 Live",
+    }
+
+
 def test_elo_ratings():
     def row(name, **wers):
         return {"name": name, "scores": {k: {"wer": v} for k, v in wers.items()}}

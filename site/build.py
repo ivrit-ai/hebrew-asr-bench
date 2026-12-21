@@ -28,6 +28,7 @@ import math
 import re
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -378,6 +379,14 @@ def short_name(name: str) -> str:
     return re.sub(r"\s*\((real-time|streaming|requested as [^)]*)\)", "", name)
 
 
+def ranking_names(names: list[str]) -> dict[str, str]:
+    """Names for a ranking list: without parenthesised parts (date, base model, author), unless two names would then
+    be the same, as for two releases of one model. The full name is the tooltip."""
+    bare = {n: re.sub(r"\s*\([^)]*\)", "", n).strip() for n in names}
+    seen = Counter(bare.values())
+    return {n: b if seen[b] == 1 else short_name(n) for n, b in bare.items()}
+
+
 def price_text(price: float | None) -> str:
     return "—" if price is None else f"{price:.2f}"
 
@@ -396,16 +405,16 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
     current = [r for r in rows if not r["superseded"]]
     labels = [c["label"] for c in columns]
     wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
-    parts, shown = [], []
+    parts = []
     for title, sub, live in (
         ("תמלול כללי", "מעלים הקלטה ומקבלים תמלול", False),
         ("תמלול בזמן אמת", "הטקסט מופיע תוך כדי דיבור", True),
     ):
         rated = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)
-        items, n_all = rated["items"], rated["n_sets"]
+        items = rated["items"]
         if not items:
             continue
-        shown += [it["row"] for it in items]
+        names = ranking_names([it["row"]["name"] for it in items])
 
         def item(n: int, it: dict) -> str:
             row = it["row"]
@@ -416,12 +425,12 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
             return (
                 f'<li class="cat-{row["category"]}" title="{e(row["name"])}">'
                 f'<span class="rk-n">{n + 1}</span>'
-                f'<span class="rk-name"><bdi>{e(short_name(row["name"]))}</bdi>'
-                f'<span class="rk-tag">{CATEGORIES[row["category"]]}</span></span>{wers}</li>'
+                f'<span class="rk-name"><bdi>{e(names[row["name"]])}</bdi></span>'
+                f'<span class="rk-cat"><span class="rk-tag">{CATEGORIES[row["category"]]}</span></span>{wers}</li>'
             )
 
         head = (
-            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span>'
+            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span>סוג</span>'
             + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
             + "</div>"
         )
