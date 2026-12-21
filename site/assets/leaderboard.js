@@ -212,12 +212,10 @@
   // What each tab asks, in one sentence above the chart.
   const QUESTIONS = {
     price: "כמה עולה דיוק? מודלים מסחריים לפי מחיר המחירון שלהם לשעת אודיו. מודל בקוד פתוח לא מופיע כאן: אין לו מחירון, והעלות תלויה בשרת שמריצים עליו.",
-    first_final: "כמה מהר מופיע הטקסט? מודלים בזמן אמת, לפי הזמן מתחילת הדיבור עד שמגיע הטקסט הסופי הראשון.",
     finalize: "כמה מחכים כשמפסיקים לדבר? מודלים בזמן אמת, לפי הזמן מסוף הדיבור עד שמגיע הטקסט הסופי, בקטעים קצרים.",
   };
   const X_TITLES = {
     price: "מחיר לשעת אודיו ($, סולם לוגריתמי) ← זול יותר",
-    first_final: "שניות מתחילת הדיבור עד טקסט סופי ראשון, חציון ← מהיר יותר",
     finalize: "שניות מסוף הדיבור עד הטקסט הסופי, חציון ← מהיר יותר",
   };
 
@@ -528,12 +526,5 @@
     if (dotsBox.clientWidth !== dotsWidth) { dotsWidth = dotsBox.clientWidth; requestAnimationFrame(drawDots); }
   }).observe(dotsBox);
 
-  const legend = document.createElement("ul");
-  legend.className = "legend";
-  Object.entries(CAT_NAMES).forEach(([k, v]) => {
-    const li = document.createElement("li");
-    li.className = k; li.textContent = v; legend.appendChild(li);
-  });
-  box.after(legend);
   drawChart();
 })();

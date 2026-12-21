@@ -172,11 +172,6 @@ figcaption { color: var(--muted-ink); font-size: .85rem; margin-top: var(--space
 .chart-legend .key { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .scatter .frontier { fill: none; stroke: var(--muted-ink); stroke-width: 1; stroke-dasharray: 4 4; }
 .scatter .empty-msg { fill: var(--muted-ink); font-size: 14px; }
-.legend { display: flex; gap: var(--space-3); font-size: .85rem; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
-.legend li::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-inline-end: .35rem; vertical-align: -.05rem; }
-.legend .open::before { background: var(--cat-open); }
-.legend .commercial::before { background: var(--cat-commercial); }
-.legend .audio-llm::before { background: var(--cat-audio-llm); }
 
 /* Dot plot: one column per model, one mark per test set */
 .dots-frame { position: relative; border: var(--rule-width) solid var(--line); }

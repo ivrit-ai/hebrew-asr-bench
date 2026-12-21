@@ -348,7 +348,8 @@ def test_realtime_table_shows_one_set_at_a_time(tmp_path):
     assert shown == ["fleurs"]  # timing_default in datasets.yaml; the rest are hidden
     body = table.split('data-set="fleurs">')[1].split("</tbody>")[0]
     last = body.split("<tr>")[-1]
-    assert "Scribe v3 Live" in last and last.count(">—</td>") >= 7
+    assert "Scribe v3 Live" in last and last.count(">—</td>") >= 6
+    assert ">קטעים<" not in table and "WER בסט" not in table
 
 
 def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):

@@ -594,14 +594,13 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
                 for key in ("median", "p90")
             ]
             score = r["scores"].get(label)
-            n = (first.get("n") or 0, end.get("n") or 0)
-            count = f"<bdi>{n[0]} / {n[1]}</bdi>" if any(n) else "—"
-            order = (not any(n), first.get("median") is None, first.get("median") or 0, end.get("median") or 0)
+            measured = bool(first.get("n") or end.get("n"))
+            order = (not measured, first.get("median") is None, first.get("median") or 0, end.get("median") or 0)
             lines.append(
                 (
                     order,
                     f'<tr><th scope="row" class="name"><bdi>{e(short_name(r["name"]))}</bdi></th>{"".join(cells)}'
-                    f'<td class="num">{count}</td><td class="num">{pct(score["wer"] if score else None)}</td>'
+                    f'<td class="num">{pct(score["wer"] if score else None)}</td>'
                     f'<td class="num">{price_text(r["usd_per_hour"])}</td></tr>',
                 )
             )
@@ -623,8 +622,7 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
       <thead>
         <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">טקסט ראשון</th>
         <th scope="colgroup" colspan="2" class="ds">טקסט סופי ראשון</th><th scope="colgroup" colspan="2" class="ds">המתנה אחרי סוף הדיבור</th>
-        <th scope="col" rowspan="2" class="ds" title="קטעים במדידת הטקסט הראשון / במדידת ההמתנה">קטעים</th>
-        <th scope="col" rowspan="2" class="ds">WER בסט</th><th scope="col" rowspan="2" class="ds">$ לשעה</th></tr>
+        <th scope="col" rowspan="2" class="ds">WER</th><th scope="col" rowspan="2" class="ds">$ לשעה</th></tr>
         <tr>{pair * 3}</tr>
       </thead>
       {"".join(bodies)}
