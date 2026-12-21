@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>לידרבורד תמלול עברית | ivrit.ai</title>
-  <meta name="description" content="השוואת דיוק של מודלי תמלול פתוחים ומסחריים לעברית, על סטי בדיקה ציבוריים. WER, מחיר ומהירות.">
+  <title>דירוג מודלים לתמלול בעברית | ivrit.ai</title>
+  <meta name="description" content="השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.">
   <meta name="theme-color" content="#f7f6f3">
   <link rel="canonical" href="{{BASE_URL}}/">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
@@ -20,18 +20,18 @@
 </head>
 <body>
 {{DEMO_BANNER}}
-<a class="skip-link" href="#board">דלג לטבלה</a>
+<a class="skip-link" href="#board">דילוג לכל התוצאות</a>
 <header class="site-header">
   <div class="header-inner">
     <a class="site-brand" href="https://www.ivrit.ai/"><img src="assets/mark.svg" alt="" width="42" height="42"><span dir="ltr">ivrit.ai</span></a>
     <nav class="primary-nav" aria-label="ניווט ראשי">
       <a href="#ranking">דירוג</a>
       <a href="#samples">דוגמאות</a>
-      <a href="#sets">סטי בדיקה</a>
-      <a href="#board">טבלה</a>
-      <a href="#realtime">זמן אמת</a>
-      <a href="#method">שיטה</a>
-      <a href="#contribute">תרומה</a>
+      <a href="#sets">מערכי בדיקה</a>
+      <a href="#board">כל התוצאות</a>
+      <a href="#realtime">זמני תגובה</a>
+      <a href="#method">שיטת הבדיקה</a>
+      <a href="#contribute">תרומה למיזם</a>
       <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="הקוד ב-GitHub" title="הקוד ב-GitHub"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
       <a class="button button-primary" href="https://app.ivrit.ai/">תמלול חופשי</a>
     </nav>
@@ -40,26 +40,27 @@
 
 <main>
   <div class="intro">
-    <h1>לידרבורד תמלול עברית</h1>
-    <p class="lead">ברוכים הבאים לטבלת ההשוואה למודלים לזיהוי דיבור בעברית! זהו מיזם קהילתי למעקב אחר הביצועים של מודלים שונים ולהשוואה ביניהם.</p>
-    <p class="lead">הטבלה מתוחזקת על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם לקידום טכנולוגיות בינה מלאכותית בעברית.</p>
-    <p class="meta">{{N_MODELS}} מודלים · {{N_SETS}} סטי בדיקה · התוצאות עודכנו ב-{{UPDATED}} · <a href="leaderboard.json">JSON</a> · <a href="leaderboard.csv">CSV</a></p>
+    <h1>דירוג מודלים לתמלול בעברית</h1>
+    <p class="lead">השוואת ביצועי מודלים לתמלול בעברית במגוון סוגי הקלטות.</p>
+    <p class="lead">הדירוג מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.</p>
+    <p class="meta">{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · הורדת התוצאות: <a href="leaderboard.json">JSON</a> · <a href="leaderboard.csv">CSV</a></p>
   </div>
 
   <section id="ranking" class="block wide">
     <h2>דירוג המודלים</h2>
-    <p class="muted rk-intro">המודלים הטובים ביותר על פני כמה סטי בדיקה, לפי שיעור שגיאות מילים (WER, באחוזים). נמוך יותר עדיף.</p>
+    <p class="muted rk-intro">דירוג המודלים לפי ביצועיהם במערכי הבדיקה. התוצאות מוצגות באחוזים של שיעור השגיאות במילים (WER). ככל שהשיעור נמוך יותר, התמלול מדויק יותר.</p>
+    <p class="muted small rk-intro">סדר המודלים נקבע בדירוג Elo על פני כל {{N_SETS}} מערכי הבדיקה: בכל מערך, כל שני מודלים שנבדקו בו מושווים זה לזה, ומנצח המודל עם שיעור השגיאות הנמוך יותר. מודל שלא נבדק בכל המערכים מדורג לפי המערכים שבהם נבדק, ולכן ייתכן שהוא מופיע כאן גבוה אף שאין לו ממוצע בטבלה המלאה. כאן מוצגים ארבעה מערכים בלבד, לשם הקיצור; התוצאות בכולם ב<a href="#board">טבלה המלאה</a>. הסימן — מציין שהמודל לא נבדק במערך. <a href="#method">פירוט שיטת הדירוג</a></p>
     {{RANKING}}
   </section>
 
   {{SAMPLES}}
 
   <section id="sets" class="block wide">
-    <h2>סטי הבדיקה</h2>
+    <h2>מערכי הבדיקה</h2>
     <ul class="sets">
 {{SETS}}
     </ul>
-    <p class="muted small">קובצי ה-<a href="leaderboard.json">JSON</a> וה-<a href="leaderboard.csv">CSV</a> כוללים גם גרסאות קודמות של מודלים, ואת אותם סטים בגרסאות תמלול אחרות. הן לא נספרות בממוצע.</p>
+    <p class="muted small">קובצי <a href="leaderboard.json">JSON</a> ו-<a href="leaderboard.csv">CSV</a> כוללים גם תוצאות של גרסאות קודמות של המודלים ושל גרסאות נוספות של מערכי הבדיקה (בלי סינון, או עם תמלול ידני אחר), שאינן נכללות בממוצע ובדירוג.</p>
   </section>
 
   <section id="board" class="block wide">
@@ -67,13 +68,13 @@
     <div class="controls filters" role="group" aria-label="סינון">
       {{CATEGORY_FILTER}}
       {{MODE_FILTER}}
-      <label class="search"><span class="screen-reader-text">חיפוש מודל</span><input type="search" id="q" placeholder="חיפוש מודל" dir="auto"></label>
+      <label class="search"><span class="screen-reader-text">חיפוש לפי שם המודל</span><input type="search" id="q" placeholder="חיפוש לפי שם המודל" dir="auto"></label>
       <span id="shown-count" class="muted small" role="status"></span>
     </div>
-    <p class="scroll-hint muted small">אפשר לגלול את הטבלה הצידה כדי לראות את כל הסטים.</p>
+    <p class="scroll-hint muted small">גללו הצידה לצפייה בכל התוצאות.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="כל התוצאות">
       <table id="lb">
-        <caption class="screen-reader-text">שיעור שגיאות מילים (WER, באחוזים) לפי מודל וסט בדיקה. לחיצה על כותרת ממיינת.</caption>
+        <caption class="screen-reader-text">שיעור השגיאות במילים (WER, באחוזים) לפי מודל ומערך בדיקה. לחצו על כותרת עמודה כדי למיין לפיה.</caption>
         <thead><tr>{{HEAD_COLS}}</tr></thead>
         <tbody>
 {{ROWS}}
@@ -81,39 +82,51 @@
       </table>
     </div>
     {{NOTES}}
-    <p class="muted small">WER באחוזים, נמוך יותר עדיף. רקע כהה יותר: רחוק יותר מהטוב ביותר באותו סט. "חלקי": חסרות תוצאות בחלק מהסטים, ולכן אין ממוצע. מודל שפה מוצג עם ההנחיה הטובה ביותר מתוך שלוש. מחירי מחירון מ-{{PRICING_DATE}}.</p>
+    <ul class="table-notes muted small">
+      <li>לחצו על כותרת עמודה כדי למיין לפיה.</li>
+      <li>התוצאות באחוזים. ככל ששיעור השגיאות נמוך יותר, התמלול מדויק יותר. צבע כהה מציין שיעור שגיאות גבוה יותר ביחס לתוצאה הטובה באותו מערך בדיקה.</li>
+      <li>הממוצע מחושב רק למודלים שנבדקו בכל {{N_SETS}} המערכים. למודל שחסרות לו תוצאות מופיע "תוצאות חלקיות", והוא מדורג בראש העמוד לפי המערכים שבהם נבדק.</li>
+      <li>הסימן — מציין שהמודל לא נבדק במערך, או, בעמודת המחיר, שאין לו מחירון: מודל פתוח, או מחיר שעוד לא נבדק. מחיר חסר אינו מחיר אפס.</li>
+      <li>המחירים בדולרים לשעת הקלטה, לפי מחירוני הספקים ב-{{PRICING_DATE}}.</li>
+    </ul>
   </section>
 
   <section id="chart" class="block wide">
-    <h2>דיוק מול עלות ומהירות</h2>
+    <h2>דיוק, מחיר וזמני תגובה</h2>
     <div class="tabs chart-tabs" role="tablist" aria-label="מה משווים">
       <button type="button" role="tab" id="axis-price" data-axis="price" aria-controls="chart-panel" aria-selected="true">מחיר</button>
-      <button type="button" role="tab" id="axis-finalize" data-axis="finalize" aria-controls="chart-panel" aria-selected="false" tabindex="-1">המתנה בסוף הדיבור</button>
+      <button type="button" role="tab" id="axis-finalize" data-axis="finalize" aria-controls="chart-panel" aria-selected="false" tabindex="-1">זמן עד תמלול סופי</button>
     </div>
     <div id="chart-panel" role="tabpanel" aria-labelledby="axis-price">
       <p id="chart-question" class="chart-question"></p>
       <div class="controls chart-controls" role="group" aria-label="הגדרות הגרף">
-        <label>דיוק לפי <select id="y-axis"></select></label>
+        <label>מערך בדיקה <select id="y-axis"></select></label>
         <ul id="chart-legend" class="chart-legend" aria-label="מקרא"></ul>
       </div>
       <figure>
         <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
-        <figcaption id="chart-note" class="muted small">כל נקודה היא מודל, ולמטה ושמאלה עדיף. הקו המקווקו מחבר את המודלים שאין מודל אחר טוב מהם בשני הצירים. RT = זמן אמת. ריחוף מעל נקודה מראה את השם המלא ואת הערכים. שם שאין לו מקום לא נכתב, והנקודה שלו עדיין בגרף. הגרף מציג את המודלים שעוברים את הסינון בטבלה "כל התוצאות".</figcaption>
+        <figcaption id="chart-note" class="muted small">כל נקודה מייצגת מודל. ככל שהיא נמוכה ושמאלית יותר, המודל מדויק יותר ו<span id="chart-better">זול יותר</span>. הקו המקווקו מחבר את המודלים שאין מודל אחר שטוב מהם במדד אחד ואינו גרוע מהם במדד השני. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלת כל התוצאות</a>.</figcaption>
       </figure>
     </div>
   </section>
 
   <section id="dots" class="block wide">
-    <h2>כל המודלים, כל הסטים</h2>
+    <h2>ביצועי המודלים לפי מערך בדיקה</h2>
     <div class="controls" role="group" aria-label="הגדרות הגרף">
-      <label>סדר והדגשה לפי <select id="dots-order"></select></label>
+      <label>מיון לפי <select id="dots-order"></select></label>
     </div>
     <figure>
       <div class="dots-frame">
         <div id="dots-scroll" class="dots-scroll" dir="ltr"></div>
         <div id="dots-tip" class="dots-tip" hidden></div>
       </div>
-      <figcaption>כל עמודה היא מודל, כל נקודה היא סט בדיקה, והקו האופקי הקצר הוא הממוצע. למטה עדיף. המודלים מסודרים לפי דירוג Elo; בחירת סט מסדרת אותם לפיו ומדגישה אותו. תוצאה מעל 40% מסומנת במשולש בראש הגרף, והערך שלה כתוב מעליו. RT = זמן אמת. באפור: מודלים עם תוצאות חלקיות.</figcaption>
+      <figcaption>
+        <p>כל עמודה מייצגת מודל וכל נקודה מייצגת את שיעור השגיאות באחד ממערכי הבדיקה. הקו האופקי מציין את הממוצע. אפשר למיין את המודלים לפי הדירוג הכללי או לפי מערך בדיקה מסוים, שיודגש בגרף.</p>
+        <ul class="table-notes muted small">
+          <li>משולש: תוצאה מעל 40%, והערך שלה כתוב מעליו.</li>
+          <li>אפור: מודל עם תוצאות חלקיות.</li>
+        </ul>
+      </figcaption>
     </figure>
   </section>
 
@@ -121,19 +134,33 @@
   {{SLICES}}
 
   <section id="method" class="block">
-    <h2>איך מודדים</h2>
-    <p>כל מודל מתמלל את אותם קבצים. התמלול והתמלול הידני עוברים אותו נרמול (הסרת ניקוד, פיסוק ותווים מיוחדים), ואז נספרות המילים שהוחלפו, נוספו או חסרו, מחולק במספר המילים בתמלול הידני. רווח הסמך (95%) מחושב בדגימה חוזרת של קטעים.</p>
-    <p>הקוד, ההגדרות וסיכום התוצאות נמצאים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
-    <p>במודלים של זמן אמת האודיו נשלח בקצב דיבור רגיל.</p>
+    <h2>שיטת הבדיקה</h2>
+    <h3>מדידת שיעור השגיאות</h3>
+    <p>תמלולי המודלים מושווים לתמלולים הידניים של אותן הקלטות. לפני ההשוואה מוסרים ניקוד, סימני פיסוק ותווים מיוחדים משני התמלולים.</p>
+    <p>שיעור השגיאות במילים (WER) מחושב על ידי חלוקת מספר ההחלפות, ההשמטות והתוספות של מילים במספר המילים בתמלול הידני. שיעור השגיאות עשוי לעלות על 100% כאשר המודל מוסיף לתמלול מילים רבות שלא נאמרו בהקלטה.</p>
+    <p>רווחי הסמך ברמת 95% מחושבים באמצעות דגימה חוזרת של קטעי ההקלטה (Bootstrap).</p>
+    <h3>מה שיעור השגיאות אינו מודד</h3>
+    <p>מדד WER אינו מבחין בין שגיאות המשנות את משמעות הטקסט לבין טעויות כתיב קלות, וסופר גם הבדלי כתיב שלא הוסרו בנרמול. כמו כן, הוא אינו מודד את איכות הפיסוק או את חלוקת הטקסט בין הדוברים.</p>
+    <h3>חישוב הממוצע</h3>
+    <p>הממוצע הוא ממוצע פשוט של שיעורי השגיאות ב-{{N_SETS}} מערכי הבדיקה: לכל מערך משקל שווה, ללא תלות במספר הקטעים או במשך ההקלטות שבו. הממוצע מוצג רק למודלים שנבדקו בכל המערכים, משום שממוצע על מערכים שונים אינו בר השוואה.</p>
+    <h3>קביעת הדירוג</h3>
+    <p>הדירוג בראש העמוד מבוסס על שיטת Elo, כמו בדירוגי שחמט. בכל מערך בדיקה, כל שני מודלים שנבדקו בו נחשבים כמי ששיחקו משחק אחד, והמנצח הוא המודל עם שיעור השגיאות הנמוך יותר (תוצאה שווה נחשבת לחצי ניצחון לכל אחד). מכל המשחקים מחושב דירוג לכל מודל במודל Bradley–Terry, השיטה שמאחורי דירוג Elo של Chatbot Arena. הדירוג מחושב בנפרד לתמלול הקלטות ולתמלול בזמן אמת.</p>
+    <p>מודל שלא נבדק בחלק מהמערכים משחק רק במערכים שבהם נבדק, מול המודלים שנבדקו בהם. כך אפשר לדרג גם אותו, אבל דירוגו מבוסס על פחות השוואות ולכן ודאי פחות. הדירוג מתחשב רק בשאלה איזה מודל טוב יותר בכל מערך, ולא בגודל הפער, ולכן הוא עשוי להיות שונה מהסדר לפי הממוצע.</p>
+    <h3>מודלי שפה כלליים</h3>
+    <p>מודלי השפה הכלליים נבדקו בשלוש הנחיות לתמלול: בלי הנחיה, הנחיה באנגלית והנחיה בעברית. לכל מודל נבחרה הנחיה אחת לכל מערכי הבדיקה: זו שהניבה את הממוצע הנמוך ביותר. הבחירה נעשתה על אותם מערכי בדיקה שעליהם מדווחות התוצאות, ולכן התוצאות של מודלים אלה נוטות מעט לטובתם. הממוצע של כל הנחיה מופיע בחלונית שליד שם ההנחיה בטבלה.</p>
+    <h3>תמלול בזמן אמת</h3>
+    <p>בבדיקת מודלים לתמלול בזמן אמת, ההקלטות נשלחות בקצב דיבור רגיל.</p>
+    <h3>שחזור התוצאות</h3>
+    <p>קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
   </section>
 
   <section id="contribute" class="block">
     <h2>רוצים לתרום?</h2>
-    <p>יש לכם סט בדיקה בעברית, או מודל שכדאי להוסיף? נשמח לשמוע:</p>
+    <p>מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.</p>
     <ul>
-      <li>לפתוח <a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">Pull Request ב-GitHub</a></li>
-      <li>לשלוח מייל ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></li>
-      <li>לכתוב לנו ב<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ</a></li>
+      <li>הציעו שינוי ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a></li>
+      <li>כתבו לנו ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></li>
+      <li>הצטרפו ל<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ שלנו</a></li>
     </ul>
   </section>
 </main>
@@ -142,13 +169,13 @@
   <div class="footer-inner">
     <div class="footer-top">
       <a class="site-brand" href="https://www.ivrit.ai/"><span dir="ltr">ivrit.ai</span></a>
-      <p>מיזם ללא מטרות רווח לקידום התמיכה בעברית בבינה מלאכותית.</p>
+      <p>מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.</p>
     </div>
     <nav class="footer-links" aria-label="קישורים נוספים">
-      <a href="https://www.ivrit.ai/">האתר</a>
+      <a href="https://www.ivrit.ai/">אתר ivrit.ai</a>
       <a href="https://app.ivrit.ai/">תמלול חופשי</a>
-      <a href="https://huggingface.co/ivrit-ai">מאגרי מידע ומודלים</a>
-      <a href="https://github.com/ivrit-ai/hebrew-asr-bench">קוד הבנצ'מרק</a>
+      <a href="https://huggingface.co/ivrit-ai">מאגרי נתונים ומודלים</a>
+      <a href="https://github.com/ivrit-ai/hebrew-asr-bench">קוד הבדיקה</a>
       <a href="llms.txt">llms.txt</a>
     </nav>
     <p class="hosted" dir="ltr">Proudly hosted on <a href="https://xhostd.com">xhostd</a></p>

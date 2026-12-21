@@ -1,5 +1,5 @@
 {
-  "title": "וואטסאפ: הארון",
+  "title": "הודעה קולית: הארון",
   "dataset": "ivrit_ai_eval_whatsapp",
   "clip_id": 39,
   "audio": "ivrit_ai_eval_whatsapp-39.mp3",
@@ -468,5 +468,5 @@
       "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. בית יש את הישן שהוא בעקרון עדיין יכול לעבוד. פשוט קצת לא נוח אבל הוא בעיקרון עובד."
     }
   ],
-  "audio_license": "הקלטה של מתנדבים מתוך ivrit-ai/eval-whatsapp, מפורסמת על ידי ivrit.ai"
+  "audio_license": "הקלטת מתנדבים מתוך מאגר eval-whatsapp של ivrit.ai."
 }

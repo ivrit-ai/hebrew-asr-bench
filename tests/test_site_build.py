@@ -259,16 +259,17 @@ def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
     out, _ = build(tmp_path)
     ranking = (out / "index.html").read_text(encoding="utf-8").split('id="ranking"')[1].split("</section>")[0]
     files, live = ranking.split('<div class="rk">')[1:]
-    assert "תמלול כללי" in files and "תמלול בזמן אמת" in live  # batch first, real-time under it
+    assert "תמלול הקלטות" in files and "תמלול בזמן אמת" in live  # batch first, real-time under it
     assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
     assert "Scribe v3 Live" in live
     chirp = re.search(r'<li class="[^"]*"[^>]*>(?:(?!</li>).)*Google Chirp 3</bdi>(?:(?!</li>).)*</li>', files).group(0)
-    assert '<span class="rk-tag">מסחרי</span>' in chirp and "4/5" not in chirp  # rated on its sets, not flagged
+    assert '<span class="rk-tag">שירות מסחרי</span>' in chirp and "4/5" not in chirp  # rated on its sets, not flagged
     assert chirp.count('class="rk-wer"') == 4 and '<span class="rk-wer">—</span>' in chirp
     head = files.split('<div class="rk-head"')[1].split("</div>")[0]
     sets = re.findall(r'<span class="rk-wer"><bdi>(.*?)</bdi>', head)
     assert sets == ["eval-d1", "eval-whatsapp", "SASpeech", "FLEURS, נקי"]
-    assert "Elo" not in ranking and "$" not in ranking and "<svg" not in ranking
+    lists = "".join(re.findall(r'<ol class="rk-list".*?</ol>', ranking))
+    assert "$" not in ranking and "<svg" not in ranking and "Elo" not in lists  # the method is told, not the ratings
     order = re.findall(r'<li class="[^"]*" title="([^"]*)">', files)
     data = site_build.collect(
         load_summary(),
@@ -419,3 +420,22 @@ def test_rebuild_removes_old_files(tmp_path):
     (out / "assets" / "old.js").write_text("", encoding="utf-8")
     build(tmp_path)
     assert not (out / "assets" / "old.js").exists() and (out / "assets" / "leaderboard.js").exists()
+
+
+def test_example_labels_follow_the_ranking():
+    def row(key, category, mode="batch", avg=None):
+        return {"key": key, "category": category, "mode": mode, "avg": avg, "superseded": False}
+
+    # "top" has no mean (a set is missing) but leads the batch ranking: it, not the best mean, is the leader.
+    pairs = [({}, row("mean-best", "commercial", avg=0.1)), ({}, row("top", "commercial")),
+             ({}, row("open", "open", avg=0.2)), ({}, row("live", "commercial", "realtime", avg=0.15))]
+    by_mode = {"top": 0, "mean-best": 1, "open": 2, "live": 0}
+    overall = {"top": 0, "mean-best": 1, "live": 2, "open": 3}
+    picks = site_build.featured(pairs, by_mode, overall)
+    assert picks[1] == "המודל המסחרי המוביל" and picks[2] == "המודל הפתוח המוביל"
+    assert picks[3] == "המוביל בתמלול בזמן אמת" and 0 not in picks  # middle and bottom of four are already picked
+
+
+def test_duration_in_minutes_under_an_hour():
+    assert site_build.duration(0.3) == "כ-18 דקות"
+    assert site_build.duration(1) == "כשעה" and site_build.duration(1.4) == "1.4 שעות"

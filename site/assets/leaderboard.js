@@ -6,7 +6,7 @@
   const table = document.getElementById("lb");
   const tbody = table.tBodies[0];
   const rows = Array.from(tbody.rows).filter((r) => r.dataset.cat);
-  const CAT_NAMES = { open: "קוד פתוח", commercial: "מסחרי", "audio-llm": "מודל שפה" };
+  const CAT_NAMES = { open: "מודל פתוח", commercial: "שירות מסחרי", "audio-llm": "מודל שפה כללי" };
 
   let sortedBy = table.querySelector("th.avg").cellIndex;
 
@@ -130,10 +130,10 @@
     const bar = document.createElement("div");
     bar.className = "controls sample-controls";
     const sortLabel = document.createElement("label");
-    sortLabel.textContent = "סדר ";
+    sortLabel.textContent = "מיון לפי ";
     const sortSelect = document.createElement("select");
-    sortSelect.add(new Option("לפי הדירוג", "rank"));
-    sortSelect.add(new Option("מהכי פחות שגיאות להכי הרבה", "errors"));
+    sortSelect.add(new Option("דירוג כללי", "rank"));
+    sortSelect.add(new Option("מספר השגיאות", "errors"));
     sortLabel.append(sortSelect);
     const pick = document.createElement("details");
     pick.className = "pick";
@@ -156,7 +156,7 @@
     function applySamples() {
       const chosen = new Set(boxes.filter((b) => b.checked).map((b) => b.value));
       const byErrors = sortSelect.value === "errors";
-      summary.textContent = chosen.size ? `מודלים: ${chosen.size} נבחרו` : "מודלים: כולם";
+      summary.textContent = chosen.size ? `בחירת מודלים: ${chosen.size} נבחרו` : "בחירת מודלים: כל המודלים";
       clips.forEach((c) => {
         if (!chosen.size && !byErrors) {
           c.items.forEach((li, i) => { li.hidden = false; c.homes[i].append(li); });
@@ -188,7 +188,7 @@
   const box = document.getElementById("scatter");
   const SVG = "http://www.w3.org/2000/svg";
 
-  const avgOption = new Option("ממוצע על כל הסטים", "avg");
+  const avgOption = new Option("ממוצע כל מערכי הבדיקה", "avg");
   ySelect.add(avgOption);
   data.columns.forEach((c) => ySelect.add(new Option(c.name, c.label)));
   ySelect.addEventListener("change", drawChart);
@@ -211,13 +211,15 @@
 
   // What each tab asks, in one sentence above the chart.
   const QUESTIONS = {
-    price: "כמה עולה דיוק? מודלים מסחריים לפי מחיר המחירון שלהם לשעת אודיו. מודל בקוד פתוח לא מופיע כאן: אין לו מחירון, והעלות תלויה בשרת שמריצים עליו.",
-    finalize: "כמה מחכים כשמפסיקים לדבר? מודלים בזמן אמת, לפי הזמן מסוף הדיבור עד שמגיע הטקסט הסופי, בקטעים קצרים.",
+    price: "השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב, ולכן הם אינם מוצגים כאן.",
+    finalize: "השוואת מודלים לתמלול בזמן אמת לפי זמן ההמתנה החציוני לתמלול הסופי לאחר סיום הדיבור, בקטעים קצרים מ-10 שניות.",
   };
   const X_TITLES = {
-    price: "מחיר לשעת אודיו ($, סולם לוגריתמי) ← זול יותר",
-    finalize: "שניות מסוף הדיבור עד הטקסט הסופי, חציון ← מהיר יותר",
+    price: "מחיר לשעת הקלטה ($, סולם לוגריתמי) ← זול יותר",
+    finalize: "שניות מסוף הדיבור עד התמלול הסופי, חציון ← מהיר יותר",
   };
+  const BETTER = { price: "זול יותר", finalize: "מהיר יותר" };
+  const better = document.getElementById("chart-better");
 
   // The set to take latency from: the chosen one, or the default if it has none (a set scored from another's run).
   function timingSet(label) {
@@ -249,16 +251,17 @@
   }
 
   // Names short enough to sit next to a point: without parenthesised parts, unless two would then be the same.
-  // "RT" marks a real-time model, as in the dot plot.
+  // "זמן אמת" marks a real-time model, as in the dot plot.
   function shortNames(rows) {
     // A real-time version keeps a short mark, so it does not take the name of its batch version.
-    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, " RT").replace(/\s*\([^)]*\)/g, "").trim());
+    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, " · זמן אמת").replace(/\s*\([^)]*\)/g, "").trim());
     return new Map(rows.map((r, i) => [r, bare.filter((b) => b === bare[i]).length > 1 ? r.name : bare[i]]));
   }
 
   function drawChart() {
     const yLabel = ySelect.value;
     question.textContent = QUESTIONS[axis];
+    if (better) better.textContent = BETTER[axis];
     const points = data.rows
       .filter((r) => visible(r.category, r.mode, r.name))
       .map((r) => ({ r, x: xValue(r, axis, yLabel), y: yLabel === "avg" ? r.avg : r.wer[yLabel] }))
@@ -330,7 +333,7 @@
     points.forEach((p) => {
       const g = el("g", {}, svg);
       el("circle", { class: "pt " + p.r.category, cx: sx(p.x), cy: sy(p.y), r: 6 }, g);
-      const xText = axis === "price" ? "$" + p.x.toFixed(2) + " לשעה" : p.x.toFixed(2) + " שניות";
+      const xText = axis === "price" ? "$" + p.x.toFixed(2) + " לשעת הקלטה" : p.x.toFixed(2) + " שניות";
       el("title", {}, g, `${p.r.name} · ${CAT_NAMES[p.r.category]}\nWER ${(p.y * 100).toFixed(1)}% · ${xText}`);
       p.cx = sx(p.x); p.cy = sy(p.y);
     });
@@ -374,11 +377,11 @@
     const rt = /\((real-time|streaming)\)/.test(name);
     let s = name.replace(/\s*\((real-time|streaming|requested as [^)]*)\)/g, "").replace(/^.*\//, "").replace(/^ivrit-ai Whisper /, "ivrit-ai ");
     if (s.length > 36) s = s.slice(0, 35) + "…";
-    return s + (rt ? " · RT" : "");
+    return s + (rt ? " · זמן אמת" : "");
   }
 
   orderSelect.add(new Option("דירוג Elo", "elo"));
-  orderSelect.add(new Option("ממוצע על כל הסטים", "avg"));
+  orderSelect.add(new Option("ממוצע כל מערכי הבדיקה", "avg"));
   data.columns.forEach((c) => orderSelect.add(new Option(c.name, c.label)));
 
   function drawDots() {
@@ -410,7 +413,7 @@
     const plotRight = m.left + colW * models.length;
     const sy = (v) => m.top + ph - (v / yMax) * ph;
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: 0, direction: "ltr",
-      "aria-label": "WER של כל מודל בכל סט בדיקה. אותם מספרים מופיעים בטבלה שמעל. חצים ימינה ושמאלה עוברים בין מודלים." }, dotsBox);
+      "aria-label": "שיעור השגיאות של כל מודל בכל מערך בדיקה. אותם מספרים מופיעים בטבלה שמעל. החצים ימינה ושמאלה עוברים בין מודלים." }, dotsBox);
 
     // Drawn in layers: column hit areas (highlight), then grid, then marks.
     const hits = el("g", {}, svg), grid = el("g", { class: "grid" }, svg), marks = el("g", {}, svg);

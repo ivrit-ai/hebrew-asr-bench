@@ -37,12 +37,12 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 SUPPORTED_SCHEMA = 1
 CATEGORIES = {
-    "open": "קוד פתוח",
-    "commercial": "מסחרי",
-    "audio-llm": "מודל שפה",
+    "open": "מודל פתוח",
+    "commercial": "שירות מסחרי",
+    "audio-llm": "מודל שפה כללי",
 }
 STATUSES = {"active", "legacy"}
-MODES = {"batch": "קבצים", "realtime": "זמן אמת"}
+MODES = {"batch": "הקלטות", "realtime": "זמן אמת"}
 PROMPTS = {"empty": "בלי הנחיה", "en": "הנחיה באנגלית", "he": "הנחיה בעברית"}
 # Engine file prefix -> provider name used in pricing.yaml.
 PROVIDERS = {
@@ -364,10 +364,10 @@ def word_diff(reference: str, hypothesis: str) -> tuple[str, int]:
             out.append(e(" ".join(hyp[b0:b1])))
         elif op == "insert":
             errors += b1 - b0
-            out.append(f'<ins title="מילה עודפת">{e(" ".join(hyp[b0:b1]))}</ins>')
+            out.append(f'<ins title="מילה שנוספה">{e(" ".join(hyp[b0:b1]))}</ins>')
         elif op == "delete":
             errors += a1 - a0
-            out.append(f'<del title="מילה חסרה">{e(" ".join(ref[a0:a1]))}</del>')
+            out.append(f'<del title="מילה שהושמטה">{e(" ".join(ref[a0:a1]))}</del>')
         else:
             errors += max(a1 - a0, b1 - b0)
             out.append(f'<mark title="במקום: {e(" ".join(ref[a0:a1]))}">{e(" ".join(hyp[b0:b1]))}</mark>')
@@ -407,8 +407,8 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
     wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
     parts = []
     for title, sub, live in (
-        ("תמלול כללי", "מעלים הקלטה ומקבלים תמלול", False),
-        ("תמלול בזמן אמת", "הטקסט מופיע תוך כדי דיבור", True),
+        ("תמלול הקלטות", "תמלול של הקלטות קיימות.", False),
+        ("תמלול בזמן אמת", "התמלול מתקבל תוך כדי דיבור.", True),
     ):
         rated = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)
         items = rated["items"]
@@ -430,7 +430,7 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
             )
 
         head = (
-            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span>סוג</span>'
+            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span>סוג המודל</span>'
             + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
             + "</div>"
         )
@@ -438,17 +438,17 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
         if len(items) > RANKING_SIZE:
             rest = "".join(item(n, it) for n, it in enumerate(items) if n >= RANKING_SIZE)
             body += (
-                f'<details class="rk-more"><summary>עוד {len(items) - RANKING_SIZE} מודלים</summary>'
+                f'<details class="rk-more"><summary>הצגת {len(items) - RANKING_SIZE} מודלים נוספים</summary>'
                 f'<ol class="rk-list" start="{RANKING_SIZE + 1}">{rest}</ol></details>'
             )
-        note = '<p class="small"><a href="#realtime">זמני התגובה של המודלים בזמן אמת</a></p>' if live else ""
+        note = '<p class="small"><a href="#realtime">השוואת זמני התגובה</a></p>' if live else ""
         parts.append(
             f'<div class="rk"><h3>{title}</h3><p class="muted small rk-sub">{sub}</p>'
             f'<div class="rk-table" style="--wer-cols: {len(wer_cols)}">{body}{note}</div></div>'
         )
     if not parts:
         return '<p class="muted">אין עדיין תוצאות.</p>'
-    more = '<p class="rk-all small"><a href="#board">כל המודלים וכל סטי הבדיקה בטבלה המלאה ↓</a></p>'
+    more = '<p class="rk-all small"><a href="#board">לכל התוצאות ↓</a></p>'
     return "".join(parts) + more
 
 
@@ -456,9 +456,9 @@ def render_head(columns: list[dict]) -> str:
     cells = [
         '<th scope="col" class="rank">#</th>',
         '<th scope="col" class="name">מודל</th>',
-        '<th scope="col">סוג</th>',
-        '<th scope="col">אופן</th>',
-        '<th scope="col" class="ds avg"><button type="button">ממוצע</button></th>',
+        '<th scope="col">סוג המודל</th>',
+        '<th scope="col">אופן התמלול</th>',
+        '<th scope="col" class="ds avg"><button type="button">WER ממוצע</button></th>',
     ]
     for col in columns:
         title = col["hf_id"] or col["url"] or col["label"]
@@ -467,7 +467,7 @@ def render_head(columns: list[dict]) -> str:
             f'<th scope="col" class="ds"><button type="button" title="{e(title)}">{e(col["name"])}</button>{sub}</th>'
         )
     cells.append(
-        '<th scope="col" class="ds price"><button type="button" title="מחיר מחירון לשעת אודיו, בדולרים">$ לשעה</button></th>'
+        '<th scope="col" class="ds price"><button type="button" title="מחיר מחירון בדולרים לשעת הקלטה (לא לשעת עיבוד)">$/שעת הקלטה</button></th>'
     )
     return "".join(cells)
 
@@ -504,7 +504,7 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
         if row["avg"] is not None:
             avg = f'<td class="num avg{" best" if row["avg"] == best_avg else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
         else:
-            avg = f'<td class="num avg" data-v=""><span class="partial" title="חסר: {e(", ".join(missing))}">חלקי</span></td>'
+            avg = f'<td class="num avg" data-v=""><span class="partial" title="חסר: {e(", ".join(missing))}">תוצאות חלקיות</span></td>'
         price = row["usd_per_hour"]
         cells = [
             f'<td class="rank">{rank if row["avg"] is not None else ""}</td>',
@@ -613,24 +613,37 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
         f'{" · " + e(c["short_he"]) if c["short_he"] else ""}</option>'
         for c in sets
     )
-    pair = '<th scope="col" class="ds">חציון</th><th scope="col" class="ds sub" title="90% מהקטעים מהירים מזה">אחוזון 90</th>'
+    pair = (
+        '<th scope="col" class="ds" title="מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו">חציון</th>'
+        '<th scope="col" class="ds sub" title="ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו">אחוזון 90</th>'
+    )
+    # A set that another version replaces in the main table has other WERs here: say which version this is.
+    others = [c for c in sets if c["status"] == "legacy" and c["domain_he"]]
+    versions = (
+        '<p class="muted small">חלק מהמערכים כאן הם גרסה אחרת מזו שבטבלה הראשית, ולכן שיעורי השגיאות בהם שונים: '
+        + "; ".join(f"<bdi>{e(c['name'])}</bdi>: {e(c['domain_he'])}" for c in others)
+        + ".</p>"
+        if others
+        else ""
+    )
     return f"""<section id="realtime" class="block wide">
     <h2>זמני תגובה בזמן אמת</h2>
-    <p class="muted">כמה שניות מחכים לטקסט כשהאודיו נשלח בקצב דיבור רגיל. נמוך יותר עדיף. המספרים הם תמיד מסט בדיקה אחד, כי אורך הקטעים משפיע עליהם מאוד.</p>
-    <div class="controls"><label>סט בדיקה <select id="rt-set">{options}</select></label></div>
+    <p class="muted">זמני התגובה בשניות, כאשר ההקלטה נשלחת למודל בקצב דיבור רגיל. התוצאות מוצגות בנפרד לכל מערך בדיקה, משום שאורך ההקלטות משפיע על זמני התגובה.</p>
+    <div class="controls"><label>מערך בדיקה <select id="rt-set">{options}</select></label></div>
+    {versions}
     <div class="table-wrap" tabindex="0" role="region" aria-label="זמני תגובה בזמן אמת"><table id="rt-table">
       <thead>
-        <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">טקסט ראשון</th>
-        <th scope="colgroup" colspan="2" class="ds">טקסט סופי ראשון</th><th scope="colgroup" colspan="2" class="ds">המתנה אחרי סוף הדיבור</th>
-        <th scope="col" rowspan="2" class="ds">WER</th><th scope="col" rowspan="2" class="ds">$ לשעה</th></tr>
+        <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">תמלול ראשוני</th>
+        <th scope="colgroup" colspan="2" class="ds">תמלול ראשון שאינו משתנה</th><th scope="colgroup" colspan="2" class="ds">השלמת התמלול</th>
+        <th scope="col" rowspan="2" class="ds">WER</th><th scope="col" rowspan="2" class="ds">$/שעת הקלטה</th></tr>
         <tr>{pair * 3}</tr>
       </thead>
       {"".join(bodies)}
     </table></div>
     <dl class="rt-notes">
-      <div><dt>טקסט ראשון</dt><dd>מתחילת הדיבור עד שמופיעה המילה הראשונה, גם אם היא עוד עשויה להשתנות. נמדד בקטעים של 10 שניות ומעלה.</dd></div>
-      <div><dt>טקסט סופי ראשון</dt><dd>מתחילת הדיבור עד הטקסט הראשון שכבר לא ישתנה. תלוי מאוד בדרך שבה הספק מחלק את הדיבור למקטעים.</dd></div>
-      <div><dt>המתנה אחרי סוף הדיבור</dt><dd>מסוף האודיו עד שהתמלול המלא מוכן. נמדד בקטעים הקצרים או הארוכים מ-10 שניות, לפי מה שיש יותר בסט.</dd></div>
+      <div><dt>תמלול ראשוני</dt><dd>הזמן מתחילת הדיבור עד לקבלת טקסט כלשהו מהמודל, גם אם הוא עשוי להשתנות בהמשך. מחושב בקטעים שאורכם 10 שניות לפחות.</dd></div>
+      <div><dt>תמלול ראשון שאינו משתנה</dt><dd>הזמן מתחילת הדיבור עד לקבלת מקטע התמלול הראשון שהמודל מציין כסופי. מחושב בקטעים שאורכם 10 שניות לפחות, ותלוי מאוד באופן שבו כל ספק מחלק את הדיבור למקטעים.</dd></div>
+      <div><dt>השלמת התמלול</dt><dd>הזמן מסיום ההקלטה עד לקבלת התמלול המלא. נמדד בנפרד לקטעים קצרים מ-10 שניות ולקטעים ארוכים יותר, והתוצאה המוצגת היא של הקבוצה הגדולה מביניהן באותו מערך בדיקה.</dd></div>
     </dl>
   </section>"""
 
@@ -663,13 +676,14 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
         return ""
     return (
         '<section id="slices" class="block"><h2>פילוחים</h2>'
-        '<p class="muted">WER לפי קבוצות בתוך כל סט, כפי ש-summarize.py מחשב אותן.</p>' + "".join(parts) + "</section>"
+        '<p class="muted">שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.</p>' + "".join(parts) + "</section>"
     )
 
 
-def match_outputs(sample: dict, rows: list[dict]) -> list[tuple[dict, dict]]:
-    """(output, row) for the runs the table shows, in table order. Model ids repeat (batch and real-time, reruns),
-    so an output is matched by its run; by model only if it names no run. Old versions are left out."""
+def match_outputs(sample: dict, rows: list[dict], order: dict[str, int] | None = None) -> list[tuple[dict, dict]]:
+    """(output, row) for the runs the table shows, in `order` (run key -> place; table order by default). Model ids
+    repeat (batch and real-time, reruns), so an output is matched by its run; by model only if it names no run. Old
+    versions are left out."""
     by_key = {r["key"]: r for r in rows}
     by_model = {}
     for r in rows:
@@ -682,25 +696,39 @@ def match_outputs(sample: dict, rows: list[dict]) -> list[tuple[dict, dict]]:
             row = by_key.get(out["run"])
         if row and not row["superseded"]:
             pairs.append((out, row))
-    order = {r["key"]: i for i, r in enumerate(rows)}
-    return sorted(pairs, key=lambda p: order[p[1]["key"]])
+    if order is None:
+        order = {r["key"]: i for i, r in enumerate(rows)}
+    end = len(order)
+    return sorted(pairs, key=lambda p: order.get(p[1]["key"], end))
 
 
-def featured(pairs: list[tuple[dict, dict]]) -> dict[int, str]:
-    """Which outputs to show first, by rule and not by how they did on the clip: index in pairs -> why."""
-    ranked = [i for i, (_, row) in enumerate(pairs) if row["avg"] is not None]
+def ranking_places(rows: list[dict], labels: list[str]) -> tuple[dict[str, int], dict[str, int]]:
+    """Places in the ranking section's two lists (batch and real-time, each from 0), and in one rating of all the
+    current models: run key -> place. The examples use them, so their labels agree with the ranking."""
+    current = [r for r in rows if not r["superseded"]]
+    by_mode = {}
+    for live in (False, True):
+        items = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)["items"]
+        by_mode.update({it["row"]["key"]: n for n, it in enumerate(items)})
+    overall = {it["row"]["key"]: n for n, it in enumerate(elo_ratings(current, labels)["items"])}
+    return by_mode, overall
+
+
+def featured(pairs: list[tuple[dict, dict]], by_mode: dict[str, int], overall: dict[str, int]) -> dict[int, str]:
+    """Which outputs to show first, by the ranking and not by how they did on the clip: index in pairs -> why."""
     picks = {}
-    for why, test in (
-        ("המוביל במודלים המסחריים", lambda r: r["category"] == "commercial" and r["mode"] == "batch"),
-        ("המוביל בקוד פתוח", lambda r: r["category"] == "open"),
-        ("המוביל בזמן אמת", lambda r: r["mode"] == "realtime"),
+    for why, live, test in (
+        ("המודל המסחרי המוביל", False, lambda r: r["category"] == "commercial"),
+        ("המודל הפתוח המוביל", False, lambda r: r["category"] == "open"),
+        ("המוביל בתמלול בזמן אמת", True, lambda r: True),
     ):
-        first = next((i for i in ranked if test(pairs[i][1])), None)
-        if first is not None:
-            picks.setdefault(first, why)
+        fits = [i for i, (_, r) in enumerate(pairs) if r["key"] in by_mode and (r["mode"] == "realtime") == live and test(r)]
+        if fits:
+            picks.setdefault(min(fits, key=lambda i: by_mode[pairs[i][1]["key"]]), why)
+    ranked = sorted((i for i, (_, r) in enumerate(pairs) if r["key"] in overall), key=lambda i: overall[pairs[i][1]["key"]])
     if ranked:
         picks.setdefault(ranked[len(ranked) // 2], "אמצע הדירוג")
-        picks.setdefault(ranked[-1], "סוף הדירוג")
+        picks.setdefault(ranked[-1], "תחתית הדירוג")
     return dict(sorted(picks.items()))
 
 
@@ -708,6 +736,7 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
     if not samples:
         return ""
     names = {c["label"]: c["name"] for c in columns}
+    by_mode, overall = ranking_places(rows, [c["label"] for c in columns if c["status"] == "active"])
     parts = []
     for sample in samples:
         audio = ""
@@ -718,8 +747,8 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
                 f'<p class="muted small credit">{e(sample["audio_license"])}</p>'
             )
         n_ref = max(len(sample["reference"].split()), 1)
-        pairs = match_outputs(sample, rows)
-        picks = featured(pairs)
+        pairs = match_outputs(sample, rows, overall)
+        picks = featured(pairs, by_mode, overall)
 
         def item(i: int, why: str = "") -> str:
             out, row = pairs[i]
@@ -738,7 +767,7 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
         if not shown:
             shown, rest = "".join(item(i) for i in rest), []
         more = (
-            f'<details class="more"><summary>עוד {len(rest)} מודלים</summary><ol class="outputs">{"".join(item(i) for i in rest)}</ol></details>'
+            f'<details class="more"><summary>הצגת {len(rest)} תמלולים נוספים</summary><ol class="outputs">{"".join(item(i) for i in rest)}</ol></details>'
             if rest
             else ""
         )
@@ -746,17 +775,24 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
             f'<article class="sample"><h3>{e(sample["title"])}</h3>'
             f'<p class="muted small">{e(names.get(sample["dataset"], sample["dataset"]))}'
             f'{" · קטע " + e(str(sample["clip_id"])) if sample.get("clip_id") is not None else ""} · {n_ref} מילים</p>{audio}'
-            f'<p class="ref-label">מה נאמר (תמלול ידני)</p><p class="ref" dir="rtl">{e(sample["reference"])}</p>'
+            f'<p class="ref-label">תמלול ידני</p><p class="ref" dir="rtl">{e(sample["reference"])}</p>'
             f'<ol class="outputs">{shown}</ol>{more}</article>'
         )
     return (
-        '<section id="samples" class="block"><h2>איך זה נשמע ונראה</h2>'
-        '<p class="muted">אותו קטע, כמה מודלים. <mark>מילה שהוחלפה</mark>, <ins>מילה עודפת</ins> ו<del>מילה חסרה</del> '
-        "מסומנות לעומת התמלול הידני.</p>"
+        '<section id="samples" class="block"><h2>דוגמאות תמלול</h2>'
+        '<p class="muted">האזינו להקלטה והשוו בין התמלולים של המודלים. השגיאות מסומנות ביחס לתמלול הידני.</p>'
+        '<p class="muted small diff-key"><mark>מילה שהוחלפה</mark> · <ins>מילה שנוספה</ins> · <del>מילה שהושמטה</del></p>'
         f'<div id="sample-list">{"".join(parts)}</div>'
-        '<p class="muted small">ניתן לראות בדוגמאות האלו מתי מילים נחשבות כשגיאה - כל שינוי בכתיבה, גם אם לא משנה משמעות, '
-        "נספר כהבדל.</p></section>"
+        '<p class="muted small">מדד WER סופר גם הבדלים בכתיב שאינם משנים את משמעות המשפט, אם לא הוסרו בשלב הנרמול. '
+        "לכן שיעור השגיאות אינו מעיד בהכרח על חומרתן.</p></section>"
     )
+
+
+def duration(hours: float) -> str:
+    """Audio length in words a reader takes in at once: minutes under an hour, hours from there."""
+    if hours < 1:
+        return f"כ-{round(hours * 60)} דקות"
+    return "כשעה" if hours == 1 else f"{hours:g} שעות"
 
 
 def render_sets(columns: list[dict]) -> str:
@@ -765,8 +801,8 @@ def render_sets(columns: list[dict]) -> str:
         # url is for a set whose Hugging Face copy is private: readers could not open that link.
         href, text = (col["url"], "לאתר המקור") if col["url"] else (f'https://huggingface.co/datasets/{col["hf_id"]}', "Hugging Face")
         link = f'<a href="{e(href)}">{text}</a>' if col["url"] or col["hf_id"] else ""
-        hours = f'{col["hours"]:g} שעות' if col["hours"] else ""
-        credit = f'קרדיט: {e(col["credit_he"])}' if col["credit_he"] else ""
+        hours = f"משך: {duration(col['hours'])}" if col["hours"] else ""
+        credit = f'מקור: {e(col["credit_he"])}' if col["credit_he"] else ""
         foot = " · ".join(f'<bdi dir="rtl">{x}</bdi>' for x in (hours, credit, link) if x)
         items.append(
             f'<li><strong>{e(col["name"])}</strong><p>{e(col["domain_he"] or "")}</p><p class="muted small">{foot}</p></li>'
@@ -858,8 +894,8 @@ def render_page(
         "{{NOTES}}": render_notes(shown, rows),
         "{{SLICES}}": render_slices(shown, [r for r in rows if not r["superseded"]]),
         "{{SAMPLES}}": render_samples(samples, rows, columns),
-        "{{CATEGORY_FILTER}}": render_filter("category", "סוג", categories),
-        "{{MODE_FILTER}}": render_filter("mode", "אופן", MODES),
+        "{{CATEGORY_FILTER}}": render_filter("category", "סוג המודל", categories),
+        "{{MODE_FILTER}}": render_filter("mode", "אופן התמלול", MODES),
         "{{N_MODELS}}": str(sum(1 for r in rows if not r["superseded"])),
         "{{N_SETS}}": str(len(shown)),
         "{{UPDATED}}": fmt_date(data["summary_generated_at"]),
