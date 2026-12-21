@@ -8,21 +8,6 @@
   const rows = Array.from(tbody.rows).filter((r) => r.dataset.cat);
   const CAT_NAMES = { open: "קוד פתוח", commercial: "מסחרי", "audio-llm": "מודל שפה" };
 
-  // ---- ranking: the marked model, at first the leader, and the models the test cannot tell apart from it
-  document.querySelectorAll(".rk-table").forEach((group) => {
-    const items = Array.from(group.querySelectorAll(".rk-list li"));
-    group.addEventListener("click", (ev) => {
-      const chosen = ev.target.closest(".rk-list li");
-      if (!chosen) return;
-      const same = new Set(chosen.dataset.same.split(" ").map(Number));
-      items.forEach((li, i) => {
-        li.classList.toggle("on", li === chosen);
-        li.classList.toggle("same", li !== chosen && same.has(i));
-        li.querySelector(".rk-name").setAttribute("aria-pressed", li === chosen);
-      });
-    });
-  });
-
   let sortedBy = table.querySelector("th.avg").cellIndex;
 
   // ---- sorting: WER and price ascending first, empty cells always last
@@ -339,14 +324,15 @@
     return s + (rt ? " · RT" : "");
   }
 
-  orderSelect.add(new Option("דירוג ממוצע", "rank"));
+  orderSelect.add(new Option("דירוג Elo", "elo"));
   orderSelect.add(new Option("ממוצע על כל הסטים", "avg"));
   data.columns.forEach((c) => orderSelect.add(new Option(c.name, c.label)));
 
   function drawDots() {
     const sets = data.columns, order = orderSelect.value;
-    const value = (r) => (order === "rank" ? r.rank : order === "avg" ? r.avg : r.wer[order]);
-    const highlight = order !== "rank" && order !== "avg" ? order : null;  // the one set to bring forward
+    // Lower first for WER; for Elo, higher is better, so it sorts on minus the rating.
+    const value = (r) => (order === "elo" ? (typeof r.elo === "number" ? -r.elo : null) : order === "avg" ? r.avg : r.wer[order]);
+    const highlight = order !== "elo" && order !== "avg" ? order : null;  // the one set to bring forward
     const models = data.rows
       .filter((r) => visible(r.category, r.mode, r.name) && sets.some((c) => c.label in r.wer))
       .sort((a, b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || 0);
@@ -448,8 +434,8 @@
       sets.forEach((c) => add(c.name, r.wer[c.label], c.label === order));
       add("ממוצע", r.avg, order === "avg");
       const rankDt = document.createElement("dt"), rankDd = document.createElement("dd");
-      rankDt.textContent = "דירוג ממוצע"; rankDd.textContent = typeof r.rank === "number" ? r.rank.toFixed(1) : "—";
-      rankDt.classList.toggle("on", order === "rank");
+      rankDt.textContent = "Elo"; rankDd.textContent = typeof r.elo === "number" ? r.elo.toFixed(0) : "—";
+      rankDt.classList.toggle("on", order === "elo");
       dl.append(rankDt, rankDd);
       dotsTip.append(name, sub, dl);
       const x = m.left + colW * (i + 0.5) - dotsBox.scrollLeft, w = dotsTip.offsetWidth, frame = dotsBox.clientWidth;

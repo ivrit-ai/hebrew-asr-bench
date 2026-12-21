@@ -345,11 +345,13 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
   all the sets: the lowest mean over the active ones), and the list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
 - `superseded: true` in `results/models.yaml` marks a version that a newer one replaced. It is then only in
   the JSON and CSV files, not on the page. Rerun `summarize.py` after a change.
-- The page opens with two rankings, batch ("general transcription") above real-time, by average rank over the active
-  sets (Friedman), each with a critical difference diagram (Nemenyi, alpha 0.05, after Demšar 2006). Models missing
-  some sets are included: on a set that n of k models have, ranks are stretched from 1..n to 1..k, and a pair is
-  tested with `q * sqrt(k(k+1)/12 * (1/N_i + 1/N_j))`. This is an approximation; the Friedman p-value uses only models
-  with every set. The dot plot uses the same rank, over all current models, as its default order.
+- The page opens with two rankings, batch ("general transcription") above real-time, by Elo rating over the active
+  sets, with each model's WER on eval-d1, eval-whatsapp and FLEURS (clean) beside it (`RANKING_SETS` in `site/build.py`).
+  On each set, every two models that have it play one game, won by the lower WER. The ratings are the Bradley-Terry fit
+  of all the games (as in Chatbot Arena), so their order does not matter, with a prior of one win and one loss for each
+  model against a virtual opponent rated 1000. Models missing some sets play only on the sets they have and are marked
+  with their count. The dot plot uses the same rating, over all current models, as its default order.
+- Links to files in `assets/` get `?v=<hash>` at build time, so browsers fetch a changed file instead of a cached one.
 - `site/notes.yaml`: remarks on single results, shown as a `*` in the table and a line under it.
 - Latency (`timing` in `summary.json`) is shown for one test set at a time, since it depends on clip length. The set
   marked `timing_default` in `site/datasets.yaml` comes first, and the scatter chart uses it when WER is the mean.

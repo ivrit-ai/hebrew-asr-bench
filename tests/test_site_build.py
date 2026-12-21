@@ -255,7 +255,7 @@ def test_superseded_model_is_only_in_the_data_files(tmp_path):
     assert [m["name"] for m in models if m["superseded"]] == ["Soniox v6"]
 
 
-def test_ranking_splits_modes_and_ranks_partial_models(tmp_path):
+def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
     out, _ = build(tmp_path)
     ranking = (out / "index.html").read_text(encoding="utf-8").split('id="ranking"')[1].split("</section>")[0]
     files, live = ranking.split('<div class="rk">')[1:]
@@ -263,44 +263,43 @@ def test_ranking_splits_modes_and_ranks_partial_models(tmp_path):
     assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
     assert "Scribe v3 Live" in live
     chirp = re.search(r'<li class="[^"]*"[^>]*>(?:(?!</li>).)*Google Chirp 3</bdi>(?:(?!</li>).)*</li>', files).group(0)
-    assert "rk-sets partial" in chirp and "4/5" in chirp  # no eval-whatsapp result, ranked on the rest
-    lists = re.sub(r'<p class="muted small rk-stats">.*?</p>|<svg.*?</svg>', "", ranking, flags=re.S)
-    assert "$" not in ranking and "%" not in lists  # ranks, not WER or prices
-    assert '<svg class="cd"' in files and "מבחן פרידמן" in files
-    for group in (files, live):  # one marked model per list: the best with every set
-        pressed = re.findall(r'aria-pressed="(\w+)"', group)
-        assert pressed.count("true") == 1 and len(pressed) == group.count("<li ")
+    assert 'class="rk-partial"' in chirp and "4/5" in chirp  # no eval-whatsapp result, rated on the rest
+    assert chirp.count('class="rk-wer"') == 3 and '<span class="rk-wer">—</span>' in chirp
+    head = files.split('<div class="rk-head"')[1].split("</div>")[0]
+    assert re.findall(r'<span class="rk-wer"><bdi>(.*?)</bdi>', head) == ["eval-d1", "eval-whatsapp", "FLEURS, נקי"]
+    assert "Elo" in head and "$" not in ranking and "<svg" not in ranking
+    elos = [int(v) for v in re.findall(r'<span class="rk-val">(\d+)</span>', files)]
+    assert elos == sorted(elos, reverse=True) and len(elos) == files.count("<li ")
 
 
-def test_nemenyi_q_matches_demsar_table():
-    # Demšar (2006), table 5(a), alpha 0.05
-    for k, q in ((2, 1.960), (3, 2.343), (5, 2.728), (10, 3.164)):
-        assert site_build.nemenyi_q(k) == pytest.approx(q, abs=1e-3)
-
-
-def test_chi2_tail():
-    assert site_build.chi2_sf(3.841, 1) == pytest.approx(0.05, abs=1e-4)
-    assert site_build.chi2_sf(18.307, 10) == pytest.approx(0.05, abs=1e-4)
-    assert site_build.chi2_sf(0, 4) == 1.0
-
-
-def test_rank_models_stretches_ranks_of_partial_models():
+def test_elo_ratings():
     def row(name, **wers):
         return {"name": name, "scores": {k: {"wer": v} for k, v in wers.items()}}
 
-    rows = [row("a", x=0.1, y=0.1), row("b", x=0.2, y=0.2), row("c", x=0.3, y=0.3), row("d", x=0.05)]
-    ranked = site_build.rank_models(rows, ["x", "y"])
-    got = {it["row"]["name"]: (it["avg_rank"], it["n_sets"]) for it in ranked["items"]}
-    # x: d1 a2 b3 c4; y has three models, stretched from 1..3 to 1..4: a1 b2.5 c4
-    assert got == {"d": (1, 1), "a": (1.5, 2), "b": (2.75, 2), "c": (4, 2)}
-    assert ranked["cd"] == pytest.approx(site_build.nemenyi_q(4) * (4 * 5 / 12) ** 0.5)
-    ties = site_build.set_ranks([row("a", x=0.1), row("b", x=0.1), row("c", x=0.2)], "x")
-    assert ties == {0: 1.5, 1: 1.5, 2: 3}
+    rows = [row("a", x=0.1, y=0.1), row("b", x=0.2, y=0.2), row("c", x=0.3, y=0.3), row("d", x=0.05), row("e", z=0.1)]
+    rated = site_build.elo_ratings(rows, ["x", "y", "z"])
+    got = {it["row"]["name"]: it for it in rated["items"]}
+    assert rated["n_sets"] == 2  # z has one model: no games, and e is left out
+    assert "e" not in got
+    assert got["a"]["elo"] > got["b"]["elo"] > got["c"]["elo"]
+    assert got["d"]["n_sets"] == 1 and got["d"]["elo"] > got["b"]["elo"]  # won its three games, on one set
+    # Order of the rows changes nothing; equal records get equal ratings; a tie is half a game.
+    again = {it["row"]["name"]: it["elo"] for it in site_build.elo_ratings(rows[::-1], ["x", "y", "z"])["items"]}
+    assert all(again[n] == pytest.approx(got[n]["elo"]) for n in again)
+    tie = site_build.elo_ratings([row("p", x=0.1), row("q", x=0.1)], ["x"])["items"]
+    assert tie[0]["elo"] == pytest.approx(tie[1]["elo"]) == pytest.approx(site_build.ELO_BASE)
+    # Two models, one beats the other every time: the prior's win and loss against ELO_BASE keep both finite
+    two = site_build.elo_ratings([row("p", x=0.1, y=0.1), row("q", x=0.2, y=0.2)], ["x", "y"])["items"]
+    assert two[0]["elo"] - site_build.ELO_BASE == pytest.approx(site_build.ELO_BASE - two[1]["elo"])
+    assert 0 < two[0]["elo"] - two[1]["elo"] < 1000
 
 
-def test_cliques_are_maximal_runs():
-    ranked = {"items": [{"same": s} for s in ([0, 1, 2], [0, 1, 2], [0, 1, 2, 3], [2, 3])]}
-    assert site_build.cliques(ranked) == [(0, 2), (2, 3)]
+def test_asset_links_carry_a_version(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert re.search(r'src="assets/leaderboard\.js\?v=[0-9a-f]{10}"', page)
+    assert re.search(r'href="assets/leaderboard\.css\?v=[0-9a-f]{10}"', page)
+    assert not re.search(r'(?:href|src)="assets/[^"?]+"', page)
 
 
 def test_mean_half_width_combines_the_sets():

@@ -20,7 +20,7 @@ import argparse
 import csv
 import datetime as dt
 import difflib
-import functools
+import hashlib
 import html
 import io
 import json
@@ -131,151 +131,56 @@ def best_prompt(runs: list[dict], active: list[str]) -> tuple[dict, dict]:
     return ranked[0], {r["prompt_variant"]: mean(r) for r in runs}
 
 
-# ---------------------------------------------------------------- ranks (Friedman, Nemenyi; Demšar 2006)
+# ---------------------------------------------------------------- Elo ratings (Bradley-Terry over set-by-set games)
+
+# A rating of ELO_BASE is a model as strong as the prior's virtual opponent; ELO_SCALE points more means 10:1 odds.
+ELO_BASE, ELO_SCALE = 1000, 400
 
 
-def _phi(z: float) -> float:
-    return math.exp(-z * z / 2) / math.sqrt(2 * math.pi)
+def elo_ratings(rows: list[dict], labels: list[str]) -> dict:
+    """Elo-scale ratings from games between models: on each set, every two models that have it play one game, won by
+    the lower WER (a tie is half a game each). Order does not matter: the ratings are the Bradley-Terry maximum, the
+    fit behind Chatbot Arena's Elo, found by Hunter's MM iterations. Every model also gets one win and one loss against
+    a virtual opponent rated ELO_BASE, a prior that keeps a model that won every game finite and anchors the scale. A
+    model that lacks some sets plays only on the sets it has.
 
-
-def _Phi(z: float) -> float:
-    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
-
-
-def studentized_range_cdf(q: float, k: int) -> float:
-    """P(range of k standard normal draws <= q), infinite degrees of freedom, by Simpson's rule."""
-    lo, hi, steps = -8.0, 8.0, 800
-    h = (hi - lo) / steps
-    total = 0.0
-    for i in range(steps + 1):
-        z = lo + i * h
-        f = _phi(z) * (_Phi(z + q) - _Phi(z)) ** (k - 1)
-        total += f * (1 if i in (0, steps) else 4 if i % 2 else 2)
-    return min(1.0, k * total * h / 3)
-
-
-@functools.lru_cache(maxsize=None)
-def nemenyi_q(k: int, alpha: float = 0.05) -> float:
-    """Demšar's q_alpha: the studentized range quantile for k groups, divided by sqrt(2)."""
-    lo, hi = 0.0, 12.0
-    for _ in range(50):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if studentized_range_cdf(mid, k) < 1 - alpha else (lo, mid)
-    return (lo + hi) / 2 / math.sqrt(2)
-
-
-def chi2_sf(x: float, df: int) -> float:
-    """Upper tail of the chi-square distribution: the regularized upper incomplete gamma Q(df/2, x/2)."""
-    a, x = df / 2, x / 2
-    if x <= 0:
-        return 1.0
-    log_front = a * math.log(x) - x - math.lgamma(a)
-    if x < a + 1:  # series for P, then Q = 1 - P
-        term = total = 1 / a
-        n = a
-        while abs(term) > abs(total) * 1e-15:
-            n += 1
-            term *= x / n
-            total += term
-        return max(0.0, 1 - total * math.exp(log_front))
-    # Lentz's continued fraction for Q
-    tiny = 1e-300
-    b = x + 1 - a
-    c, d = 1 / tiny, 1 / b
-    f = d
-    for i in range(1, 500):
-        an = -i * (i - a)
-        b += 2
-        d = an * d + b
-        d = tiny if abs(d) < tiny else d
-        c = b + an / c
-        c = tiny if abs(c) < tiny else c
-        d = 1 / d
-        f *= d * c
-        if abs(d * c - 1) < 1e-15:
-            break
-    return min(1.0, f * math.exp(log_front))
-
-
-def set_ranks(rows: list[dict], label: str) -> dict[int, float]:
-    """Rank of each row that has the set, 1 = lowest WER, ties share the mean of their places."""
-    present = sorted((r["scores"][label]["wer"], i) for i, r in enumerate(rows) if label in r["scores"])
-    ranks, pos = {}, 0
-    while pos < len(present):
-        end = pos
-        while end + 1 < len(present) and present[end + 1][0] == present[pos][0]:
-            end += 1
-        for _, i in present[pos : end + 1]:
-            ranks[i] = (pos + end) / 2 + 1
-        pos = end + 1
-    return ranks
-
-
-def rank_models(rows: list[dict], labels: list[str], alpha: float = 0.05) -> dict:
-    """Average rank over the sets (Friedman), and which pairs the Nemenyi test cannot tell apart.
-
-    A model that lacks some sets is ranked on the ones it has. On a set that n of the k models have, ranks are stretched
-    from 1..n to 1..k, so that a place means the same share of the field on every set. Its pairs are tested with the
-    critical difference for its own number of sets: q * sqrt(k(k+1)/12 * (1/N_i + 1/N_j)), which is Demšar's
-    q * sqrt(k(k+1)/(6N)) when both have all N sets. This is an approximation; the Friedman test itself uses only the
-    models that have every set.
-    """
+    Returns {"items": [{"row", "elo", "n_sets"}] best first, "n_sets": sets with two models or more}."""
     k = len(rows)
-    per_row: dict[int, list[float]] = {i: [] for i in range(k)}
+    wins = [0.0] * k
+    games = [[0] * k for _ in range(k)]
+    n_sets = [0] * k
+    used = 0
     for label in labels:
-        ranks = set_ranks(rows, label)
-        n = len(ranks)
-        if n < 2:  # one model alone on a set says nothing about order
+        have = [i for i in range(k) if label in rows[i]["scores"]]
+        if len(have) < 2:  # one model alone on a set plays no game
             continue
-        for i, r in ranks.items():
-            per_row[i].append(1 + (r - 1) * (k - 1) / (n - 1))
+        used += 1
+        for i in have:
+            n_sets[i] += 1
+        for a, i in enumerate(have):
+            for j in have[a + 1 :]:
+                wi, wj = rows[i]["scores"][label]["wer"], rows[j]["scores"][label]["wer"]
+                games[i][j] += 1
+                games[j][i] += 1
+                wins[i] += 1.0 if wi < wj else 0.5 if wi == wj else 0.0
+                wins[j] += 1.0 if wj < wi else 0.5 if wi == wj else 0.0
+    strength = [1.0] * k
+    for _ in range(10000):
+        new = []
+        for i in range(k):
+            denom = 2 / (strength[i] + 1) + sum(games[i][j] / (strength[i] + strength[j]) for j in range(k) if games[i][j])
+            new.append((wins[i] + 1) / denom)
+        done = max(abs(math.log(a / b)) for a, b in zip(new, strength)) < 1e-10 if k else True
+        strength = new
+        if done:
+            break
     items = [
-        {"row": rows[i], "avg_rank": sum(v) / len(v), "n_sets": len(v)} for i, v in per_row.items() if v
+        {"row": rows[i], "elo": ELO_BASE + ELO_SCALE * math.log10(strength[i]), "n_sets": n_sets[i]}
+        for i in range(k)
+        if n_sets[i]
     ]
-    items.sort(key=lambda it: (it["avg_rank"], -it["n_sets"], it["row"]["name"]))
-    k = len(items)
-    n_sets = sum(1 for label in labels if len(set_ranks(rows, label)) >= 2)
-    result = {"items": items, "k": k, "n_sets": n_sets, "alpha": alpha, "q": None, "cd": None, "friedman": None}
-    if k < 2 or not n_sets:
-        for it in items:
-            it["same"] = [j for j in range(k)]
-        return result
-    q = nemenyi_q(k, alpha)
-    result["q"], result["cd"] = q, q * math.sqrt(k * (k + 1) / (6 * n_sets))
-    for i, a in enumerate(items):
-        a["same"] = [
-            j
-            for j, b in enumerate(items)
-            if abs(a["avg_rank"] - b["avg_rank"])
-            <= q * math.sqrt(k * (k + 1) / 12 * (1 / a["n_sets"] + 1 / b["n_sets"])) + 1e-9
-        ]
-
-    complete = [it["row"] for it in items if it["n_sets"] == n_sets and all(l in it["row"]["scores"] for l in labels)]
-    used = [l for l in labels if len(set_ranks(rows, l)) >= 2]
-    kc = len(complete)
-    if kc >= 2 and len(used) >= 2:
-        sums = [0.0] * kc
-        for label in used:
-            for i, r in set_ranks(complete, label).items():
-                sums[i] += r
-        n = len(used)
-        chi2 = 12 * n / (kc * (kc + 1)) * (sum((s / n) ** 2 for s in sums) - kc * (kc + 1) ** 2 / 4)
-        result["friedman"] = {"k": kc, "n": n, "chi2": chi2, "p": chi2_sf(chi2, kc - 1)}
-    return result
-
-
-def cliques(ranked: dict) -> list[tuple[int, int]]:
-    """Runs of neighbours in rank order that no pair inside tells apart, leaving out runs inside longer ones."""
-    items = ranked["items"]
-    same = [set(it["same"]) for it in items]
-    runs = []
-    for i in range(len(items)):
-        j = i
-        while j + 1 < len(items) and all(j + 1 in same[m] for m in range(i, j + 1)):
-            j += 1
-        if j > i and not any(a <= i and j <= b for a, b in runs):
-            runs.append((i, j))
-    return runs
+    items.sort(key=lambda it: (-it["elo"], -it["n_sets"], it["row"]["name"]))
+    return {"items": items, "n_sets": used}
 
 
 def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None = None) -> dict:
@@ -481,130 +386,50 @@ def price_text(price: float | None) -> str:
 RANKING_SIZE = 10
 
 
-def p_text(p: float) -> str:
-    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
+# The sets whose WER the ranking lists show next to the rating, when they are active.
+RANKING_SETS = ("ivrit_ai_eval_d1", "ivrit_ai_eval_whatsapp", "fleurs_clean")
 
 
-def px(value: float) -> str:
-    return f"{value:.1f}".removesuffix(".0")
-
-
-def render_cd_diagram(ranked: dict) -> str:
-    """Demšar's critical difference diagram: average ranks on an axis, best on the right, and a bar under each run of
-    models the Nemenyi test cannot tell apart."""
-    items, k = ranked["items"], ranked["k"]
-    if k < 2 or ranked["cd"] is None:
-        return ""
-    W, label_w, row_h = 1180, 300, 19
-    x_l, x_r = label_w + 10, W - label_w - 10
-    lo = max(1, math.floor(min(it["avg_rank"] for it in items)))
-    hi = min(k, math.ceil(max(it["avg_rank"] for it in items)))
-    hi = max(hi, lo + 1)
-
-    def X(rank: float) -> float:
-        return x_r - (rank - lo) / (hi - lo) * (x_r - x_l)
-
-    out = []
-    axis_y = 58
-    step = 1 if hi - lo <= 12 else 2 if hi - lo <= 24 else 5
-    out.append(f'<line class="axis" x1="{x_l}" x2="{x_r}" y1="{axis_y}" y2="{axis_y}"/>')
-    for t in range(lo, hi + 1):
-        major = t % step == 0 or t == 1
-        out.append(f'<line class="axis" x1="{px(X(t))}" x2="{px(X(t))}" y1="{axis_y - (7 if major else 4)}" y2="{axis_y}"/>')
-        if major:
-            out.append(f'<text class="tick" x="{px(X(t))}" y="{axis_y - 11}" text-anchor="middle">{t}</text>')
-    # The critical difference for models with every set, as a bar from the best end of the axis.
-    cd_px = min(ranked["cd"], hi - lo) / (hi - lo) * (x_r - x_l)
-    out.append(
-        f'<line class="cd-bar" x1="{px(x_r - cd_px)}" x2="{x_r}" y1="16" y2="16"/>'
-        f'<line class="cd-bar" x1="{px(x_r - cd_px)}" x2="{px(x_r - cd_px)}" y1="11" y2="21"/>'
-        f'<line class="cd-bar" x1="{x_r}" x2="{x_r}" y1="11" y2="21"/>'
-        f'<text class="tick" x="{px(x_r - cd_px - 6)}" y="20" text-anchor="end">CD = {ranked["cd"]:.1f}</text>'
-    )
-
-    # Runs go in lanes under the axis; runs that do not overlap share a lane.
-    lanes: list[list[tuple[float, float]]] = []
-    bars = []
-    for i, j in cliques(ranked):
-        x0, x1 = X(items[j]["avg_rank"]) - 4, X(items[i]["avg_rank"]) + 4
-        lane = next((n for n, used in enumerate(lanes) if all(x1 < a - 6 or x0 > b + 6 for a, b in used)), None)
-        if lane is None:
-            lanes.append([])
-            lane = len(lanes) - 1
-        lanes[lane].append((x0, x1))
-        bars.append((x0, x1, lane))
-    lane_y0, lane_h = axis_y + 12, 7
-    rows_y0 = lane_y0 + len(lanes) * lane_h + 14
-    half = math.ceil(k / 2)
-    sides = [(n, it, "right") for n, it in enumerate(items[:half])]
-    sides += [(n, it, "left") for n, it in enumerate(reversed(items[half:]))]
-    n_all = ranked["n_sets"]
-    for n, it, side in sides:
-        r, row = it["avg_rank"], it["row"]
-        x, y = X(r), rows_y0 + n * row_h
-        end = x_r + 8 if side == "right" else x_l - 8
-        name = short_name(row["name"])
-        name = name if len(name) <= 30 else name[:29] + "…"
-        partial = it["n_sets"] < n_all
-        extra = f", {it['n_sets']}/{n_all}" if partial else ""
-        text = f"{name} ({r:.1f}{extra})"
-        anchor, tx = ("start", end + 4) if side == "right" else ("end", end - 4)
-        others = len(it["same"]) - 1
-        title = (
-            f'{row["name"]}: דירוג ממוצע {r:.1f} על {it["n_sets"]} מתוך {n_all} סטים. '
-            f"אין הבדל מובהק בינו לבין {others} מודלים."
-        )
-        out.append(
-            f'<g class="cd-model{" partial" if partial else ""}"><title>{e(title)}</title>'
-            f'<polyline class="leader" points="{px(x)},{axis_y} {px(x)},{y} {px(end)},{y}"/>'
-            f'<circle class="pt {row["category"]}" cx="{px(x)}" cy="{axis_y}" r="4"/>'
-            f'<text class="name" x="{px(tx)}" y="{y + 4}" text-anchor="{anchor}">{e(text)}</text></g>'
-        )
-    for x0, x1, lane in bars:
-        y = lane_y0 + lane * lane_h
-        out.append(f'<line class="clique" x1="{px(x0)}" x2="{px(x1)}" y1="{y}" y2="{y}"/>')
-    H = rows_y0 + half * row_h + 6
-    label = "תרשים הפרש קריטי: הדירוג הממוצע של כל מודל, והקווים העבים מחברים מודלים שאין ביניהם הבדל מובהק."
-    return (
-        f'<div class="cd-scroll"><svg class="cd" viewBox="0 0 {W} {H}" width="{W}" height="{H}" direction="ltr" '
-        f'role="img" aria-label="{e(label)}">{"".join(out)}</svg></div>'
-    )
-
-
-def render_ranking(rows: list[dict], labels: list[str]) -> str:
-    """Per mode, models by average rank over the active sets, and a critical difference diagram. Models that lack some
-    sets are ranked on the sets they have (see rank_models)."""
+def render_ranking(rows: list[dict], columns: list[dict]) -> str:
+    """Per mode, models by Elo rating over the active sets (see elo_ratings), with their WER on RANKING_SETS. Models
+    that lack some sets are rated on the sets they have, and flagged."""
     current = [r for r in rows if not r["superseded"]]
+    labels = [c["label"] for c in columns]
+    wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
     parts, shown = [], []
     for title, sub, live in (
         ("תמלול כללי", "מעלים הקלטה ומקבלים תמלול", False),
         ("תמלול בזמן אמת", "הטקסט מופיע תוך כדי דיבור", True),
     ):
-        ranked = rank_models([r for r in current if (r["mode"] == "realtime") == live], labels)
-        items, n_all = ranked["items"], ranked["n_sets"]
+        rated = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)
+        items, n_all = rated["items"], rated["n_sets"]
         if not items:
             continue
         shown += [it["row"] for it in items]
-        # Marked at first: the best model with every set. One with few sets can lead, but the test can tell it apart
-        # from almost nobody, so marking it would show little.
-        lead = next((n for n, it in enumerate(items) if it["n_sets"] == n_all), 0)
 
         def item(n: int, it: dict) -> str:
             row, partial = it["row"], it["n_sets"] < n_all
-            cls = f'cat-{row["category"]}' + (" on" if n == lead else " same" if lead in it["same"] else "")
-            missing = ' title="חסרים סטים"' if partial else ""
-            sets = f'<span class="rk-sets{" partial" if partial else ""}"{missing}>{it["n_sets"]}/{n_all}</span>'
+            badge = (
+                f'<span class="rk-partial" title="נבדק על {it["n_sets"]} מתוך {n_all} הסטים">{it["n_sets"]}/{n_all}</span>'
+                if partial
+                else ""
+            )
+            wers = "".join(
+                f'<span class="rk-wer">{pct(row["scores"][c["label"]]["wer"]) if c["label"] in row["scores"] else "—"}</span>'
+                for c in wer_cols
+            )
             return (
-                f'<li class="{cls}" data-same="{" ".join(map(str, it["same"]))}" title="{e(row["name"])} · {CATEGORIES[row["category"]]}">'
+                f'<li class="cat-{row["category"]}" title="{e(row["name"])} · {CATEGORIES[row["category"]]}">'
                 f'<span class="rk-n">{n + 1}</span>'
-                f'<button type="button" class="rk-name" aria-pressed="{"true" if n == lead else "false"}">'
-                f'<span class="rk-dot" aria-hidden="true"></span><bdi>{e(short_name(row["name"]))}</bdi></button>'
-                f'<span class="rk-val">{it["avg_rank"]:.1f}</span>{sets}</li>'
+                f'<span class="rk-name"><span class="rk-dot" aria-hidden="true"></span>'
+                f'<bdi>{e(short_name(row["name"]))}</bdi>{badge}</span>'
+                f'<span class="rk-val">{it["elo"]:.0f}</span>{wers}</li>'
             )
 
         head = (
-            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span>'
-            '<span class="rk-val">דירוג ממוצע</span><span class="rk-sets">סטים</span></div>'
+            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span class="rk-val">Elo</span>'
+            + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
+            + "</div>"
         )
         body = head + f'<ol class="rk-list">{"".join(item(n, it) for n, it in enumerate(items[:RANKING_SIZE]))}</ol>'
         if len(items) > RANKING_SIZE:
@@ -613,19 +438,10 @@ def render_ranking(rows: list[dict], labels: list[str]) -> str:
                 f'<details class="rk-more"><summary>עוד {len(items) - RANKING_SIZE} מודלים</summary>'
                 f'<ol class="rk-list" start="{RANKING_SIZE + 1}">{rest}</ol></details>'
             )
-        stats = []
-        if ranked["friedman"]:
-            f = ranked["friedman"]
-            stats.append(f'מבחן פרידמן על {f["k"]} המודלים שנבדקו בכל {f["n"]} הסטים: <bdi>{p_text(f["p"])}</bdi>')
-        if ranked["cd"] is not None:
-            stats.append(f'הפרש קריטי (Nemenyi, 95%) למודלים עם כל הסטים: <bdi>{ranked["cd"]:.1f}</bdi> מקומות')
-        note = f'<p class="muted small rk-stats">{". ".join(stats)}.</p>' if stats else ""
-        if live:
-            note += '<p class="small"><a href="#realtime">זמני התגובה של המודלים בזמן אמת</a></p>'
+        note = '<p class="small"><a href="#realtime">זמני התגובה של המודלים בזמן אמת</a></p>' if live else ""
         parts.append(
             f'<div class="rk"><h3>{title}</h3><p class="muted small rk-sub">{sub}</p>'
-            f'<div class="rk-grid"><div class="rk-table">{body}{note}</div>'
-            f'<figure class="rk-cd">{render_cd_diagram(ranked)}</figure></div></div>'
+            f'<div class="rk-table" style="--wer-cols: {len(wer_cols)}">{body}{note}</div></div>'
         )
     if not parts:
         return '<p class="muted">אין עדיין תוצאות.</p>'
@@ -635,8 +451,8 @@ def render_ranking(rows: list[dict], labels: list[str]) -> str:
         if any(r["category"] == c for r in shown)
     )
     return (
-        f'<ul class="rk-legend">{legend}<li><span class="rk-key-same"></span>אין הבדל מובהק מהמודל המסומן. '
-        f"לחיצה על מודל אחר מסמנת אותו</li></ul>{''.join(parts)}"
+        f'<ul class="rk-legend">{legend}<li><span class="rk-partial">5/9</span> נבדק רק על חלק מהסטים</li></ul>'
+        f"{''.join(parts)}"
     )
 
 
@@ -977,9 +793,9 @@ def chart_data(data: dict) -> dict:
     """The fields the chart and the filters need, embedded in the page as JSON."""
     rows = []
     columns = [c for c in data["columns"] if c["status"] == "active"]
-    # One ranking of every current model, batch and real-time together, for the dot plot's default order.
-    ranked = rank_models([r for r in data["rows"] if not r["superseded"]], [c["label"] for c in columns])
-    rank_of = {it["row"]["key"]: it["avg_rank"] for it in ranked["items"]}
+    # One rating of every current model, batch and real-time together, for the dot plot's default order.
+    rated = elo_ratings([r for r in data["rows"] if not r["superseded"]], [c["label"] for c in columns])
+    elo_of = {it["row"]["key"]: it["elo"] for it in rated["items"]}
     for row in data["rows"]:
         if row["superseded"]:
             continue
@@ -995,7 +811,7 @@ def chart_data(data: dict) -> dict:
                 "category": row["category"],
                 "mode": mode_key(row),
                 "avg": row["avg"],
-                "rank": round(rank_of[row["key"]], 3) if row["key"] in rank_of else None,
+                "elo": round(elo_of[row["key"]], 1) if row["key"] in elo_of else None,
                 "wer": {c["label"]: row["scores"][c["label"]]["wer"] for c in columns if c["label"] in row["scores"]},
                 "usd_per_hour": row["usd_per_hour"],
                 "timing": timing,
@@ -1039,7 +855,7 @@ def render_page(
         ],
     }
     replacements = {
-        "{{RANKING}}": render_ranking(rows, [c["label"] for c in shown]),
+        "{{RANKING}}": render_ranking(rows, shown),
         "{{REALTIME}}": render_realtime(columns, rows),
         "{{HEAD_COLS}}": render_head(shown),
         "{{ROWS}}": render_rows(shown, rows)
@@ -1144,6 +960,19 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
     return as_json + "\n", buf.getvalue(), "\n".join(lines) + "\n"
 
 
+def versioned_assets(page: str) -> str:
+    """Add ?v=<hash of the file> to every link to a file in assets/, so a browser fetches it again when it changes
+    rather than running a cached copy against the new page."""
+
+    def version(m: re.Match) -> str:
+        path = SITE / m.group(2)
+        if not path.is_file():
+            return m.group(0)
+        return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha256(path.read_bytes()).hexdigest()[:10]}"'
+
+    return re.sub(r'\b(href|src)="(assets/[^"?#]+)"', version, page)
+
+
 def build(
     summary_path: Path,
     out: Path,
@@ -1164,7 +993,7 @@ def build(
     base_url = base_url.rstrip("/")
 
     template = (SITE / "template.html").read_text(encoding="utf-8")
-    page = render_page(template, data, samples, base_url, built_at, demo)
+    page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
 
     # Old files go, their folders stay: in a synced folder (Dropbox on Windows) deleting a folder often fails as "in use".
     for old in out.rglob("*"):
