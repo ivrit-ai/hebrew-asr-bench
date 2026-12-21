@@ -387,12 +387,12 @@ RANKING_SIZE = 10
 
 
 # The sets whose WER the ranking lists show next to the rating, when they are active.
-RANKING_SETS = ("ivrit_ai_eval_d1", "ivrit_ai_eval_whatsapp", "fleurs_clean")
+RANKING_SETS = ("ivrit_ai_eval_d1", "ivrit_ai_eval_whatsapp", "saspeech", "fleurs_clean")
 
 
 def render_ranking(rows: list[dict], columns: list[dict]) -> str:
-    """Per mode, models by Elo rating over the active sets (see elo_ratings), with their WER on RANKING_SETS. Models
-    that lack some sets are rated on the sets they have, and flagged."""
+    """Per mode, models ordered by Elo rating over the active sets (see elo_ratings), showing only their WER on
+    RANKING_SETS and a category tag. Models that lack some sets are rated on the sets they have."""
     current = [r for r in rows if not r["superseded"]]
     labels = [c["label"] for c in columns]
     wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
@@ -408,26 +408,20 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
         shown += [it["row"] for it in items]
 
         def item(n: int, it: dict) -> str:
-            row, partial = it["row"], it["n_sets"] < n_all
-            badge = (
-                f'<span class="rk-partial" title="נבדק על {it["n_sets"]} מתוך {n_all} הסטים">{it["n_sets"]}/{n_all}</span>'
-                if partial
-                else ""
-            )
+            row = it["row"]
             wers = "".join(
                 f'<span class="rk-wer">{pct(row["scores"][c["label"]]["wer"]) if c["label"] in row["scores"] else "—"}</span>'
                 for c in wer_cols
             )
             return (
-                f'<li class="cat-{row["category"]}" title="{e(row["name"])} · {CATEGORIES[row["category"]]}">'
+                f'<li class="cat-{row["category"]}" title="{e(row["name"])}">'
                 f'<span class="rk-n">{n + 1}</span>'
-                f'<span class="rk-name"><span class="rk-dot" aria-hidden="true"></span>'
-                f'<bdi>{e(short_name(row["name"]))}</bdi>{badge}</span>'
-                f'<span class="rk-val">{it["elo"]:.0f}</span>{wers}</li>'
+                f'<span class="rk-name"><bdi>{e(short_name(row["name"]))}</bdi>'
+                f'<span class="rk-tag">{CATEGORIES[row["category"]]}</span></span>{wers}</li>'
             )
 
         head = (
-            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span class="rk-val">Elo</span>'
+            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span>'
             + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
             + "</div>"
         )
@@ -445,15 +439,8 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
         )
     if not parts:
         return '<p class="muted">אין עדיין תוצאות.</p>'
-    legend = "".join(
-        f'<li class="cat-{c}"><span class="rk-key"><span class="rk-dot"></span></span>{label}</li>'
-        for c, label in CATEGORIES.items()
-        if any(r["category"] == c for r in shown)
-    )
-    return (
-        f'<ul class="rk-legend">{legend}<li><span class="rk-partial">5/9</span> נבדק רק על חלק מהסטים</li></ul>'
-        f"{''.join(parts)}"
-    )
+    more = '<p class="rk-all small"><a href="#board">כל המודלים וכל סטי הבדיקה בטבלה המלאה ↓</a></p>'
+    return "".join(parts) + more
 
 
 def render_head(columns: list[dict]) -> str:

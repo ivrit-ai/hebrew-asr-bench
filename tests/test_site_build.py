@@ -263,13 +263,22 @@ def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
     assert "ElevenLabs Scribe v3</bdi>" in files and "Scribe v3 Live" not in files
     assert "Scribe v3 Live" in live
     chirp = re.search(r'<li class="[^"]*"[^>]*>(?:(?!</li>).)*Google Chirp 3</bdi>(?:(?!</li>).)*</li>', files).group(0)
-    assert 'class="rk-partial"' in chirp and "4/5" in chirp  # no eval-whatsapp result, rated on the rest
-    assert chirp.count('class="rk-wer"') == 3 and '<span class="rk-wer">—</span>' in chirp
+    assert '<span class="rk-tag">מסחרי</span>' in chirp and "4/5" not in chirp  # rated on its sets, not flagged
+    assert chirp.count('class="rk-wer"') == 4 and '<span class="rk-wer">—</span>' in chirp
     head = files.split('<div class="rk-head"')[1].split("</div>")[0]
-    assert re.findall(r'<span class="rk-wer"><bdi>(.*?)</bdi>', head) == ["eval-d1", "eval-whatsapp", "FLEURS, נקי"]
-    assert "Elo" in head and "$" not in ranking and "<svg" not in ranking
-    elos = [int(v) for v in re.findall(r'<span class="rk-val">(\d+)</span>', files)]
-    assert elos == sorted(elos, reverse=True) and len(elos) == files.count("<li ")
+    sets = re.findall(r'<span class="rk-wer"><bdi>(.*?)</bdi>', head)
+    assert sets == ["eval-d1", "eval-whatsapp", "SASpeech", "FLEURS, נקי"]
+    assert "Elo" not in ranking and "$" not in ranking and "<svg" not in ranking
+    order = re.findall(r'<li class="[^"]*" title="([^"]*)">', files)
+    data = site_build.collect(
+        load_summary(),
+        site_build.load_yaml(FIXTURE / "datasets.yaml"),
+        site_build.load_yaml(ROOT / "results" / "pricing.yaml"),
+    )
+    labels = [c["label"] for c in data["columns"] if c["status"] == "active"]
+    batch = [r for r in data["rows"] if r["mode"] != "realtime" and not r["superseded"]]
+    rated = site_build.elo_ratings(batch, labels)
+    assert order == [it["row"]["name"] for it in rated["items"]]  # in Elo order, without the rating
 
 
 def test_elo_ratings():
