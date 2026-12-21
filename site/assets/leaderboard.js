@@ -61,8 +61,9 @@
     drawChart();
   }
   radios.forEach((r) => r.addEventListener("change", () => {
-    if (picked("mode") === "realtime" && xSelect.value === "price") xSelect.value = "first_final";
-    if (picked("mode") === "batch") xSelect.value = "price";
+    // Prices are for files and latency for real-time models: move the chart to a tab that has points.
+    if (picked("mode") === "realtime" && axis === "price") return selectAxis(axisTabs[1], applyFilters);
+    if (picked("mode") === "batch" && axis !== "price") return selectAxis(axisTabs[0], applyFilters);
     applyFilters();
   }));
   search.addEventListener("input", applyFilters);
@@ -178,21 +179,46 @@
   }
 
   // ---- chart
-  const xSelect = document.getElementById("x-axis");
+  const axisTabs = Array.from(document.querySelectorAll(".chart-tabs [role=tab]"));
+  const chartPanel = document.getElementById("chart-panel");
+  const question = document.getElementById("chart-question");
+  const chartLegend = document.getElementById("chart-legend");
   const ySelect = document.getElementById("y-axis");
+  let axis = "price";
   const box = document.getElementById("scatter");
   const SVG = "http://www.w3.org/2000/svg";
 
   const avgOption = new Option("ממוצע על כל הסטים", "avg");
   ySelect.add(avgOption);
   data.columns.forEach((c) => ySelect.add(new Option(c.name, c.label)));
-  xSelect.addEventListener("change", drawChart);
   ySelect.addEventListener("change", drawChart);
 
+  function selectAxis(tab, then = drawChart) {
+    axisTabs.forEach((t) => { t.setAttribute("aria-selected", t === tab); t.tabIndex = t === tab ? 0 : -1; });
+    chartPanel.setAttribute("aria-labelledby", tab.id);
+    axis = tab.dataset.axis;
+    then();
+  }
+  axisTabs.forEach((t) => t.addEventListener("click", () => selectAxis(t)));
+  axisTabs[0].parentElement.addEventListener("keydown", (ev) => {
+    const step = { ArrowLeft: 1, ArrowRight: -1 }[ev.key];  // right to left page
+    if (!step) return;
+    ev.preventDefault();
+    const next = axisTabs[(axisTabs.indexOf(document.activeElement) + step + axisTabs.length) % axisTabs.length];
+    next.focus();
+    selectAxis(next);
+  });
+
+  // What each tab asks, in one sentence above the chart.
+  const QUESTIONS = {
+    price: "כמה עולה דיוק? מודלים מסחריים לפי מחיר המחירון שלהם לשעת אודיו. מודל בקוד פתוח לא מופיע כאן: אין לו מחירון, והעלות תלויה בשרת שמריצים עליו.",
+    first_final: "כמה מהר מופיע הטקסט? מודלים בזמן אמת, לפי הזמן מתחילת הדיבור עד שמגיע הטקסט הסופי הראשון.",
+    finalize: "כמה מחכים כשמפסיקים לדבר? מודלים בזמן אמת, לפי הזמן מסוף הדיבור עד שמגיע הטקסט הסופי, בקטעים קצרים.",
+  };
   const X_TITLES = {
-    price: "מחיר מחירון לשעת אודיו ($, סולם לוגריתמי)",
-    first_final: "חציון זמן מתחילת הדיבור עד טקסט סופי ראשון (שניות)",
-    finalize: "חציון המתנה לטקסט אחרי סוף הדיבור, קטעים קצרים (שניות)",
+    price: "מחיר לשעת אודיו ($, סולם לוגריתמי) ← זול יותר",
+    first_final: "שניות מתחילת הדיבור עד טקסט סופי ראשון, חציון ← מהיר יותר",
+    finalize: "שניות מסוף הדיבור עד הטקסט הסופי, חציון ← מהיר יותר",
   };
 
   // The set to take latency from: the chosen one, or the default if it has none (a set scored from another's run).
@@ -224,15 +250,33 @@
     return ticks;
   }
 
+  // Names short enough to sit next to a point: without parenthesised parts, unless two would then be the same.
+  // "RT" marks a real-time model, as in the dot plot.
+  function shortNames(rows) {
+    // A real-time version keeps a short mark, so it does not take the name of its batch version.
+    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, " RT").replace(/\s*\([^)]*\)/g, "").trim());
+    return new Map(rows.map((r, i) => [r, bare.filter((b) => b === bare[i]).length > 1 ? r.name : bare[i]]));
+  }
+
   function drawChart() {
-    const axis = xSelect.value, yLabel = ySelect.value;
+    const yLabel = ySelect.value;
+    question.textContent = QUESTIONS[axis];
     const points = data.rows
       .filter((r) => visible(r.category, r.mode, r.name))
       .map((r) => ({ r, x: xValue(r, axis, yLabel), y: yLabel === "avg" ? r.avg : r.wer[yLabel] }))
       .filter((p) => typeof p.x === "number" && typeof p.y === "number" && (axis !== "price" || p.x > 0));
 
+    chartLegend.textContent = "";
+    Object.keys(CAT_NAMES).filter((c) => points.some((p) => p.r.category === c)).forEach((c) => {
+      const li = document.createElement("li");
+      li.className = "cat-" + c;
+      li.innerHTML = '<span class="key" aria-hidden="true"></span>';
+      li.append(CAT_NAMES[c]);
+      chartLegend.append(li);
+    });
+
     box.textContent = "";
-    const W = 760, H = 440, m = { top: 20, right: 24, bottom: 56, left: 64 };
+    const W = 860, H = 520, m = { top: 20, right: 24, bottom: 56, left: 64 };
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "גרף פיזור של דיוק מול " + X_TITLES[axis] }, box);
     svg.setAttribute("direction", "ltr");
     const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
@@ -250,7 +294,10 @@
     if (x0 === x1) { x0 -= 0.5; x1 += 0.5; }
     const xpad = (x1 - x0) * 0.08; x0 -= xpad; x1 += xpad;
     if (!log) x0 = Math.max(0, x0);
-    const y1 = Math.max(...points.map((p) => p.y)) * 1.1, y0 = 0;
+    // WER does not start at zero: the empty band below the best model would squeeze the labelled points together.
+    const ys = points.map((p) => p.y), ymin = Math.min(...ys), ymax = Math.max(...ys);
+    const ypad = Math.max((ymax - ymin) * 0.12, 0.01);
+    const y0 = Math.max(0, Math.floor((ymin - ypad) * 50) / 50), y1 = ymax + ypad;
     const sx = (v) => m.left + ((log ? Math.log10(v) : v) - x0) / (x1 - x0) * pw;
     const sy = (v) => m.top + ph - (v - y0) / (y1 - y0) * ph;
 
@@ -268,7 +315,9 @@
     });
     el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: "rtl" }, svg, X_TITLES[axis] + (log || !setName ? "" : " · " + setName));
     el("text", { x: 16, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
-      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, "WER (נמוך יותר עדיף)");
+      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, "WER, באחוזים ← מדויק יותר");
+    el("text", { x: m.left + 8, y: m.top + ph - 8, class: "better", direction: "rtl", "text-anchor": "end" }, svg,
+      "↙ כאן הטובים ביותר");
 
     // Best-so-far line: the models no other model beats on both axes.
     const sorted = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
@@ -278,7 +327,8 @@
       el("polyline", { class: "frontier", points: frontier.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ") }, svg);
     }
 
-    const labelled = new Set(frontier);
+    const onFrontier = new Set(frontier);
+    const names = shortNames(points.map((p) => p.r));
     points.forEach((p) => {
       const g = el("g", {}, svg);
       el("circle", { class: "pt " + p.r.category, cx: sx(p.x), cy: sy(p.y), r: 6 }, g);
@@ -287,15 +337,20 @@
       p.cx = sx(p.x); p.cy = sy(p.y);
     });
 
-    // Labels go right, left, above or below their point, wherever they hit no other point or label. One with no room
-    // is left out; its point still has the tooltip.
-    const taken = points.map((p) => ({ p, x0: p.cx - 7, x1: p.cx + 7, y0: p.cy - 7, y1: p.cy + 7 }));
-    points.filter((p) => labelled.has(p) || points.length <= 12)
-      .sort((a, b) => labelled.has(b) - labelled.has(a))
+    // Every point gets its name where it hits no other point or label: right, left, above, below, then the corners.
+    // The best-so-far models go first, then the more accurate. A name with no room is left out; the point keeps its
+    // tooltip.
+    const taken = points.map((p) => ({ x0: p.cx - 7, x1: p.cx + 7, y0: p.cy - 7, y1: p.cy + 7, p }));
+    taken.push({ x0: m.left, x1: m.left + 150, y0: m.top + ph - 24, y1: m.top + ph });  // the "best" note
+    points.slice()
+      .sort((a, b) => onFrontier.has(b) - onFrontier.has(a) || a.y - b.y)
       .forEach((p) => {
-        const label = el("text", { class: "lbl" }, svg, p.r.name);
+        const label = el("text", { class: "lbl" + (onFrontier.has(p) ? " lead" : "") }, svg, names.get(p.r));
         const w = label.getComputedTextLength();
-        const spot = [[p.cx + 10, p.cy + 4], [p.cx - 10 - w, p.cy + 4], [p.cx - w / 2, p.cy - 11], [p.cx - w / 2, p.cy + 19]]
+        const spot = [
+          [p.cx + 9, p.cy + 4], [p.cx - 9 - w, p.cy + 4], [p.cx - w / 2, p.cy - 10], [p.cx - w / 2, p.cy + 18],
+          [p.cx + 7, p.cy - 8], [p.cx - 7 - w, p.cy - 8], [p.cx + 7, p.cy + 16], [p.cx - 7 - w, p.cy + 16],
+        ]
           .map(([x, y]) => ({ x0: x, x1: x + w, y0: y - 10, y1: y + 3, y }))
           .find((s) => s.x0 > m.left && s.x1 < W - 4 && s.y0 > 0 && s.y1 < m.top + ph
             && !taken.some((o) => o.p !== p && s.x0 < o.x1 && s.x1 > o.x0 && s.y0 < o.y1 && s.y1 > o.y0));

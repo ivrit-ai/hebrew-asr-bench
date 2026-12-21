@@ -86,22 +86,22 @@
 
   <section id="chart" class="block wide">
     <h2>דיוק מול עלות ומהירות</h2>
-    <div class="controls" role="group" aria-label="הגדרות הגרף">
-      <label>ציר אופקי
-        <select id="x-axis">
-          <option value="price">מחיר לשעת אודיו ($)</option>
-          <option value="first_final">זמן עד טקסט סופי ראשון (שניות, זמן אמת)</option>
-          <option value="finalize">המתנה לטקסט אחרי סוף הדיבור (שניות, זמן אמת)</option>
-        </select>
-      </label>
-      <label>דיוק לפי
-        <select id="y-axis"></select>
-      </label>
+    <div class="tabs chart-tabs" role="tablist" aria-label="מה משווים">
+      <button type="button" role="tab" id="axis-price" data-axis="price" aria-controls="chart-panel" aria-selected="true">מחיר</button>
+      <button type="button" role="tab" id="axis-first_final" data-axis="first_final" aria-controls="chart-panel" aria-selected="false" tabindex="-1">זמן עד הטקסט הראשון</button>
+      <button type="button" role="tab" id="axis-finalize" data-axis="finalize" aria-controls="chart-panel" aria-selected="false" tabindex="-1">המתנה בסוף הדיבור</button>
     </div>
-    <figure>
-      <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
-      <figcaption id="chart-note">כל נקודה היא מודל. למטה עדיף (מדויק יותר), ושמאלה עדיף (זול או מהיר יותר). מודל בלי מחיר או בלי מדידת זמן לא מופיע בגרף. הקו המקווקו מחבר את המודלים שאף מודל אחר לא טוב מהם בשני הצירים.</figcaption>
-    </figure>
+    <div id="chart-panel" role="tabpanel" aria-labelledby="axis-price">
+      <p id="chart-question" class="chart-question"></p>
+      <div class="controls chart-controls" role="group" aria-label="הגדרות הגרף">
+        <label>דיוק לפי <select id="y-axis"></select></label>
+        <ul id="chart-legend" class="chart-legend" aria-label="מקרא"></ul>
+      </div>
+      <figure>
+        <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
+        <figcaption id="chart-note" class="muted small">כל נקודה היא מודל, ולמטה ושמאלה עדיף. הקו המקווקו מחבר את המודלים שאין מודל אחר טוב מהם בשני הצירים. RT = זמן אמת. ריחוף מעל נקודה מראה את השם המלא ואת הערכים. שם שאין לו מקום לא נכתב, והנקודה שלו עדיין בגרף. הגרף מציג את המודלים שעוברים את הסינון בטבלה "כל התוצאות".</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="dots" class="block wide">

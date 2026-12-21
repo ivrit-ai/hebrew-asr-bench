@@ -162,6 +162,14 @@ figcaption { color: var(--muted-ink); font-size: .85rem; margin-top: var(--space
 .scatter .pt.commercial { fill: var(--cat-commercial); }
 .scatter .pt.audio-llm { fill: var(--cat-audio-llm); }
 .scatter .lbl { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
+.scatter .lbl.lead { font-weight: 600; }
+.scatter .better { fill: var(--muted-ink); font-size: 12px; font-style: italic; }
+.chart-tabs { margin-block-end: var(--space-2); }
+.chart-tabs button { font-size: 1rem; }
+.chart-question { max-width: var(--reading-width); margin-block: 0 var(--space-2); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .2rem 1rem; list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.chart-legend li { display: inline-flex; align-items: center; gap: .35rem; }
+.chart-legend .key { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .scatter .frontier { fill: none; stroke: var(--muted-ink); stroke-width: 1; stroke-dasharray: 4 4; }
 .scatter .empty-msg { fill: var(--muted-ink); font-size: 14px; }
 .legend { display: flex; gap: var(--space-3); font-size: .85rem; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
