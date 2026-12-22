@@ -116,6 +116,14 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
   works with the CUDA build of sherpa-onnx (`scripts/vm_setup_sherpa_rt.sh`) but is not used: onnxruntime runs the
   int8 operators on the CPU anyway, so on the L4 it was 7× slower than the CPU alone (below). The leaderboard shows
   one row for it, and a latency line per device if it ever runs on more than one.
+- `whisperlive_rt_engine.py`: a CTranslate2 Whisper model (e.g. `ivrit-ai/whisper-large-v3-turbo-ct2`) run live through
+  collabora/WhisperLive, in-process, with 100 ms frames fed at real-time pace. The harness builds the model and hands it
+  to WhisperLive (float16 on CUDA, Hebrew forced, beam 5), times every inference call, and records each partial and
+  final as an event in the raw response. It adds `n_partials`/`n_finals`/`n_revisions`, `call_compute_*_s`,
+  `compute_rtf`, `max_lag_s` and `dropped_audio_s` (uncommitted audio WhisperLive trimmed from its buffer).
+  `RT_WHISPER_CONFIG` may name a YAML file that changes the settings (`engines/rt_whisper/config.py`). It needs
+  WhisperLive installed from git at a pinned commit, in its own env. It is the first of three frameworks compared in
+  `docs/streaming-whisper-plan.md`.
 - `nemo_engine.py`: NeMo checkpoints (a Hugging Face id, `owner/repo/file.nemo` or a local `.nemo` file). Needs the `nemo` group in its own env.
 - `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
   Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).

@@ -9,6 +9,7 @@ import json
 from types import SimpleNamespace as NS
 from unittest import mock
 
+import numpy as np
 import pytest
 import torch
 import soundfile
@@ -876,6 +877,133 @@ def test_sherpa_onnx_rt(tmp_path):
     assert kw["enable_endpoint_detection"] and kw["decoding_method"] == "greedy_search" and kw["provider"] == "cpu"
     assert (kw["rule1_min_trailing_silence"], kw["rule2_min_trailing_silence"], kw["rule3_min_utterance_length"]) == (2.4, 1.2, 20.0)
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
+
+
+class FakeModels:
+    made = []
+
+
+def fake_whisper_live(trim_after_s=None):
+    """Stand-ins for whisper_live's client and its vendored WhisperModel.
+
+    The client sends what upstream sends: an open segment (completed: false), then commits that resend the earlier
+    committed segments. With trim_after_s it drops buffer audio the way add_frames does past 45 s, unlogged.
+    """
+    import json as _json
+
+    fakes = stub_modules("whisper_live.backend.faster_whisper_backend", "whisper_live.transcriber.transcriber_faster_whisper")
+    built = []
+    FakeModels.made = []
+
+    class FakeWhisperModel:
+        def __init__(self, path, **kwargs):
+            built.append({"path": path, **kwargs})
+            FakeModels.made.append(self)
+            self.calls = []
+
+        def transcribe(self, audio, **kwargs):
+            self.calls.append(kwargs)
+            return iter([mock.Mock(text="x")]), mock.Mock(language="he")
+
+    def seg(start, end, text, completed, words=None):
+        s = {"start": f"{start:.3f}", "end": f"{end:.3f}", "text": text, "completed": completed}
+        if words:
+            s["words"] = words
+        return s
+
+    class FakeClient:
+        def __init__(self, websocket, task="transcribe", device=None, language=None, client_uid=None, model="small.en",
+                     initial_prompt=None, vad_parameters=None, use_vad=True, single_model=False, send_last_n_segments=10,
+                     no_speech_thresh=0.45, clip_audio=False, same_output_threshold=7, cache_path="", translation_queue=None,
+                     hotwords=None, diarization=None, word_timestamps=False, avg_logprob_thresh=None):
+            self.websocket, self.language, self.kwargs = websocket, language, dict(
+                use_vad=use_vad, same_output_threshold=same_output_threshold, word_timestamps=word_timestamps,
+                single_model=single_model, model=model)
+            self.frames, self.frames_offset, self.timestamp_offset = 0, 0.0, 0.0
+            self.create_model("cpu")
+            self.trans_thread = None
+            websocket.send(_json.dumps({"uid": client_uid, "message": "SERVER_READY", "backend": "faster_whisper"}))
+
+        def add_frames(self, frame):
+            assert frame.dtype == np.float32
+            self.frames += len(frame)
+            if self.frames == 3200:  # 0.2 s in: the first decode, an open segment
+                self.transcriber.transcribe(frame, language=self.language, vad_filter=True)
+                self.websocket.send(_json.dumps({"uid": "u", "segments": [seg(0, 0.4, " שלום", False)]}))
+            if trim_after_s and self.frames / 16000 > trim_after_s and not self.frames_offset:
+                self.frames_offset = 0.3  # timestamp_offset is still 0: 0.3 s of uncommitted audio gone
+
+        def finish_stream(self):
+            self.transcriber.transcribe(np.zeros(16000, np.float32), language=self.language, vad_filter=True)
+            words = [{"word": " שלום", "start": "0.000", "end": "0.400", "probability": 0.9}]
+            first = seg(0, 0.4, " שלום", True, words)
+            for message in ([first, seg(0.4, 0.9, " עול", False)], [first, seg(0.4, 0.9, " עולם", True)]):
+                self.websocket.send(_json.dumps({"uid": "u", "segments": message}))
+
+        def finalize(self):
+            pass
+
+        def request_transcript_reset(self):
+            pass
+
+        def cleanup(self):
+            self.exited = True
+
+    fakes["whisper_live.backend.faster_whisper_backend"].ServeClientFasterWhisper = FakeClient
+    fakes["whisper_live.transcriber.transcriber_faster_whisper"].WhisperModel = FakeWhisperModel
+    return fakes, built
+
+
+def test_whisperlive_rt(tmp_path, monkeypatch):
+    """Commits are deduplicated across resends, the harness's model is injected, decode settings are forced."""
+    monkeypatch.delenv("RT_WHISPER_CONFIG", raising=False)
+    fakes, built = fake_whisper_live()
+    model_dir = tmp_path / "whisper-large-v3-turbo-ct2"
+    model_dir.mkdir()
+    _, transcribe = load_engine("whisperlive_rt", fakes, model_path=str(model_dir), device="cpu")
+    (extra,) = assert_contract(transcribe([make_entry(seconds=0.5)]), 1, ["שלום עולם"])
+
+    assert built == [{"path": str(model_dir), "device": "cpu", "device_index": 0, "compute_type": "int8", "num_workers": 1}]
+    (model,) = FakeModels.made
+    assert model.calls[0] == {"language": "he", "beam_size": 1}  # the warm-up
+    assert model.calls[1] == {"language": "he", "vad_filter": True, "beam_size": 5}  # beam forced by the harness
+    assert extra["mode"] == "realtime" and extra["backend"] == "whisperlive" and extra["device"] == "cpu"
+    assert (extra["n_partials"], extra["n_finals"], extra["n_revisions"]) == (2, 2, 0)
+    assert extra["open_segments_at_end"] == 0 and extra["dropped_audio_s"] == 0
+    assert extra["n_calls"] == 2 and extra["compute_rtf"] is not None
+    assert extra["decode_overridden"] is None  # WhisperLive already sent language "he"
+    for key in ("ttft_s", "time_to_first_final_s", "finalize_latency_s", "audio_send_s", "call_compute_p90_s", "max_lag_s"):
+        assert extra[key] is not None, key
+    config = json.loads(extra["config"])
+    assert config["decode"]["beam_size"] == 5 and config["backend_options"]["same_output_threshold"] == 10
+
+    raw = extra["raw_response"]
+    assert [e["type"] for e in raw["events"]] == ["partial", "final", "partial", "final"]
+    assert [e["segment_id"] for e in raw["events"]] == [0, 0, 1, 1]
+    assert raw["events"][1]["words"] == [{"w": "שלום", "start": 0.0, "end": 0.4, "p": 0.9}]
+    assert raw["backend_messages"][0]["message"]["message"] == "SERVER_READY"
+    assert len(raw["calls"]) == 2
+
+
+def test_whisperlive_rt_forces_decode_settings_and_counts_trims(tmp_path, monkeypatch):
+    monkeypatch.delenv("RT_WHISPER_CONFIG", raising=False)
+    fakes, _ = fake_whisper_live(trim_after_s=0.3)
+    model_dir = tmp_path / "model-ct2"
+    model_dir.mkdir()
+    _, transcribe = load_engine("whisperlive_rt", fakes, model_path=str(model_dir), device="cpu")
+    (extra,) = assert_contract(transcribe([make_entry(seconds=0.5)]), 1, ["שלום עולם"])
+    assert extra["dropped_audio_s"] == 0.3
+    assert any(m.get("drop") == "buffer_trim" for m in extra["raw_response"]["backend_messages"])
+
+
+def test_whisperlive_rt_refuses_model_names_ending_in_en(tmp_path, monkeypatch):
+    monkeypatch.delenv("RT_WHISPER_CONFIG", raising=False)
+    fakes, _ = fake_whisper_live()
+    model_dir = tmp_path / "whisper-small-en"
+    model_dir.mkdir()
+    _, transcribe = load_engine("whisperlive_rt", fakes, model_path=str(model_dir), device="cpu")
+    with pytest.raises(ValueError, match="force English"):
+        transcribe([make_entry(seconds=0.2)])
 
 
 def test_sherpa_onnx_rt_join_segments():
