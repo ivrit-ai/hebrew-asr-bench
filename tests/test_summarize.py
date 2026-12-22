@@ -349,3 +349,28 @@ def test_broken_metrics_file_gives_no_gpu_figures(tmp_path):
     write_run(tmp_path, "gpu-a", "a", "nemo_engine.py", ROWS)
     (tmp_path / "gpu-a" / "a_metrics.json").write_text('{"gpu": "NVIDIA L4"}', encoding="utf-8")
     assert summarize.build_summary(tmp_path, None, resamples=50)["runs"][0]["gpu"] is None
+
+
+def test_local_real_time_run_records_its_device(tmp_path):
+    """sherpa_onnx_rt_engine.py columns: a device block per run and the local latency figures per set."""
+    write_run(tmp_path, "rt-gpu", "zip", "sherpa_onnx_rt_engine.py", ROWS)
+    write_run(tmp_path, "api", "b", "deepgram_engine.py", ROWS)
+    path = tmp_path / "rt-gpu" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    local = pandas.DataFrame({
+        "engine_device": "cuda:0", "engine_hardware": "NVIDIA L4", "engine_num_threads": 2,
+        "engine_token_latency_median_s": [0.8, 0.9, 1.0, 1.1], "engine_token_latency_p90_s": 1.3,
+        "engine_compute_rtf": 0.02, "engine_max_backlog_s": [0.0, 0.01, 0.02, 0.5],
+    })
+    pandas.concat([df, timing_frame().iloc[2:].reset_index(drop=True), local], axis=1).to_csv(path, index=False)
+    meta = json.loads((tmp_path / "rt-gpu" / "run.json").read_text(encoding="utf-8"))
+    meta["datasets"]["fleurs"]["run"] = {"workers": 4}
+    (tmp_path / "rt-gpu" / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    runs = {r["run"]: r for r in summarize.build_summary(tmp_path, None, resamples=50)["runs"]}
+    assert runs["api"]["device"] is None
+    assert runs["rt-gpu"]["device"] == {"device": "cuda:0", "hardware": "NVIDIA L4", "num_threads": 2, "streams": 4}
+    local_stats = runs["rt-gpu"]["datasets"]["fleurs"]["timing"]["local"]
+    assert local_stats["token_latency_median_s"] == {"median": 0.95, "p90": 1.07, "n": 4}
+    assert local_stats["max_backlog_s"]["n"] == 4
+    json.dumps(runs["rt-gpu"])

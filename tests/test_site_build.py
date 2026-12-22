@@ -470,3 +470,22 @@ def test_no_gpu_section_without_gpu_runs(tmp_path):
     out, _ = build(tmp_path)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'id="gpu-table"' not in page
+
+
+def test_local_real_time_model_has_a_latency_line_per_device(tmp_path):
+    summary = load_summary()
+    gpu = next(r for r in summary["runs"] if r["run"] == "scribe-v3-live")
+    gpu["device"] = {"device": "cuda:0", "hardware": "NVIDIA L4", "num_threads": 1, "streams": 4}
+    cpu = copy.deepcopy(gpu)
+    cpu["run"], cpu["date"] = "scribe-cpu", "2026-12-01"
+    cpu["device"] = {"device": "cpu", "hardware": "Xeon, 8 vCPU", "num_threads": 2, "streams": 4}
+    for d in cpu["datasets"].values():
+        if d.get("timing"):
+            d["timing"]["speech_to_first_text_s"]["median"] = 7.77
+    summary["runs"].append(cpu)
+    out, stats = build(tmp_path, summary)
+    assert stats["rows"] == 12  # one row in the main table, not two
+    table = (out / "index.html").read_text(encoding="utf-8").split('id="rt-table"')[1].split("</table>")[0]
+    body = table.split('data-set="fleurs">')[1].split("</tbody>")[0]
+    assert "GPU · NVIDIA L4" in body and "CPU · Xeon, 8 vCPU" in body
+    assert "7.77" in body

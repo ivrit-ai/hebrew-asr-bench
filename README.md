@@ -109,6 +109,11 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
 
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
 - `sherpa_onnx_streaming_engine.py`, `nemotron_asr_engine.py`, `omnilingual_engine.py`: other open models.
+- `sherpa_onnx_rt_engine.py`: the streaming zipformer2 run live, as ivrit-ai/live-transcribe runs it in the browser:
+  100 ms chunks fed at real-time pace, greedy search, sherpa's endpoint rules. Besides the real-time latency fields it
+  adds `token_latency_*_s` (when each token appeared, minus when its audio was fed), `chunk_compute_*_s`,
+  `compute_rtf`, `max_backlog_s`, `device` and `hardware`. `--device cuda` needs the CUDA build of sherpa-onnx
+  (`scripts/vm_setup_sherpa_rt.sh`). The leaderboard shows one row for it, and a latency line per device it ran on.
 - `nemo_engine.py`: NeMo checkpoints (a Hugging Face id, `owner/repo/file.nemo` or a local `.nemo` file). Needs the `nemo` group in its own env.
 - `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
   Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).
@@ -164,6 +169,30 @@ Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
 - Precision is each engine's own unless `--precision` is given. Only the NeMo and transformers pipeline engines batch;
   faster-whisper's batched mode is a different decoding algorithm, so it is not used.
 - RTF depends on the batch size, so compare it between models with that in mind.
+
+### The real-time zipformer on the VM, CPU and GPU
+
+Each stream is paced, so a clip takes as long as it lasts. `scripts/zipformer_rt_sweep.py` finds how many streams the
+machine runs at once before latency suffers:
+
+```bash
+scripts/vm_setup_sherpa_rt.sh                     # after vm_setup.sh; checks that sherpa-onnx is really on the GPU
+source ~/venvs/sherpa-rt/env.sh
+python scripts/zipformer_rt_sweep.py subset --out ~/asr-eval/rt-subset          # 12 clips of 10-60 s per set
+python scripts/zipformer_rt_sweep.py run --subset ~/asr-eval/rt-subset --device cpu --streams 1,4,8 --out rt-sweep
+python scripts/zipformer_rt_sweep.py run --subset ~/asr-eval/rt-subset --device cuda --streams 1,4,8,16 --out rt-sweep
+# full suite with the stream count the sweep recommends (rt-sweep/recommended_streams.json)
+python run_bench.py --engine engines/sherpa_onnx_rt_engine.py --model thewh1teagle/zipformer2-66m-streaming-he \
+    --device cpu --workers N --output-dir results/zipformer-rt-cpu
+python run_bench.py ... --device cuda --workers N --output-dir results/zipformer-rt-gpu
+```
+
+- Threads per stream are `SHERPA_ONNX_NUM_THREADS`, by default vCPUs ÷ streams in the sweep and 4 in `run_bench.py`.
+  Set it for the full run to the sweep's figure.
+- onnxruntime's threads spin while they wait, so the CPU % in `resources.json` overstates the work done; `compute_rtf`
+  is the measure of compute.
+- Backlog is never zero: an encoder call holds up the next 100 ms chunk. The sweep picks the most streams whose p90
+  backlog stays within 0.1 s of one stream's and whose median token latency stays within 10%.
 
 ## Datasets in the suite
 

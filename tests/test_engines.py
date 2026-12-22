@@ -830,6 +830,66 @@ def test_sherpa_onnx_streaming(tmp_path):
     fakes["huggingface_hub"].snapshot_download.assert_not_called()  # local dir used as is
 
 
+def test_sherpa_onnx_rt(tmp_path):
+    """Live decoding: an endpoint inside a word joins the next segment without a space; latency fields filled."""
+    fakes = {**stub_modules("sherpa_onnx", "huggingface_hub"), **fake_librosa()}
+
+    class FakeRecognizer:
+        # Segment 1 ends mid-word ("שלו"), segment 2 continues it ("ם") and adds a word.
+        SEGMENTS = [[" של", "ו"], ["ם", " עולם"]]
+
+        def __init__(self):
+            self.fed = self.decoded = 0
+            self.segment = 0
+
+        def create_stream(self):
+            stream = mock.MagicMock()
+            stream.accept_waveform.side_effect = lambda sr, x: setattr(self, "fed", self.fed + 1)
+            return stream
+
+        def is_ready(self, stream):
+            return self.decoded < self.fed
+
+        def decode_stream(self, stream):
+            self.decoded += 1
+
+        def get_result_all(self, stream):
+            tokens = self.SEGMENTS[self.segment][: min(self.decoded, 2)] if self.segment < 2 else []
+            return mock.Mock(tokens=tokens, timestamps=[0.0, 0.04][: len(tokens)], start_time=0.0)
+
+        def is_endpoint(self, stream):
+            return self.segment == 0 and self.decoded >= 3
+
+        def reset(self, stream):
+            self.segment += 1
+            self.decoded = self.fed = 0
+
+    recognizers = []
+    fakes["sherpa_onnx"].OnlineRecognizer.from_transducer.side_effect = lambda **kw: recognizers.append(kw) or FakeRecognizer()
+    _, transcribe = load_engine("sherpa_onnx_rt", fakes, model_path=str(tmp_path), device="cpu")
+    (extra,) = assert_contract(transcribe([make_entry(seconds=0.5)]), 1, ["שלום עולם"])
+    assert extra["mode"] == "realtime" and extra["device"] == "cpu" and extra["n_segments"] == 2
+    for key in ("ttft_s", "time_to_first_final_s", "finalize_latency_s", "audio_send_s", "token_latency_median_s",
+                "chunk_compute_p90_s", "compute_rtf", "max_backlog_s"):
+        assert extra[key] is not None, key
+    kw = recognizers[0]
+    assert kw["enable_endpoint_detection"] and kw["decoding_method"] == "greedy_search" and kw["provider"] == "cpu"
+    assert (kw["rule1_min_trailing_silence"], kw["rule2_min_trailing_silence"], kw["rule3_min_utterance_length"]) == (2.4, 1.2, 20.0)
+    fakes["huggingface_hub"].snapshot_download.assert_not_called()
+
+
+def test_sherpa_onnx_rt_join_segments():
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("sherpa_rt_join", ENGINES_DIR / "sherpa_onnx_rt_engine.py")
+    m = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, stub_modules("sherpa_onnx", "huggingface_hub")):
+        spec.loader.exec_module(m)
+    assert m.join_segments([[" וה", "פ"], ["עולות", " שמ"], [" אז"]]) == "והפעולות שמ אז"
+    assert m.join_segments([]) == ""
+
+
 @pytest.mark.parametrize("device,expected", [("auto", None), ("cpu", "cpu")])
 def test_transformers(device, expected):
     fakes = {**stub_modules("transformers"), **fake_librosa()}

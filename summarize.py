@@ -137,12 +137,34 @@ def timing_stats(df: pandas.DataFrame) -> dict | None:
         return pandas.to_numeric(df[name], errors="coerce") if name in df else pandas.Series(np.nan, index=df.index)
 
     finalize = column("engine_finalize_latency_s")
-    return {
+    stats = {
         "min_clip_s": TIMING_MIN_CLIP_S,
         "speech_to_first_text_s": percentiles((column("engine_ttft_s") - speech_start)[long_clip]),
         "speech_to_first_final_s": percentiles((column("engine_time_to_first_final_s") - speech_start)[long_clip]),
         "finalize_latency_short_s": percentiles(finalize[~long_clip]),
         "finalize_latency_long_s": percentiles(finalize[long_clip]),
+    }
+    if "engine_token_latency_median_s" in df:
+        # Local models (sherpa_onnx_rt_engine.py) also time each token and their own compute; percentiles over clips.
+        stats["local"] = {
+            "token_latency_median_s": percentiles(column("engine_token_latency_median_s")),
+            "token_latency_p90_s": percentiles(column("engine_token_latency_p90_s")),
+            "compute_rtf": percentiles(column("engine_compute_rtf")),
+            "max_backlog_s": percentiles(column("engine_max_backlog_s")),
+        }
+    return stats
+
+
+def device_info(df: pandas.DataFrame) -> dict | None:
+    """What a local real-time run ran on, from its engine_device and engine_hardware columns; None for others."""
+    if "engine_device" not in df or not len(df):
+        return None
+    hardware = df["engine_hardware"].dropna() if "engine_hardware" in df else pandas.Series(dtype=object)
+    threads = pandas.to_numeric(df["engine_num_threads"], errors="coerce").dropna() if "engine_num_threads" in df else []
+    return {
+        "device": str(df["engine_device"].mode().iloc[0]),
+        "hardware": str(hardware.mode().iloc[0]) if len(hardware) else None,
+        "num_threads": int(threads.mode().iloc[0]) if len(threads) else None,
     }
 
 
@@ -267,6 +289,7 @@ def score_csv(path: Path, normalizer, resamples: int, seed: int, clean: set[str]
     return {
         **scores,
         "timing": timing_stats(df),
+        "_device": device_info(df),
         "_second": second,
         "_model": df["model"].iloc[0] if "model" in df and len(df) else None,
         "_engine": df["engine"].iloc[0] if "engine" in df and len(df) else None,
@@ -302,6 +325,7 @@ def summarize_run(
     dataset_meta = meta.get("datasets", {})
 
     datasets = {}
+    devices = []
     csv_models, csv_engines = set(), set()
     for csv in csvs:
         try:
@@ -313,6 +337,9 @@ def summarize_run(
             csv_models.add(str(scored["_model"]))
         if scored["_engine"] is not None:
             csv_engines.add(Path(str(scored["_engine"]).replace("\\", "/")).name)
+        if scored["_device"]:
+            workers = ((dataset_meta.get(csv.stem) or {}).get("run") or {}).get("workers")
+            devices.append({**scored["_device"], "streams": workers})
         info = dataset_meta.get(csv.stem, {})
         datasets[csv.stem] = {
             "wer": scored["wer"],
@@ -368,8 +395,20 @@ def summarize_run(
         "superseded": bool(entry.get("superseded")),
         "date": meta.get("date") or max((d["date"] for d in datasets.values() if d.get("date")), default=None),
         "gpu": gpu_stats(run_dir),
+        "device": run_device(run_dir, devices),
         "datasets": datasets,
     }
+
+
+def run_device(run_dir: Path, devices: list[dict]) -> dict | None:
+    """The device block of a local real-time run: what its sets ran on, and with how many streams at once."""
+    if not devices:
+        return None
+    kinds = {(d["device"], d["hardware"]) for d in devices}
+    if len(kinds) > 1:
+        print(f"Warning: {run_dir}: sets ran on different devices {sorted(map(str, kinds))}", file=sys.stderr)
+    streams = sorted({d["streams"] for d in devices if d["streams"] is not None})
+    return {**devices[0], "streams": streams[0] if len(streams) == 1 else streams or None}
 
 
 def aggregate_variants(runs: list[dict]) -> list[dict]:

@@ -184,6 +184,35 @@ def elo_ratings(rows: list[dict], labels: list[str]) -> dict:
     return {"items": items, "n_sets": used}
 
 
+def device_kind(run: dict) -> tuple | None:
+    """("cpu" or "cuda", hardware name) of a local real-time run; None for other runs."""
+    device = run.get("device")
+    if not device:
+        return None
+    return (str(device.get("device") or "").split(":")[0], device.get("hardware"))
+
+
+def newer(a: dict, b: dict) -> bool:
+    return (a.get("date") or "", a["run"]) > (b.get("date") or "", b["run"])
+
+
+def device_label(device: dict) -> str:
+    kind = "GPU" if str(device.get("device") or "").startswith("cuda") else "CPU"
+    hardware = device.get("hardware")
+    return f"{kind} · {hardware}" if hardware else kind
+
+
+def device_lines(runs: dict[tuple, dict] | None) -> list[dict] | None:
+    """Latency per device of a local real-time model, GPU first; None unless it ran on more than one device."""
+    if not runs or len(runs) < 2:
+        return None
+    lines = []
+    for kind, run in sorted(runs.items(), key=lambda kv: (kv[0][0] != "cuda", kv[0][1] or "")):
+        timing = {label: d["timing"] for label, d in run.get("datasets", {}).items() if d.get("timing")}
+        lines.append({"label": device_label(run["device"]), "streams": run["device"].get("streams"), "timing": timing})
+    return lines
+
+
 def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None = None) -> dict:
     """Turn summary.json into rows and columns for the page. Raises BuildError listing every problem found."""
     errors: list[str] = []
@@ -205,10 +234,18 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
     active += sorted(all_labels - set(datasets_cfg))
 
     latest: dict[tuple, dict] = {}
+    # A local real-time model run on several devices: one row, with the latency of each device's latest run.
+    by_device: dict[tuple, dict[tuple, dict]] = {}
     for run in summary.get("runs", []):
         key = (run.get("base_model"), run.get("engine"), run.get("prompt_variant"))
-        if key in latest:
+        runs = by_device.setdefault(key, {})
+        kind = device_kind(run)
+        if kind and kind not in runs:
+            pass  # a run on another device is expected: it gets its own line in the latency table
+        elif key in latest:
             print(f"Warning: {key[0]} ({key[1]}) has several runs; showing the latest", file=sys.stderr)
+        if kind and (kind not in runs or newer(run, runs[kind])):
+            runs[kind] = run
         if key not in latest or (run.get("date") or "", run["run"]) > (
             latest[key].get("date") or "",
             latest[key]["run"],
@@ -268,6 +305,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "scores": scores,
                 "timing": timing or None,
                 "gpu": run.get("gpu"),
+                "devices": device_lines(by_device.get((run.get("base_model"), run.get("engine"), run.get("prompt_variant")))),
             }
         )
 
@@ -577,8 +615,14 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
     bodies = []
     for col in sets:
         label, lines = col["label"], []
-        for r in rows:
-            t = (r["timing"] or {}).get(label) or {}
+        # A model run on more than one device has a line per device, named after the device.
+        entries = [
+            (" · ".join(filter(None, [short_name(r["name"]), d["label"]])), d["timing"], r)
+            for r in rows
+            for d in (r.get("devices") or [{"label": None, "timing": r["timing"]}])
+        ]
+        for name, timing, r in entries:
+            t = (timing or {}).get(label) or {}
             first, final = t.get("speech_to_first_text_s") or {}, t.get("speech_to_first_final_s") or {}
             short, long = t.get("finalize_latency_short_s") or {}, t.get("finalize_latency_long_s") or {}
             end = short if (short.get("n") or 0) >= (long.get("n") or 0) else long
@@ -600,7 +644,7 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
             lines.append(
                 (
                     order,
-                    f'<tr><th scope="row" class="name"><bdi>{e(short_name(r["name"]))}</bdi></th>{"".join(cells)}'
+                    f'<tr><th scope="row" class="name"><bdi>{e(name)}</bdi></th>{"".join(cells)}'
                     f'<td class="num">{pct(score["wer"] if score else None)}</td>'
                     f'<td class="num">{price_text(r["usd_per_hour"])}</td></tr>',
                 )
