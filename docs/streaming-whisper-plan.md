@@ -391,7 +391,7 @@ Optimized-track results therefore never become leaderboard rows. They go only in
 ## 7. Dependencies and deployment
 
 - **Venvs:** three, on Python 3.12 (the intersection: RSTT needs ≥3.11 and <3.13, WLK ≥3.11 and <3.14, WL ≥3.9), plus the existing harness group (`--group test`). They sit outside Dropbox, as the existing ones do: `streaming-wlk`, `streaming-wl`, `streaming-rstt`. A shared group isn't possible: WL pins `faster-whisper==1.2.0` and `transformers<5`; RSTT pins `==1.2.1`, `websockets==16.0` and `scipy==1.17.1`; WLK wants `torch>=2.6`.
-- **Controlled pins, identical in all three envs:** `faster-whisper==1.2.1`, `ctranslate2==4.7.1` (WLK's lockfile), `av<19` (already a repo pin). WL is installed with its 1.2.0 pin overridden. This is safe because it decodes through its own vendored transcriber and only imports the model class, but Phase 0 test 4 verifies it.
+- **Controlled pins, identical in all three envs:** `faster-whisper==1.2.1`, `ctranslate2==4.9.4` (the VM's `local` env, which made the leaderboard rows and the offline reference; WLK's lockfile has 4.7.1), `av<19` (already a repo pin). WL is installed with its 1.2.0 pin overridden. This is safe because it decodes through its own vendored transcriber and only imports the model class, but Phase 0 test 4 verifies it.
 - **Install each upstream from git at its commit,** not from PyPI. List the extra dependencies explicitly instead of the full `requirements.txt`:
   - RSTT: `--no-deps`, then its runtime needs minus `pvporcupine`, `openwakeword` and PyAudio. PyAudio is imported only for microphones; Phase 0 confirms that import is lazy, and the fallback is `apt install portaudio19-dev`.
   - WL: skip openvino and optimum.

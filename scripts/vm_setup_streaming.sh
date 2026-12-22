@@ -16,7 +16,8 @@ export PATH="$HOME/.local/bin:$PATH"
 WL_COMMIT=eb72694a99bc6d401f4e5e8554330d236f74ed5d     # collabora/WhisperLive 0.11.0
 WLK_COMMIT=d2fd9307a39c1327553c881a77efe6124ff28725    # QuentinFuxa/WhisperLiveKit
 RSTT_COMMIT=0fc5ffbdbc70068e88009b69f536957b0efdb99d   # KoljaB/RealtimeSTT 1.2.0
-COMMON=("faster-whisper==1.2.1" "ctranslate2==4.7.1" "av<19" "numpy<2.5" psutil nvidia-ml-py)
+# The same faster-whisper and CTranslate2 as the VM's local env, which made the leaderboard rows and the offline reference.
+COMMON=("faster-whisper==1.2.1" "ctranslate2==4.9.4" "av<19" "numpy<2.5" psutil nvidia-ml-py)
 CUDA12=(nvidia-cublas-cu12 nvidia-cudnn-cu12)
 MODELS=("ivrit-ai/whisper-large-v3-turbo-ct2@72ad623a37947395efcc3933132353790e5a12f5"
         "ivrit-ai/whisper-large-v3-ct2@e9ed4a4a98d761b0f617d668303de2c514236c66")
