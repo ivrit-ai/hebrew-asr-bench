@@ -446,3 +446,25 @@ Recommended order: **WhisperLive → WhisperLiveKit → RealtimeSTT.**
 | **7. Efficiency / concurrency** (1–2 d) | Ramp N on a shared model per framework; 60 min soak | Max sustainable N per framework × model × precision; soak shows flat RSS/VRAM (growth < 5% after the first 5 min) and no drops |
 | **8. Optimized track** | Sweeps of §6.2 on the dev subset; chosen config on the full sets | Pareto plots per framework; the chosen config and the rule that picked it are both stated; non-comparable knobs are flagged |
 | **9. SimulStreaming (experimental, optional)** | WLK SimulStreaming with the ivrit PyTorch decoder + CT2 encoder; alignment heads from `scripts/determine_alignment_heads.py` | Passes Phase 0 tests 3–7 on Hebrew; only then added, labelled as a different decoder (PyTorch, not CT2) |
+
+## 10. Status, 2026-12-22
+
+The [plan doc](https://claude.ai/artifact/Cx6yUNvwfvReJVpXNKrhVV) holds the results; its sections 10-13 are newer than this file.
+
+- **Done:** Phase 0 for all three frameworks, `engines/rt_whisper/`, `engines/whisperlive_rt_engine.py`, the offline reference `engines/whisper_reference_engine.py`, and the replay check in `scripts/streaming_phase0.py`. The replay passes for WhisperLiveKit. RealtimeSTT's VAD never fires on a very quiet clip (he_03, -62 dBFS), so it outputs nothing for it.
+- **Offline reference vs leaderboard:** within 0.3 points on every set but hanna, where single clips stuck in repetition loops swing the result (turbo +0.5, large-v3 -6.3). The criterion for that is still open.
+- **WhisperLive turbo vs the real-time zipformer**, on the zipformer sweep's 53 clips (10-54 s):
+
+| | WER | First text | Final after the end | Compute per stream |
+|---|---|---|---|---|
+| Zipformer real-time | 19.8% | 1.33 s | 0.07 s | 6% of one CPU core |
+| WhisperLive turbo real-time | 18.5% | 0.91 s | 0.38 s | 85% of the L4 |
+| Turbo offline | 15.9% | | | |
+
+- **Next:**
+  1. The WhisperLiveKit and RealtimeSTT engines.
+  2. A four-way table on the 53 clips.
+  3. Stream sweeps.
+  4. Full runs, turbo first, one framework at a time, each run alone on the GPU VM.
+
+  These are rows rt-whisperlive-gpu, rt-whisperlivekit-gpu and rt-realtimestt-gpu in the status doc's lanes table.
