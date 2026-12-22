@@ -124,6 +124,10 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
   `RT_WHISPER_CONFIG` may name a YAML file that changes the settings (`engines/rt_whisper/config.py`). It needs
   WhisperLive installed from git at a pinned commit, in its own env. It is the first of three frameworks compared in
   `docs/streaming-whisper-plan.md`.
+- `whisper_reference_engine.py`: the offline reference of that comparison. It decodes as `faster_whisper_engine.py` does
+  (so its WER should match the leaderboard's ivrit-ai Whisper rows), but with the model at a pinned revision, the
+  real-time engines' decode settings and word timestamps, which go into the raw response. `models.yaml` marks it
+  `same_as`, so it never becomes a leaderboard row.
 - `nemo_engine.py`: NeMo checkpoints (a Hugging Face id, `owner/repo/file.nemo` or a local `.nemo` file). Needs the `nemo` group in its own env.
 - `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
   Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).

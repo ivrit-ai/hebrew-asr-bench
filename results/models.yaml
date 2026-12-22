@@ -73,6 +73,9 @@ thewh1teagle/zipformer2-66m-streaming-he: {category: open}
 sherpa_onnx_rt_engine.py::thewh1teagle/zipformer2-66m-streaming-he: {category: open, display_name: zipformer2-66m streaming (real-time)}
 whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (WhisperLive, real-time)}
 whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper large-v3 (WhisperLive, real-time)}
+# The offline reference of the streaming comparison decodes as the leaderboard rows above do: kept out of the summary.
+whisper_reference_engine.py::ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, same_as: ivrit-ai/whisper-large-v3-turbo-ct2}
+whisper_reference_engine.py::ivrit-ai/whisper-large-v3-ct2: {category: open, same_as: ivrit-ai/whisper-large-v3-ct2}
 
 # Hugging Face models added 2026-12 (training-data notes in the README, under "Hugging Face models added 2026-12")
 showf/hebstt-he-v11-ct2: {category: open, display_name: HebSTT he v11 (phone fine-tune of ivrit-ai turbo)}

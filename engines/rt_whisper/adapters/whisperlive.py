@@ -25,6 +25,7 @@ import numpy as np
 
 from .. import events as ev
 from ..config import RunConfig
+from ..interface import Capabilities
 from ..model import TimedModel, build_model, effective_compute_type, resolve_model_dir, warm_up
 from ..provenance import hardware_name, upstream
 
@@ -69,6 +70,9 @@ class _ThreadLogs(logging.Handler):
 class WhisperLiveBackend:
     name = "whisperlive"
     dist_name = "whisper_live"
+    capabilities = Capabilities(final_granularity="segment", word_timestamps="all", audio_timestamps=True,
+                                revises_finals=False, internal_vad="faster-whisper vad_filter on every decode",
+                                shares_model=True)
 
     def __init__(self):
         self.config: RunConfig | None = None
@@ -112,6 +116,7 @@ class WhisperLiveBackend:
             "compute_type": effective_compute_type(self.model) or model.resolved_compute_type(),
             "model_revision": self.revision,
             "upstream": upstream(self.dist_name),
+            "final_granularity": self.capabilities.final_granularity,
             "config": json.dumps({**self.config.to_dict(), "backend_options": self.options}, sort_keys=True),
         }
 

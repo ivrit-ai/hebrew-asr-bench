@@ -561,6 +561,29 @@ def test_faster_whisper():
     assert model.transcribe.call_args.kwargs["language"] == "he"
 
 
+def test_whisper_reference(tmp_path, monkeypatch):
+    """Decodes as faster_whisper_engine does (WAV buffer, "he", texts joined), with the controlled settings forced and
+    word timestamps kept for the raw response only."""
+    monkeypatch.delenv("RT_WHISPER_CONFIG", raising=False)
+    fakes = stub_modules("faster_whisper")
+    model = fakes["faster_whisper"].WhisperModel.return_value
+    model.model = NS(compute_type="float16")
+    word = NS(word=" שלום", start=0.0, end=0.4, probability=0.9)
+    segments = [NS(text=" שלום", start=0.0, end=0.4, avg_logprob=-0.2, no_speech_prob=0.01, words=[word]),
+                NS(text=" עולם", start=0.4, end=0.9, avg_logprob=-0.3, no_speech_prob=0.02, words=[])]
+    model.transcribe.return_value = (iter(segments), NS(duration_after_vad=0.9))
+    _, transcribe = load_engine("whisper_reference", fakes, model_path=str(tmp_path), device="cuda:1")
+    (extra,) = assert_contract(transcribe([make_entry()]), 1, [" שלום  עולם"])  # the same join as faster_whisper_engine
+    assert fakes["faster_whisper"].WhisperModel.call_args.kwargs == {
+        "device": "cuda", "device_index": 1, "compute_type": "float16", "num_workers": 1}
+    args, kwargs = model.transcribe.call_args
+    assert isinstance(args[0], io.BytesIO)
+    assert kwargs == {"word_timestamps": True, "language": "he", "beam_size": 5}
+    assert extra["mode"] == "offline-reference" and extra["compute_type"] == "float16" and extra["device"] == "cuda:1"
+    assert extra["raw_response"]["segments"][0]["words"] == [{"w": "שלום", "start": 0.0, "end": 0.4, "p": 0.9}]
+    assert "words" not in extra  # word timings are not a published column
+
+
 def test_faster_whisper_loads_a_hub_subfolder(tmp_path):
     fakes = stub_modules("faster_whisper", "huggingface_hub")
     download = fakes["huggingface_hub"].snapshot_download
