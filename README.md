@@ -295,6 +295,8 @@ python summarize.py            # writes results/summary.json
 `summary.json` has one entry per run (model, engine, category, prompt variant, date, and per dataset: WER, a 95%
 bootstrap CI over utterances, utterance and word counts, and the dataset's Hub revision), plus `aggregates` with the
 mean, min and max over prompt variants for audio LLMs (one run per variant, the latest if a variant was run twice).
+A run of `scripts/gpu_eval.py` also gets a `gpu` block from its `<name>_metrics.json`: GPU name, speed relative to
+real time, peak GPU memory, batch size and precision.
 WER is recomputed from the raw texts with the pinned normalizer; `normalizer_sha` changes if the normalizer source or
 the versions of openai-whisper, hebrew or jiwer change.
 
@@ -324,7 +326,8 @@ word times and confidences.
 ### The leaderboard page
 
 `site/` builds a static page from `results/summary.json` and `results/pricing.yaml`. It uses the design tokens, font and
-logo of www.ivrit.ai (copied into `site/assets`).
+logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
+fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
 
 The page is live at https://hebrew-asr-leaderboard-yanirmr.xhostd.app, hosted on xhost. Updates there are manual: build
 with `--base-url` set to that address, copy the files to the xhost repo and deploy. `--out` deletes every file in its
