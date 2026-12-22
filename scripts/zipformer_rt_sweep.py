@@ -60,7 +60,9 @@ def build_subset(out: Path, per_set: int, min_s: float, max_s: float, seed: int,
         durations = [len(a["array"]) / a["sampling_rate"] for a in ds["audio"]]
         fits = [i for i, d in enumerate(durations) if min_s <= d <= max_s]
         picked = sorted(random.Random(seed).sample(fits, min(per_set, len(fits))))
-        part = ds.select(picked).select_columns(["audio", text_column]).rename_column(text_column, "text")
+        part = ds.select(picked).select_columns(["audio", text_column])
+        if text_column != "text":
+            part = part.rename_column(text_column, "text")
         part = part.add_column("source", [f"{label}:{i}" for i in picked])
         parts.append(part)
         sources[label] = {"hf_id": hf_id, "config": config, "split": split, "revision": revision, "rows": picked}
