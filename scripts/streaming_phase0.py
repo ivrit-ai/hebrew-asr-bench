@@ -125,11 +125,18 @@ def run_wl(args, meta, results):
     check(results, "2_compute_type", c2)
 
     def c3():
+        # Forcing "he" on English speech can still give English text (Whisper does that), so the check is that the
+        # framework did force it: no language detection, and the same output as an offline decode forced to "he".
         audio, (text, _, extra) = stream(meta["english"]["file"])
-        letters_he, letters_latin = len(HEBREW.findall(text)), len(LATIN.findall(text))
+        off_text, _ = offline_decode(state["offline"], audio)
         lang_msgs = [m for m in extra["raw_response"]["backend_messages"] if "language" in m.get("message", {})]
-        return {"pass": letters_he > letters_latin and not lang_msgs, "text": text, "hebrew_letters": letters_he,
-                "latin_letters": letters_latin, "language_messages": len(lang_msgs)}
+        import jiwer
+
+        distance = jiwer.wer(off_text, text) if off_text.strip() else None
+        return {"pass": not lang_msgs and distance is not None and distance <= 0.3, "text": text, "offline_he": off_text,
+                "wer_vs_offline_he": None if distance is None else round(distance, 3),
+                "hebrew_letters": len(HEBREW.findall(text)), "latin_letters": len(LATIN.findall(text)),
+                "bidi_marks": len(BIDI.findall(text)), "language_messages": len(lang_msgs)}
 
     check(results, "3_language_forced", c3)
 
