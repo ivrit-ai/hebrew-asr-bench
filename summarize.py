@@ -165,6 +165,7 @@ def device_info(df: pandas.DataFrame) -> dict | None:
         "device": str(df["engine_device"].mode().iloc[0]),
         "hardware": str(hardware.mode().iloc[0]) if len(hardware) else None,
         "num_threads": int(threads.mode().iloc[0]) if len(threads) else None,
+        "precision": str(df["engine_precision"].mode().iloc[0]) if "engine_precision" in df else None,
     }
 
 

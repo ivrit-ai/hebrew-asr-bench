@@ -185,11 +185,11 @@ def elo_ratings(rows: list[dict], labels: list[str]) -> dict:
 
 
 def device_kind(run: dict) -> tuple | None:
-    """("cpu" or "cuda", hardware name) of a local real-time run; None for other runs."""
+    """("cpu" or "cuda", hardware name, precision) of a local real-time run; None for other runs."""
     device = run.get("device")
     if not device:
         return None
-    return (str(device.get("device") or "").split(":")[0], device.get("hardware"))
+    return (str(device.get("device") or "").split(":")[0], device.get("hardware"), device.get("precision"))
 
 
 def newer(a: dict, b: dict) -> bool:
@@ -198,8 +198,7 @@ def newer(a: dict, b: dict) -> bool:
 
 def device_label(device: dict) -> str:
     kind = "GPU" if str(device.get("device") or "").startswith("cuda") else "CPU"
-    hardware = device.get("hardware")
-    return f"{kind} · {hardware}" if hardware else kind
+    return " · ".join(filter(None, [kind, device.get("hardware"), device.get("precision")]))
 
 
 def device_lines(runs: dict[tuple, dict] | None) -> list[dict] | None:
@@ -207,7 +206,7 @@ def device_lines(runs: dict[tuple, dict] | None) -> list[dict] | None:
     if not runs or len(runs) < 2:
         return None
     lines = []
-    for kind, run in sorted(runs.items(), key=lambda kv: (kv[0][0] != "cuda", kv[0][1] or "")):
+    for kind, run in sorted(runs.items(), key=lambda kv: (kv[0][0] != "cuda", kv[0][1] or "", kv[0][2] or "")):
         timing = {label: d["timing"] for label, d in run.get("datasets", {}).items() if d.get("timing")}
         lines.append({"label": device_label(run["device"]), "streams": run["device"].get("streams"), "timing": timing})
     return lines
