@@ -5,8 +5,10 @@ It decodes as faster_whisper_engine.py does, which is how the leaderboard's ivri
 clip as a WAV buffer, language "he", faster-whisper's defaults, the segment texts joined with spaces. Unlike that
 engine it takes the model at a pinned revision and the decode settings from engines/rt_whisper/config.py (the
 controlled track: float16 on CUDA, beam 5; RT_WHISPER_CONFIG may change them), through the same TimedModel the
-streaming engines use, and keeps word timestamps. Word timestamps don't change the text; they go into the raw
-response (not published), where the latency metrics read them as word timings when no forced alignment is at hand.
+streaming engines use, and keeps word timestamps, as WhisperLive and WhisperLiveKit decode with them. They go into the
+raw response (not published), where the latency metrics read them as word timings when no forced alignment is at
+hand. On audio longer than one 30 s window they also change the text a little: faster-whisper then moves to the next
+window from the last word's end rather than the segment's. decode.word_timestamps: false gives the leaderboard's decode.
 
 --model: a Hub id or local dir of a CTranslate2 Whisper model. --device: auto | cpu | cuda | cuda:N.
 """

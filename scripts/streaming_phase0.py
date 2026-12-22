@@ -9,7 +9,14 @@ one English one, and the 12 Hebrew clips joined into one ~2 minute monologue wit
 
 wl runs all 8 checks through engines/whisperlive_rt_engine.py. wlk and rstt have no adapter yet: they run checks 1
 and 2 through the framework's own loader (the compute type it would pick by itself, and the one we ask for) and one
-decode, which also shows that a 128-mel model loads and Hebrew comes out.
+decode, which also shows that a 128-mel model loads and Hebrew comes out. Then the replay check: he_00 (14.5 s), he_03
+(the clip whose last word WhisperLive dropped) and the monologue, each streamed headlessly at real time through the
+framework's own pipeline, on our float16 model at the pinned revision, with every decode's kwargs logged. It passes if
+every clip shows text before its audio ends and a final after the end of stream:
+    wlk   TestHarness (the real AudioProcessor, pcm input), LocalAgreement, faster-whisper backend; EOF is b""
+    rstt  AudioToTextRecorder, use_microphone=False, enable_realtime_transcription and use_main_model_for_realtime,
+          the model as transcription_executor (in-process: no worker pipe); it has no flush, so 2 s of silence follow
+          the clip and a final must arrive within the timeout
 """
 
 import argparse
@@ -231,6 +238,168 @@ def run_wl(args, meta, results):
     results["_rows"] = [{k: v for k, v in r.items() if k not in ("words", "offline_words")} for r in rows]
 
 
+# --- Replay: one Hebrew clip at a time through the framework's own streaming pipeline -----------------------------
+REPLAY_CLIPS = ("he_00.wav", "he_03.wav", "monologue.wav")
+FRAME_S = 0.1
+
+
+class KwargsSpy:
+    """Under TimedModel: logs the kwargs each decode really got (after our overrides)."""
+
+    def __init__(self, model):
+        self._model, self.kwargs = model, []
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+    def transcribe(self, audio, **kwargs):
+        logged = {k: v for k, v in kwargs.items() if k != "initial_prompt"}
+        prompt = kwargs.get("initial_prompt")
+        logged["initial_prompt_chars"] = len(prompt) if isinstance(prompt, str) else prompt
+        self.kwargs.append(logged)
+        return self._model.transcribe(audio, **kwargs)
+
+
+def timed_model(base):
+    from rt_whisper.config import DecodeConfig
+    from rt_whisper.model import TimedModel
+
+    spy = KwargsSpy(base)
+    return TimedModel(spy, DecodeConfig().overrides()), spy
+
+
+def reference_text(meta, clip):
+    if clip == "monologue.wav":
+        return " ".join(m["text"] for m in meta["hebrew"])
+    return next(m["text"] for m in meta["hebrew"] if m["file"] == clip)
+
+
+def replay_summary(clip, meta, audio_s, updates, end_s, final_text, final_s, timed, spy, n_calls, n_kwargs):
+    """updates: (wall s since the first frame, text shown) in order. end_s: wall s when the last frame went in."""
+    before_end = [t for t, text in updates if text.strip() and t < end_s]
+    kwargs = spy.kwargs[n_kwargs:]
+    distinct = sorted({json.dumps(k, sort_keys=True, default=str) for k in kwargs})
+    ref = reference_text(meta, clip)
+    return {
+        "clip": clip, "audio_s": round(audio_s, 2), "feed_end_s": round(end_s, 2),
+        "first_text_s": round(before_end[0], 2) if before_end else None, "n_updates": len(updates),
+        "partial_before_end": bool(before_end), "final_after_eos": bool(final_text.strip()),
+        "eos_to_final_s": None if final_s is None else round(final_s - end_s, 2),
+        "final_text": final_text, "wer": round(wer(ref, final_text), 4) if final_text.strip() else None,
+        "n_decodes": len(timed.calls) - n_calls, "decode_kwargs": [json.loads(d) for d in distinct],
+        "overridden": dict(timed.overridden), "compute_type": timed.model.compute_type,
+    }
+
+
+def replay_check(results, meta, run_clip):
+    rows = []
+
+    def c():
+        for clip in REPLAY_CLIPS:
+            rows.append(run_clip(clip))
+            print(f"  replay {clip}: " + json.dumps({k: v for k, v in rows[-1].items() if k != "final_text"},
+                                                    ensure_ascii=False, default=str)[:500], flush=True)
+        return {"pass": all(r["partial_before_end"] and r["final_after_eos"] for r in rows), "clips": rows}
+
+    check(results, "replay_partial_and_final", c)
+
+
+def wlk_replay(args, meta, results, base):
+    import asyncio
+
+    from whisperlivekit.local_agreement.backends import FasterWhisperASR
+    from whisperlivekit.test_harness import TestHarness, load_audio_pcm
+
+    timed, spy = timed_model(base)
+    FasterWhisperASR.load_model = lambda self, *a, **k: timed  # the engine builds its ASR around our model
+    engine_kwargs = dict(model_dir=model_dir(args.model, args.revision), lan="he", backend="faster-whisper",
+                         backend_policy="localagreement")
+    results["wlk_engine_kwargs"] = engine_kwargs
+
+    async def session(clip):
+        pcm = load_audio_pcm(os.path.join(args.clips, clip))
+        n_calls, n_kwargs = len(timed.calls), len(spy.kwargs)
+        async with TestHarness(**engine_kwargs) as h:
+            updates, t0 = [], time.monotonic()
+            h.on_update(lambda st: updates.append((time.monotonic() - t0, st.text)))
+            await h.feed_pcm(pcm, speed=1.0, chunk_duration=FRAME_S)
+            end_s = time.monotonic() - t0
+            final = await h.finish(timeout=120)
+            final_s = time.monotonic() - t0
+            text = final.committed_text if not final.buffer_transcription else final.text
+        return replay_summary(clip, meta, len(pcm) / 32000, updates, end_s, text, final_s, timed, spy, n_calls, n_kwargs)
+
+    replay_check(results, meta, lambda clip: asyncio.run(session(clip)))
+
+
+def rstt_replay(args, meta, results, engine):
+    import threading
+
+    from RealtimeSTT import AudioToTextRecorder
+
+    timed, spy = timed_model(engine.model)
+    engine.model = timed  # RealtimeSTT's own decode call (FasterWhisperEngine.transcribe), on our model
+    settings = dict(model=model_dir(args.model, args.revision), language="he", use_microphone=False, spinner=False,
+                    enable_realtime_transcription=True, use_main_model_for_realtime=True,
+                    transcription_executor=engine, device="cuda", compute_type="float16", beam_size=5,
+                    no_log_file=True)
+    results["rstt_recorder_settings"] = {k: (v if k != "transcription_executor" else type(v).__name__)
+                                         for k, v in settings.items()}
+
+    def session(clip):
+        audio, sr = load(args.clips, clip)
+        pcm = (np.clip(audio, -1, 1) * 32767).astype(np.int16)
+        updates, finals, t0 = [], [], [None]
+        n_calls, n_kwargs = len(timed.calls), len(spy.kwargs)
+
+        def on_update(text):
+            if t0[0] is not None:
+                updates.append((time.monotonic() - t0[0], text))
+
+        recorder = AudioToTextRecorder(on_realtime_transcription_update=on_update, **settings)
+        stop = threading.Event()
+
+        def read_finals():
+            while not stop.is_set():
+                try:
+                    text = recorder.text()
+                except Exception:  # shutting down
+                    return
+                if text and text.strip() and t0[0] is not None:
+                    finals.append((time.monotonic() - t0[0], text))
+
+        reader = threading.Thread(target=read_finals, daemon=True)
+        reader.start()
+        frame = int(FRAME_S * sr)
+        t0[0] = time.monotonic()
+        sent = [0]
+
+        def feed(samples):  # real-time pace, against the clock of the first frame
+            for start in range(0, len(samples), frame):
+                recorder.feed_audio(samples[start:start + frame].tobytes(), sr)
+                sent[0] += 1
+                time.sleep(max(0.0, t0[0] + sent[0] * FRAME_S - time.monotonic()))
+
+        feed(pcm)
+        end_s = time.monotonic() - t0[0]
+        feed(np.zeros(int(2.0 * sr), dtype=np.int16))  # RealtimeSTT ends an utterance on silence only
+        deadline = time.monotonic() + 60
+        while not any(t >= end_s for t, _ in finals) and time.monotonic() < deadline:
+            time.sleep(0.1)
+        stop.set()
+        recorder.shutdown()
+        reader.join(timeout=10)
+        text = " ".join(t for _, t in finals)
+        out = replay_summary(clip, meta, len(pcm) / sr, updates, end_s, text,
+                             next((t for t, _ in finals if t >= end_s), None),
+                             timed, spy, n_calls, n_kwargs)
+        out["n_finals"] = len(finals)
+        out["finals_s"] = [round(t, 2) for t, _ in finals]
+        return out
+
+    replay_check(results, meta, session)
+
+
 # --- WhisperLiveKit and RealtimeSTT: their own loaders ------------------------------------------------------------
 def run_loader_checks(args, meta, results, build_auto, build_fp16, decode):
     state = {}
@@ -258,6 +427,7 @@ def run_loader_checks(args, meta, results, build_auto, build_fp16, decode):
         return {"pass": len(HEBREW.findall(text)) > 10, "text": text, "ref": m["text"], "wer": round(wer(m["text"], text), 4)}
 
     check(results, "decode_one_clip", c_decode)
+    return state
 
 
 def run_wlk(args, meta, results):
@@ -275,7 +445,9 @@ def run_wlk(args, meta, results):
         asr.model, asr.original_language, asr.transcribe_kargs = model, "he", {}
         return "".join(w.text for w in asr.ts_words(asr.transcribe(audio)))
 
-    run_loader_checks(args, meta, results, auto, fp16, decode)
+    state = run_loader_checks(args, meta, results, auto, fp16, decode)
+    if "model" in state:
+        wlk_replay(args, meta, results, state["model"])
 
 
 def run_rstt(args, meta, results):
@@ -294,8 +466,15 @@ def run_rstt(args, meta, results):
         segments, _ = model.transcribe(audio, language="he", beam_size=5)
         return " ".join(s.text.strip() for s in segments)
 
-    run_loader_checks(args, meta, results, lambda d: unwrap(engine(d, "default")), lambda d: unwrap(engine(d, "float16")),
-                      decode)
+    engines = {}
+
+    def fp16(d):
+        engines["fp16"] = engine(d, "float16")
+        return unwrap(engines["fp16"])
+
+    run_loader_checks(args, meta, results, lambda d: unwrap(engine(d, "default")), fp16, decode)
+    if "fp16" in engines:
+        rstt_replay(args, meta, results, engines["fp16"])
 
 
 def main():
