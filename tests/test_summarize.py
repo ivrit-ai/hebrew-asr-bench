@@ -369,8 +369,7 @@ def test_local_real_time_run_records_its_device(tmp_path):
 
     runs = {r["run"]: r for r in summarize.build_summary(tmp_path, None, resamples=50)["runs"]}
     assert runs["api"]["device"] is None
-    assert runs["rt-gpu"]["device"] == {"device": "cuda:0", "hardware": "NVIDIA L4", "num_threads": 2, "precision": None,
-                                       "streams": 4}
+    assert runs["rt-gpu"]["device"] == {"device": "cuda:0", "hardware": "NVIDIA L4", "num_threads": 2, "streams": 4}
     local_stats = runs["rt-gpu"]["datasets"]["fleurs"]["timing"]["local"]
     assert local_stats["token_latency_median_s"] == {"median": 0.95, "p90": 1.07, "n": 4}
     assert local_stats["max_backlog_s"]["n"] == 4

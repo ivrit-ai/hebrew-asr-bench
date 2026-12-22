@@ -50,7 +50,7 @@ def test_env_example_lists_every_key():
     keys = set()
     for path in ENGINES_DIR.glob("*_engine.py"):
         keys |= set(re.findall(r'os\.environ(?:\.get\(|\[)"([A-Z0-9_]+)"', path.read_text(encoding="utf-8")))
-    keys -= {"SHERPA_ONNX_NUM_THREADS", "SHERPA_ONNX_PRECISION"}  # settings, not credentials
+    keys -= {"SHERPA_ONNX_NUM_THREADS"}  # a tuning knob, not a credential
     keys |= {"SPEECHMATICS_API_KEY", "GEMINI_API_KEY"}  # read by the SDKs themselves
     example = (ENGINES_DIR.parent / ".env.example").read_text(encoding="utf-8")
     listed = set(re.findall(r"^([A-Z0-9_]+)=", example, flags=re.M))
@@ -876,29 +876,6 @@ def test_sherpa_onnx_rt(tmp_path):
     assert kw["enable_endpoint_detection"] and kw["decoding_method"] == "greedy_search" and kw["provider"] == "cpu"
     assert (kw["rule1_min_trailing_silence"], kw["rule2_min_trailing_silence"], kw["rule3_min_utterance_length"]) == (2.4, 1.2, 20.0)
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
-
-
-@pytest.mark.parametrize("precision,repo,folder,encoder", [
-    ("int8", "thewh1teagle/zipformer2-66m-streaming-he", "sherpa-onnx", "encoder.int8.onnx"),
-    ("fp32", "ivrit-ai/zipformer2-66m-streaming-he", "onnx", "encoder.onnx"),
-    ("fp16", "ivrit-ai/zipformer2-66m-streaming-he", "onnx", "encoder.fp16.onnx"),
-])
-def test_sherpa_onnx_rt_precision(tmp_path, monkeypatch, precision, repo, folder, encoder):
-    """The float exports are only in the ivrit-ai mirror of thewh1teagle's model."""
-    monkeypatch.setenv("SHERPA_ONNX_PRECISION", precision)
-    fakes = {**stub_modules("sherpa_onnx", "huggingface_hub"), **fake_librosa()}
-    (tmp_path / folder).mkdir()
-    fakes["huggingface_hub"].snapshot_download.return_value = str(tmp_path)
-    from_transducer = fakes["sherpa_onnx"].OnlineRecognizer.from_transducer
-    from_transducer.return_value.is_ready.return_value = False
-    from_transducer.return_value.is_endpoint.return_value = False
-    from_transducer.return_value.get_result_all.return_value = NS(tokens=[" שלום"], timestamps=[0.0], start_time=0.0)
-    _, transcribe = load_engine("sherpa_onnx_rt", fakes, model_path="thewh1teagle/zipformer2-66m-streaming-he",
-                                device="cpu")
-    (extra,) = assert_contract(transcribe([make_entry(seconds=0.3)]), 1, ["שלום"])
-    fakes["huggingface_hub"].snapshot_download.assert_called_once_with(repo, allow_patterns=[f"{folder}/*"])
-    assert from_transducer.call_args.kwargs["encoder"] == str(tmp_path / folder / encoder)
-    assert extra["precision"] == precision and extra["files_repo"] == repo
 
 
 def test_sherpa_onnx_rt_join_segments():

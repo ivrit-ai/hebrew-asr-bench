@@ -5,11 +5,6 @@ github.com/ivrit-ai/live-transcribe runs the same int8 export in the browser.
 (default thewh1teagle/zipformer2-66m-streaming-he). --device cuda uses the CUDA execution provider, which needs
 the CUDA build of sherpa-onnx (README); anything else runs on the CPU.
 
-SHERPA_ONNX_PRECISION picks the export: int8 (default, sherpa-onnx/*.int8.onnx, what live-transcribe runs), fp32
-(onnx/*.onnx) or fp16 (onnx/*.fp16.onnx). onnxruntime runs most int8 operators on the CPU even with the CUDA
-provider, so on a GPU int8 is slower than on the CPU alone; fp32 is the GPU export. thewh1teagle's repo has only the
-int8 files: for fp32 and fp16 the same model's ivrit-ai mirror is used (FLOAT_MIRRORS), and files_repo says so.
-
 Each 100 ms chunk is fed as it is due and decoded at once. Greedy search with sherpa's endpoint rules, set here as
 live-transcribe sets them; on an endpoint the segment is final and the stream is reset, which keeps encoder state.
 An endpoint can fall inside a word: as in live-transcribe, a segment whose first token does not start a word is
@@ -22,7 +17,7 @@ Besides the realtime_common latencies (from the first audio chunk), the local-on
                       than 100 ms, so most chunks only buffer audio); compute_rtf is their sum over the clip length
   max_backlog_s       the latest a chunk was fed after it was due, i.e. how far decoding fell behind real time
 
-Environment: SHERPA_ONNX_NUM_THREADS (onnxruntime threads per stream, default 4), SHERPA_ONNX_PRECISION.
+Environment: SHERPA_ONNX_NUM_THREADS (onnxruntime threads per stream, default 4).
 """
 
 import os
@@ -45,23 +40,14 @@ SAMPLE_RATE = 16_000
 CHUNK_MS = 100
 TAIL_PADDING_SECONDS = 1.5
 # sherpa-onnx's defaults, which live-transcribe's asr.js copies.
-# precision: (folder in the model repo, file suffix)
-EXPORTS = {"int8": ("sherpa-onnx", ".int8.onnx"), "fp32": ("onnx", ".onnx"), "fp16": ("onnx", ".fp16.onnx")}
-# Repos with only the int8 export, and the mirror of the same model that has the float ones.
-FLOAT_MIRRORS = {"thewh1teagle/zipformer2-66m-streaming-he": "ivrit-ai/zipformer2-66m-streaming-he"}
 ENDPOINT_RULES = {"rule1_min_trailing_silence": 2.4, "rule2_min_trailing_silence": 1.2, "rule3_min_utterance_length": 20.0}
 
 
-def resolve_model_dir(model_path: str, precision: str = "int8") -> tuple[str, str]:
-    """(folder with tokens.txt and the encoder, decoder and joiner of this precision, repo or dir they came from)."""
-    folder, _ = EXPORTS[precision]
-    repo = model_path
+def resolve_model_dir(model_path: str) -> str:
     if not os.path.isdir(model_path):
-        if precision != "int8":
-            repo = FLOAT_MIRRORS.get(model_path, model_path)
-        model_path = snapshot_download(repo, allow_patterns=[f"{folder}/*"])
-    sub = os.path.join(model_path, folder)
-    return (sub if os.path.isdir(sub) else model_path), repo
+        model_path = snapshot_download(model_path, allow_patterns=["sherpa-onnx/*"])
+    sherpa_dir = os.path.join(model_path, "sherpa-onnx")
+    return sherpa_dir if os.path.isdir(sherpa_dir) else model_path
 
 
 def hardware_name(provider: str, gpu: int) -> str:
@@ -151,8 +137,7 @@ class Session:
         self.seen = 0
 
 
-def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str, num_threads: int, precision: str,
-                   files_repo: str):
+def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str, num_threads: int):
     pcm = rt.to_pcm16(entry, SAMPLE_RATE)
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
     chunk = SAMPLE_RATE * CHUNK_MS // 1000
@@ -187,8 +172,6 @@ def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str,
         "hardware": hardware,
         "provider": provider,
         "num_threads": num_threads,
-        "precision": precision,
-        "files_repo": files_repo,
         **clock.latencies(),
         **stats("token_latency", session.token_latencies),
         **stats("chunk_compute", session.compute),
@@ -205,20 +188,15 @@ def create_app(**kwargs) -> Callable:
     num_threads = int(kwargs.get("num_threads") or os.environ.get("SHERPA_ONNX_NUM_THREADS", 4))
     provider = "cuda" if device.startswith("cuda") else "cpu"
     gpu = int(device.split(":")[1]) if provider == "cuda" and ":" in device else 0
-    precision = kwargs.get("precision") or os.environ.get("SHERPA_ONNX_PRECISION", "int8")
-    if precision not in EXPORTS:
-        raise ValueError(f"SHERPA_ONNX_PRECISION={precision!r}; use one of {sorted(EXPORTS)}")
-    model_dir, files_repo = resolve_model_dir(model_path, precision)
-    suffix = EXPORTS[precision][1]
-    print(f"Loading sherpa-onnx zipformer2 for real-time: {model_dir} ({precision}, provider={provider}, "
-          f"threads={num_threads})")
+    model_dir = resolve_model_dir(model_path)
+    print(f"Loading sherpa-onnx zipformer2 for real-time: {model_dir} (provider={provider}, threads={num_threads})")
 
     def build_recognizer():
         return sherpa_onnx.OnlineRecognizer.from_transducer(
             tokens=os.path.join(model_dir, "tokens.txt"),
-            encoder=os.path.join(model_dir, f"encoder{suffix}"),
-            decoder=os.path.join(model_dir, f"decoder{suffix}"),
-            joiner=os.path.join(model_dir, f"joiner{suffix}"),
+            encoder=os.path.join(model_dir, "encoder.int8.onnx"),
+            decoder=os.path.join(model_dir, "decoder.int8.onnx"),
+            joiner=os.path.join(model_dir, "joiner.int8.onnx"),
             model_type="zipformer2",
             num_threads=num_threads,
             provider=provider,
@@ -247,7 +225,6 @@ def create_app(**kwargs) -> Callable:
             local.recognizer = warm_up(build_recognizer())
         if not isinstance(entries, list):
             entries = [entries]
-        return [transcribe_one(local.recognizer, e, device_label, hardware, provider, num_threads, precision,
-                               files_repo) for e in entries]
+        return [transcribe_one(local.recognizer, e, device_label, hardware, provider, num_threads) for e in entries]
 
     return transcribe
