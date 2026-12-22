@@ -12,6 +12,8 @@ bootstrap over utterances (corpus WER of each resample).
 
 Real-time runs also get latency percentiles per dataset, see timing_stats().
 
+Runs of scripts/gpu_eval.py also get their speed and memory on the GPU, from <run>/<name>_metrics.json: see gpu_stats().
+
 A dataset with a second reference column is scored against both references. The second score is listed as <dataset>_<name>:
 text_polished (huji_corpus: without hesitations and cut-off words) as _polished, text_hebrew (reversim: English words in
 Hebrew letters) as _hebrew.
@@ -141,6 +143,38 @@ def timing_stats(df: pandas.DataFrame) -> dict | None:
         "speech_to_first_final_s": percentiles((column("engine_time_to_first_final_s") - speech_start)[long_clip]),
         "finalize_latency_short_s": percentiles(finalize[~long_clip]),
         "finalize_latency_long_s": percentiles(finalize[long_clip]),
+    }
+
+
+def gpu_stats(run_dir: Path) -> dict | None:
+    """Speed and memory of a scripts/gpu_eval.py run, from its <name>_metrics.json; None for other runs.
+
+    gpu_eval.py writes that file last, so only a complete run has one. The speed is over the clips of every set, model
+    load excluded. Peak memory depends on the batch size, which is why it is kept with it.
+    """
+    paths = sorted(run_dir.glob("*_metrics.json"))
+    if not paths:
+        return None
+    if len(paths) > 1:
+        print(f"Warning: {run_dir}: several *_metrics.json, so no GPU figures", file=sys.stderr)
+        return None
+    try:
+        m = json.loads(paths[0].read_text(encoding="utf-8"))
+        rtf = float(m["rtf"])
+    except (ValueError, KeyError, TypeError) as exc:
+        print(f"Warning: {paths[0]}: {exc!r}, so no GPU figures", file=sys.stderr)
+        return None
+    if not m.get("gpu") or rtf <= 0:
+        return None
+    return {
+        "gpu": m["gpu"],
+        "rtf": rtf,
+        "batch_size": m.get("batch_size"),
+        "precision": m.get("precision"),
+        "peak_gpu_memory_mb": m.get("peak_gpu_memory_mb"),
+        "model_load_time_s": m.get("model_load_time_s"),
+        "audio_s": m.get("total_audio_s"),
+        "n_datasets": len(m.get("datasets") or {}),
     }
 
 
@@ -333,6 +367,7 @@ def summarize_run(
         "category": category,
         "superseded": bool(entry.get("superseded")),
         "date": meta.get("date") or max((d["date"] for d in datasets.values() if d.get("date")), default=None),
+        "gpu": gpu_stats(run_dir),
         "datasets": datasets,
     }
 

@@ -123,9 +123,9 @@ th.name { font-weight: 500; min-width: 13rem; }
 #lb thead .th-sub { margin-block-start: .2rem; }
 #lb td.cat, #lb td.mode { font-size: .8rem; }
 /* The model stays in view when the table is scrolled sideways. */
-#lb th.name, #rt-table th.name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--paper); }
-#lb thead th.name, #rt-table thead th.name { z-index: 2; background: var(--surface); }
-#lb tbody tr:hover th.name, #rt-table tbody tr:hover th.name { background: var(--highlight); }
+#lb th.name, #rt-table th.name, #gpu-table th.name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--paper); }
+#lb thead th.name, #rt-table thead th.name, #gpu-table thead th.name { z-index: 2; background: var(--surface); }
+#lb tbody tr:hover th.name, #rt-table tbody tr:hover th.name, #gpu-table tbody tr:hover th.name { background: var(--highlight); }
 .prompt { display: block; font-size: .78rem; font-weight: 400; color: var(--muted-ink); }
 td.cat, td.mode { font-size: .85rem; white-space: nowrap; }
 td.cat::before { content: ""; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); margin-inline-end: .4rem; }
@@ -200,8 +200,9 @@ figcaption { color: var(--muted-ink); font-size: .85rem; margin-top: var(--space
 .dots-tip dd { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Real-time table */
-#rt-table th, #rt-table td { padding-block: .45rem; }
-#rt-table thead th { position: static; }
+#rt-table th, #rt-table td, #gpu-table th, #gpu-table td { padding-block: .45rem; }
+#rt-table thead th, #gpu-table thead th { position: static; }
+#gpu-table td.num:nth-child(2) { font-weight: 600; }
 #rt-table thead th[colspan] { border-block-end: 0; padding-block-end: 0; }
 #rt-table thead tr + tr th { font-size: .78rem; font-weight: 400; color: var(--muted-ink); }
 #rt-table td.sub { color: var(--muted-ink); }

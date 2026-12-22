@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T06:57:36+00:00",
+  "generated_at": "2026-12-21T23:57:48+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -24,6 +24,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.1271276595744681,
@@ -247,6 +248,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.24148936170212765,
@@ -668,6 +670,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-20",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.1696603883353938,
@@ -1000,6 +1003,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.15638297872340426,
@@ -1223,6 +1227,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2,
@@ -1446,6 +1451,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2526595744680851,
@@ -1867,6 +1873,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2526595744680851,
@@ -2090,6 +2097,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.16648936170212766,
@@ -2313,6 +2321,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.43829787234042555,
@@ -2734,6 +2743,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.1372340425531915,
@@ -2957,6 +2967,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2271276595744681,
@@ -3378,6 +3389,7 @@
       "category": "audio-llm",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 6.843617021276596,
@@ -3601,6 +3613,7 @@
       "category": "audio-llm",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.20319148936170212,
@@ -3824,6 +3837,7 @@
       "category": "audio-llm",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.11702127659574468,
@@ -4047,6 +4061,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.1473404255319149,
@@ -4270,6 +4285,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.16702127659574467,
@@ -4493,6 +4509,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.17673607604747896,
+        "batch_size": 8,
+        "precision": "native",
+        "peak_gpu_memory_mb": 19172,
+        "model_load_time_s": 37.2,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.24468085106382978,
@@ -4716,6 +4742,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.07993724541057438,
+        "batch_size": 8,
+        "precision": "native",
+        "peak_gpu_memory_mb": 7676,
+        "model_load_time_s": 23.4,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.24627659574468086,
@@ -4939,6 +4975,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.004449062181801828,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 902,
+        "model_load_time_s": 7.6,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.23882978723404255,
@@ -5162,6 +5208,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.05093241485241371,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 2196,
+        "model_load_time_s": 9.6,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.16063829787234044,
@@ -5385,6 +5441,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.13198754331119333,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 5172,
+        "model_load_time_s": 17.8,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.14840425531914894,
@@ -5608,6 +5674,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.05048298168479945,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 2164,
+        "model_load_time_s": 9.9,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.15106382978723404,
@@ -5831,6 +5907,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.030528425799460426,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 2256,
+        "model_load_time_s": 15.1,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.19042553191489361,
@@ -6054,6 +6140,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.04811020453146321,
+        "batch_size": 1,
+        "precision": "native",
+        "peak_gpu_memory_mb": 1204,
+        "model_load_time_s": 3.4,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.2569148936170213,
@@ -6277,6 +6373,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.006249595366828696,
+        "batch_size": 16,
+        "precision": "native",
+        "peak_gpu_memory_mb": 21410,
+        "model_load_time_s": 52.0,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.28297872340425534,
@@ -6500,6 +6606,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.008319949893852261,
+        "batch_size": 16,
+        "precision": "native",
+        "peak_gpu_memory_mb": 21260,
+        "model_load_time_s": 24.6,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.1851063829787234,
@@ -6723,6 +6839,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.006107164490529566,
+        "batch_size": 16,
+        "precision": "native",
+        "peak_gpu_memory_mb": 21644,
+        "model_load_time_s": 35.4,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.17659574468085107,
@@ -6946,6 +7072,16 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": {
+        "gpu": "NVIDIA L4",
+        "rtf": 0.21122694991180851,
+        "batch_size": 16,
+        "precision": "native",
+        "peak_gpu_memory_mb": 18600,
+        "model_load_time_s": 22.8,
+        "audio_s": 60703.13,
+        "n_datasets": 9
+      },
       "datasets": {
         "common_voice_17": {
           "wer": 0.2877659574468085,
@@ -7169,6 +7305,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 3.49370954839648,
@@ -7257,6 +7394,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.14095744680851063,
@@ -7390,6 +7528,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.19946808510638298,
@@ -7523,6 +7662,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-05-03",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.2335102901607156,
@@ -7626,6 +7766,7 @@
       "category": "commercial",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.15638297872340426,
@@ -7759,6 +7900,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.21436170212765956,
@@ -7892,6 +8034,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.20638297872340425,
@@ -8025,6 +8168,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2324468085106383,
@@ -8158,6 +8302,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.23138297872340424,
@@ -8291,6 +8436,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.27925531914893614,
@@ -8424,6 +8570,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.3803191489361702,
@@ -8557,6 +8704,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.14840425531914894,
@@ -8690,6 +8838,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.17127659574468085,
@@ -8823,6 +8972,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.17074468085106384,
@@ -8956,6 +9106,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.15053191489361703,
@@ -9089,6 +9240,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.20904255319148937,
@@ -9222,6 +9374,7 @@
       "category": "open",
       "superseded": true,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.1824468085106383,
@@ -9355,6 +9508,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-06-07",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.4602574358228492,
@@ -9458,6 +9612,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.2372340425531915,
@@ -9591,6 +9746,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-02-05",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.16914893617021276,
@@ -9724,6 +9880,7 @@
       "category": "commercial",
       "superseded": true,
       "date": "2026-05-03",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.1770780306886772,
@@ -9827,6 +9984,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-11-30",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.17315104356046834,
@@ -9930,6 +10088,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-11-30",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.19889462584539305,
@@ -10033,6 +10192,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-01",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.15998836448258308,
@@ -10136,6 +10296,7 @@
       "category": "open",
       "superseded": false,
       "date": "2026-10-14",
+      "gpu": null,
       "datasets": {
         "fleurs": {
           "wer": 0.23438295396698422,
@@ -10239,6 +10400,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.24627659574468086,
@@ -10462,6 +10624,7 @@
       "category": "audio-llm",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "hanna": {
           "wer": 1.0845886442641948,
@@ -10520,6 +10683,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.22393617021276596,
@@ -10941,6 +11105,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.18138297872340425,
@@ -11362,6 +11527,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.14840425531914894,
@@ -11585,6 +11751,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.22819148936170214,
@@ -11808,6 +11975,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.12659574468085105,
@@ -12031,6 +12199,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.12925531914893618,
@@ -12452,6 +12621,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.10159574468085106,
@@ -12675,6 +12845,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-20",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.10531914893617021,
@@ -13096,6 +13267,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.10531914893617021,
@@ -13319,6 +13491,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-19",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.10638297872340426,
@@ -13740,6 +13913,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-18",
+      "gpu": null,
       "datasets": {
         "common_voice_17": {
           "wer": 0.12925531914893618,
@@ -13963,6 +14137,7 @@
       "category": "commercial",
       "superseded": false,
       "date": "2026-12-20",
+      "gpu": null,
       "datasets": {
         "hanna": {
           "wer": 0.3866357667052916,

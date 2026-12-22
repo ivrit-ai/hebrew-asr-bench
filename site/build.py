@@ -267,6 +267,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "date": run.get("date"),
                 "scores": scores,
                 "timing": timing or None,
+                "gpu": run.get("gpu"),
             }
         )
 
@@ -648,6 +649,65 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
   </section>"""
 
 
+def speed_text(rtf: float) -> str:
+    """How many times faster than real time, e.g. 227× or 7.6×."""
+    x = 1 / rtf
+    return f"{x:.0f}×" if x >= 10 else f"{x:.1f}×"
+
+
+def hour_text(rtf: float) -> str:
+    """How long an hour of audio takes at this speed."""
+    total = round(rtf * 3600)
+    if total < 60:
+        return f"{max(total, 1)} שניות"
+    return f"{total // 60}:{total % 60:02d} דקות"
+
+
+def render_gpu(rows: list[dict]) -> str:
+    """Speed and memory of the models run on a GPU by scripts/gpu_eval.py, fastest first."""
+    rows = sorted((r for r in rows if r.get("gpu") and not r["superseded"]), key=lambda r: r["gpu"]["rtf"])
+    if not rows:
+        return ""
+    gpus = sorted({r["gpu"]["gpu"] for r in rows})
+    lines = []
+    for r in rows:
+        g = r["gpu"]
+        memory = g.get("peak_gpu_memory_mb")
+        batch = g.get("batch_size")
+        lines.append(
+            f'<tr><th scope="row" class="name"><bdi>{e(r["name"])}</bdi></th>'
+            f'<td class="num"><bdi>{speed_text(g["rtf"])}</bdi></td>'
+            f'<td class="num">{hour_text(g["rtf"])}</td>'
+            f'<td class="num">{"—" if memory is None else f"{memory / 1024:.1f}"}</td>'
+            f'<td class="num">{"—" if batch is None else batch}</td>'
+            + (f'<td class="gpu-name"><bdi>{e(g["gpu"])}</bdi></td>' if len(gpus) > 1 else "")
+            + f'<td class="num">{pct(r["avg"])}</td></tr>'
+        )
+    where = (
+        f"כל המודלים נבדקו על אותו כרטיס מסך, <bdi>{e(gpus[0])}</bdi>, במחשב ענן אחד."
+        if len(gpus) == 1
+        else "המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת."
+    )
+    gpu_head = '<th scope="col" class="ds">כרטיס מסך</th>' if len(gpus) > 1 else ""
+    return f"""<section id="gpu" class="block wide">
+    <h2>מהירות על כרטיס מסך</h2>
+    <p class="muted">מהירות התמלול של המודלים הפתוחים כשהם רצים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה. {where}</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="מהירות על כרטיס מסך"><table id="gpu-table">
+      <thead>
+        <tr><th scope="col" class="name">מודל</th><th scope="col" class="ds">מהירות</th>
+        <th scope="col" class="ds">זמן לשעת הקלטה</th><th scope="col" class="ds">זיכרון בשיא (GB)</th>
+        <th scope="col" class="ds">קטעים במקביל</th>{gpu_head}<th scope="col" class="ds">WER ממוצע</th></tr>
+      </thead>
+      <tbody>{"".join(lines)}</tbody>
+    </table></div>
+    <dl class="rt-notes">
+      <div><dt>מהירות</dt><dd>פי כמה התמלול מהיר מאורך ההקלטה: 100× פירושו ששעת הקלטה מתומללת ב-36 שניות. זמן טעינת המודל אינו נכלל.</dd></div>
+      <div><dt>קטעים במקביל</dt><dd>מספר הקטעים שהמודל תמלל יחד. תמלול של כמה קטעים יחד מהיר יותר, ולכן ההשוואה בין מודלים עם מספרים שונים כאן אינה מדויקת. בהמשך כל המודלים ייבדקו שוב עם אותו מספר קטעים.</dd></div>
+      <div><dt>זיכרון בשיא</dt><dd>הזיכרון המרבי שהמודל תפס בכרטיס המסך במהלך הבדיקה. הוא גדל עם מספר הקטעים במקביל, ולכן אינו מעיד על הזיכרון המינימלי שהמודל צריך.</dd></div>
+    </dl>
+  </section>"""
+
+
 def render_slices(columns: list[dict], rows: list[dict]) -> str:
     parts = []
     for col in columns:
@@ -887,6 +947,7 @@ def render_page(
     replacements = {
         "{{RANKING}}": render_ranking(rows, shown),
         "{{REALTIME}}": render_realtime(columns, rows),
+        "{{GPU}}": render_gpu(rows),
         "{{HEAD_COLS}}": render_head(shown),
         "{{ROWS}}": render_rows(shown, rows)
         or f'<tr><td colspan="{len(shown) + 6}" class="empty">אין עדיין תוצאות.</td></tr>',
@@ -935,6 +996,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
             "wer_mean_over_active_sets": r["avg"],
             "usd_per_audio_hour": r["usd_per_hour"],
             "price_source": r["price_source"],
+            "gpu": r["gpu"],
         }
         for r in rows
     ]

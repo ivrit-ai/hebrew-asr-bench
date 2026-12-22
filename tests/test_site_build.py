@@ -439,3 +439,34 @@ def test_example_labels_follow_the_ranking():
 def test_duration_in_minutes_under_an_hour():
     assert site_build.duration(0.3) == "כ-18 דקות"
     assert site_build.duration(1) == "כשעה" and site_build.duration(1.4) == "1.4 שעות"
+
+
+def gpu(rtf, batch=1, name="NVIDIA L4", memory=2164):
+    return {"gpu": name, "rtf": rtf, "batch_size": batch, "precision": "native", "peak_gpu_memory_mb": memory,
+            "model_load_time_s": 9.9, "audio_s": 60703.1, "n_datasets": 9}
+
+
+def test_gpu_table_lists_gpu_runs_fastest_first(tmp_path):
+    summary = load_summary()
+    runs = [r for r in summary["runs"] if r["category"] == "open"]
+    assert len(runs) >= 2
+    runs[0]["gpu"], runs[1]["gpu"] = gpu(0.05), gpu(0.0062, batch=16, memory=21410)
+    out, _ = build(tmp_path, summary)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    table = page.split('id="gpu-table"')[1].split("</table>")[0]
+    body = table.split("<tbody>")[1]
+    names = re.findall(r'<th scope="row" class="name"><bdi>([^<]+)</bdi>', body)
+    assert names == [runs[1]["display_name"], runs[0]["display_name"]]
+    first, second = body.split("<tr>")[1:]
+    assert "161×" in first and "22 שניות" in first and ">20.9<" in first and ">16<" in first
+    assert "20×" in second and "3:00 דקות" in second
+    assert "כרטיס מסך</th>" not in table  # one GPU: named in the text, not in a column
+    assert "NVIDIA L4" in page.split('id="gpu"')[1].split("</section>")[0]
+    models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
+    assert sum(1 for m in models if m["gpu"]) == 2
+
+
+def test_no_gpu_section_without_gpu_runs(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'id="gpu-table"' not in page

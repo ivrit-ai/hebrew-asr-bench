@@ -330,3 +330,22 @@ def test_hanna_digits_list_the_number_clips():
 def test_clean_list_covers_the_suite():
     kept = summarize.load_clean_clips()
     assert len(kept["fleurs"]) == 500 and len(kept["common_voice_17"]) == 186
+
+
+def test_gpu_figures_come_from_the_metrics_file(tmp_path):
+    write_run(tmp_path, "gpu-a", "a", "nemo_engine.py", ROWS)
+    write_run(tmp_path, "api", "b", "deepgram_engine.py", ROWS)
+    metrics = {"gpu": "NVIDIA L4", "rtf": 0.0062, "batch_size": 16, "precision": "native", "peak_gpu_memory_mb": 21410,
+               "model_load_time_s": 52.0, "total_audio_s": 60703.1, "datasets": {"fleurs": {}, "saspeech": {}}}
+    (tmp_path / "gpu-a" / "a_metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(tmp_path, None, resamples=50)["runs"]}
+    assert runs["api"]["gpu"] is None
+    assert runs["gpu-a"]["gpu"] == {"gpu": "NVIDIA L4", "rtf": 0.0062, "batch_size": 16, "precision": "native",
+                                    "peak_gpu_memory_mb": 21410, "model_load_time_s": 52.0, "audio_s": 60703.1,
+                                    "n_datasets": 2}
+
+
+def test_broken_metrics_file_gives_no_gpu_figures(tmp_path):
+    write_run(tmp_path, "gpu-a", "a", "nemo_engine.py", ROWS)
+    (tmp_path / "gpu-a" / "a_metrics.json").write_text('{"gpu": "NVIDIA L4"}', encoding="utf-8")
+    assert summarize.build_summary(tmp_path, None, resamples=50)["runs"][0]["gpu"] is None
