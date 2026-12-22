@@ -84,6 +84,7 @@ gpt-4o-mini-transcribe: {category: commercial}
 google-speech: {category: commercial, display_name: Google Speech-to-Text v1}
 soniox-stt-2026-05: {category: commercial, display_name: Soniox (May 2026), superseded: true}
 yoob-asr-pro-v1: {category: commercial, display_name: Yoob ASR Pro v1}
+yoob-asr-pro-v2: {category: commercial, display_name: Yoob ASR Pro v2}
 ivrit-ai/whisper-large-v3-turbo-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-04), superseded: true}
 ivrit-ai/whisper-large-v3-turbo-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-05)}
 ivrit-ai/whisper-large-v3-turbo-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-02), superseded: true}

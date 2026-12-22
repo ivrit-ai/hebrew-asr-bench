@@ -65,3 +65,6 @@ entries:
   # AWS: https://aws.amazon.com/transcribe/pricing/ (tier table did not render: confirm the first-tier rate)
   - {provider: aws, model: batch, mode: batch, usd_per_audio_minute: 0.006, hebrew_listed: true, source: "https://aws.amazon.com/transcribe/pricing/", notes: "unverified tier"}
   - {provider: aws, model: stream, mode: realtime, usd_per_audio_minute: 0.01, hebrew_listed: true, source: "https://aws.amazon.com/transcribe/pricing/", notes: "unverified tier"}
+
+  # Yoob: price not checked
+  - {provider: yoob, model: yoob-asr-pro-v2, mode: batch, usd_per_audio_minute: null, source: null, notes: "price not checked"}
