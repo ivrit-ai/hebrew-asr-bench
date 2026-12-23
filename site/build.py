@@ -559,14 +559,15 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
                 cells.append('<td class="num" data-v="">—</td>')
                 continue
             cls = "num best" if score["wer"] == best[col["label"]] else "num"
-            title = ""
+            title, ci = "", ""
             if score.get("ci95"):
                 lo, hi = score["ci95"]
                 title = f"רווח סמך 95%: {pct(lo)}–{pct(hi)} · {score.get('n_utterances') or '?'} קטעים"
+                ci = f'<span class="ci" dir="ltr">{pct(lo)}–{pct(hi)}</span>'
             mark = '<a class="note-ref" href="#table-notes" aria-label="הערה">*</a>' if col["label"] in row["notes"] else ""
             cells.append(
                 f'<td class="{cls}" style="--tint:{tint(score["wer"], best[col["label"]])}%" '
-                f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}</td>'
+                f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}{ci}</td>'
             )
         cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_text(price)}</td>')
         out.append(f'<tr data-cat="{row["category"]}" data-mode="{mode}">' + "".join(cells) + "</tr>")

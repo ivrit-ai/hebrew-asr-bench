@@ -10,6 +10,10 @@
 
   let sortedBy = table.querySelector("th.avg").cellIndex;
 
+  // ---- confidence intervals under each WER, on by default
+  const showCi = document.getElementById("show-ci");
+  if (showCi) showCi.addEventListener("change", () => table.classList.toggle("no-ci", !showCi.checked));
+
   // ---- sorting: WER and price ascending first, empty cells always last
   table.querySelectorAll("th.ds button").forEach((button) => {
     button.addEventListener("click", () => {

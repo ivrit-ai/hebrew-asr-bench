@@ -70,6 +70,7 @@
       {{CATEGORY_FILTER}}
       {{MODE_FILTER}}
       <label class="search"><span class="screen-reader-text">חיפוש לפי שם המודל</span><input type="search" id="q" placeholder="חיפוש לפי שם המודל" dir="auto"></label>
+      <label class="ci-toggle"><input type="checkbox" id="show-ci" checked> רווחי סמך 95%</label>
       <span id="shown-count" class="muted small" role="status"></span>
     </div>
     <p class="scroll-hint muted small">גללו הצידה לצפייה בכל התוצאות.</p>
@@ -85,6 +86,7 @@
     {{NOTES}}
     <ul class="table-notes muted small">
       <li>לחצו על כותרת עמודה כדי למיין לפיה.</li>
+      <li>מתחת לכל תוצאה מופיע רווח הסמך ברמת 95%, שחושב בדגימה חוזרת של קטעי ההקלטה. כשרווחי הסמך של שני מודלים חופפים במידה רבה, ייתכן שההבדל ביניהם במערך זה אינו מובהק.</li>
       <li>התוצאות באחוזים. ככל ששיעור השגיאות נמוך יותר, התמלול מדויק יותר. צבע כהה מציין שיעור שגיאות גבוה יותר ביחס לתוצאה הטובה באותו מערך בדיקה.</li>
       <li>הממוצע מחושב רק למודלים שנבדקו בכל {{N_SETS}} המערכים. למודל שחסרות לו תוצאות מופיע "תוצאות חלקיות", והוא מדורג בראש העמוד לפי המערכים שבהם נבדק.</li>
       <li>הסימן — מציין שהמודל לא נבדק במערך, או, בעמודת המחיר, שאין לו מחירון: מודל פתוח, או מחיר שעוד לא נבדק. מחיר חסר אינו מחיר אפס.</li>
@@ -158,6 +160,7 @@
 
   <section id="contribute" class="block">
     <h2>רוצים לתרום?</h2>
+    <p><span dir="ltr">ivrit.ai</span> הוא מיזם ללא מטרות רווח. אפשר לתמוך בו בתרומה ב-<a href="https://www.patreon.com/ivrit_ai">Patreon</a> או ב-<a href="https://links.payboxapp.com/QzVhOJJAzVb">PayBox</a>.</p>
     <p>מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.</p>
     <ul>
       <li>הציעו שינוי ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a></li>
