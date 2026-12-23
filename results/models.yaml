@@ -99,7 +99,9 @@ ivrit-ai/whisper-large-v3-ct2-20250403: {category: open, display_name: ivrit-ai 
 ivrit-ai/whisper-large-v3-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-02), superseded: true}
 ivrit-ai/faster-whisper-v2-d4: {category: open, display_name: ivrit-ai Whisper v2-d4, superseded: true}
 ivrit-ai/faster-whisper-v2-d3-e3: {category: open, display_name: ivrit-ai Whisper v2-d3-e3, superseded: true}
-large-v2: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v2, superseded: true}
+large-v2: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v2}
 large-v3: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3}
 large-v3-turbo: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3-turbo}
+medium: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper medium}
+small: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper small}
 nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}

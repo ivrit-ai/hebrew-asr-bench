@@ -346,18 +346,28 @@ def test_google_chirp3_long_clip_batch(monkeypatch):
     client.recognize.assert_not_called()
 
 
-def test_google_speech():
+def test_google_speech(monkeypatch):
+    monkeypatch.setenv("GOOGLE_SPEECH_GCS_BUCKET", "b")
     fakes = {**stub_modules("google.cloud.speech", "google.cloud.storage"), **fake_librosa()}
     speech = fakes["google.cloud.speech"]
     speech.SpeechClient.return_value.long_running_recognize.return_value.result.return_value = NS(
         results=[NS(alternatives=[NS(transcript="שלום")]), NS(alternatives=[NS(transcript="עולם")])]
     )
-    bucket = fakes["google.cloud.storage"].Client.return_value.get_bucket.return_value
+    bucket = fakes["google.cloud.storage"].Client.return_value.bucket.return_value
     _, transcribe = load_engine("google_speech", fakes, model_path="default")
     assert_contract(transcribe(TWO), 2, ["שלום עולם"] * 2)
     assert speech.RecognitionConfig.call_args.kwargs["language_code"] == "he-IL"
     wav = bucket.blob.return_value.upload_from_string.call_args.args[0]
     assert soundfile.info(io.BytesIO(wav)).samplerate == 16000
+    fakes["google.cloud.storage"].Client.return_value.bucket.assert_called_with("b")
+
+
+def test_google_speech_needs_bucket(monkeypatch):
+    monkeypatch.delenv("GOOGLE_SPEECH_GCS_BUCKET", raising=False)
+    monkeypatch.delenv("CHIRP3_GCS_BUCKET", raising=False)
+    fakes = {**stub_modules("google.cloud.speech", "google.cloud.storage"), **fake_librosa()}
+    with pytest.raises(RuntimeError, match="GOOGLE_SPEECH_GCS_BUCKET"):
+        load_engine("google_speech", fakes, model_path="default")
 
 
 def test_openai_api(monkeypatch):

@@ -1,28 +1,30 @@
+"""Google Cloud Speech-to-Text v1 (model "default", he-IL), through long_running_recognize.
+
+Every clip is uploaded to a GCS bucket first. Environment: GOOGLE_CLOUD_PROJECT, Google application default
+credentials, and GOOGLE_SPEECH_GCS_BUCKET, an existing bucket this account can write to (falls back to
+CHIRP3_GCS_BUCKET).
+"""
+
 import io
-import soundfile
-import uuid
 import os
-import librosa
 import time
-from typing import Dict, Any, Callable, Tuple
-from google.cloud import speech, storage
+import uuid
+from typing import Callable
+
+import librosa
+import soundfile
 from dotenv import load_dotenv
+from google.cloud import speech, storage
 
 
 def create_app(**kwargs) -> Callable:
     load_dotenv()
 
+    bucket_name = os.environ.get("GOOGLE_SPEECH_GCS_BUCKET") or os.environ.get("CHIRP3_GCS_BUCKET")
+    if not bucket_name:
+        raise RuntimeError("Set GOOGLE_SPEECH_GCS_BUCKET (or CHIRP3_GCS_BUCKET) to an existing GCS bucket")
     speech_client = speech.SpeechClient()
-    storage_client = storage.Client()
-    bucket_name = "stt-evaluation-audio-bucket"
-
-    # Ensure bucket exists
-    try:
-        bucket = storage_client.get_bucket(bucket_name)
-    except:
-        bucket = storage_client.create_bucket(bucket_name)
-        bucket.lifecycle_rules = [{"action": {"type": "Delete"}, "condition": {"age": 2}}]
-        bucket.update()
+    bucket = storage.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT")).bucket(bucket_name)
 
     def transcribe_one(entry):
         # Convert audio to proper format
@@ -47,7 +49,8 @@ def create_app(**kwargs) -> Callable:
 
         start_time = time.time()
         operation = speech_client.long_running_recognize(config=config, audio=audio)
-        response = operation.result(timeout=90)
+        # Long calls (huji_corpus has 15-minute ones) take longer than the old fixed 90 s.
+        response = operation.result(timeout=max(300, 3 * len(audio_data) / 16000))
         transcription_time = time.time() - start_time
         blob.delete()
 
