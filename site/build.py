@@ -381,6 +381,8 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
         per_min = price.get("usd_per_audio_minute") if price else None
         row["usd_per_hour"] = round(per_min * 60, 4) if isinstance(per_min, (int, float)) else None
         row["price_source"] = price.get("source") if price and per_min is not None else None
+        # Why a listed model has no price, when the vendor's pricing page leaves it unclear.
+        row["price_unclear"] = price.get("unclear_he") if price and per_min is None else None
 
     def sort_key(row):
         first = next((row["scores"][c]["wer"] for c in active if c in row["scores"]), None)
@@ -494,6 +496,13 @@ def ranking_names(names: list[str]) -> dict[str, str]:
 
 def price_text(price: float | None) -> str:
     return "—" if price is None else f"{price:.2f}"
+
+
+def price_cell(row: dict) -> str:
+    """The price, or a "?" with the reason when the vendor's pricing leaves it unclear."""
+    if row["usd_per_hour"] is None and row.get("price_unclear"):
+        return f'<span class="price-unclear" title="{e(row["price_unclear"])}">?</span>'
+    return price_text(row["usd_per_hour"])
 
 
 # The ranking lists show this many models; the rest are under "more".
@@ -641,7 +650,7 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
                 f'<td class="{cls}" style="--tint:{tint(score["wer"], best[col["label"]])}%" '
                 f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}{ci}</td>'
             )
-        cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_text(price)}</td>')
+        cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_cell(row)}</td>')
         attrs = ' class="gone" data-gone="1"' if gone else ""
         out.append(f'<tr data-cat="{row["category"]}" data-mode="{mode}"{attrs}>' + "".join(cells) + "</tr>")
     return "\n".join(out)
@@ -717,15 +726,24 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
                 (
                     order,
                     f'<tr><th scope="row" class="name"><bdi>{e(name)}</bdi></th>{"".join(cells)}'
-                    f'<td class="num">{price_text(r["usd_per_hour"])}</td></tr>',
+                    f'<td class="num">{price_cell(r)}</td></tr>',
                 )
             )
         lines.sort(key=lambda x: x[0])
         hidden = "" if col is default else " hidden"
         bodies.append(f'<tbody data-set="{e(label)}"{hidden}>{"".join(line for _, line in lines)}</tbody>')
 
+    # The latency chart plots WER on the same set, or on the active set that replaces a legacy one (FLEURS, filtered,
+    # for all of FLEURS): the page data has WER only for active sets.
+    active = {c["label"]: c for c in columns if c["status"] == "active"}
+    replaced_by = {c["replaces"]: c for c in active.values() if c.get("replaces")}
+
+    def wer_attrs(col: dict) -> str:
+        wer = active.get(col["label"]) or replaced_by.get(col["label"])
+        return f' data-wer="{e(wer["label"])}" data-wer-name="{e(wer["name"])}"' if wer else ""
+
     options = "".join(
-        f'<option value="{e(c["label"])}"{" selected" if c is default else ""}>{e(c["name"])}'
+        f'<option value="{e(c["label"])}"{wer_attrs(c)}{" selected" if c is default else ""}>{e(c["name"])}'
         f'{" · " + e(c["short_he"]) if c["short_he"] else ""}</option>'
         for c in sets
     )
@@ -735,8 +753,16 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
     )
     return f"""<section id="realtime" class="block wide">
     <h2>זמני תגובה בזמן אמת</h2>
-    <p class="muted">בשניות, כשההקלטה נשלחת למודל בקצב דיבור רגיל. לכל מערך בנפרד, כי אורך ההקלטות משפיע על הזמנים.</p>
-    <div class="controls"><label>מערך בדיקה <select id="rt-set">{options}</select></label></div>
+    <p class="muted">הזמנים בשניות. שלחנו כל הקלטה למודל בקצב דיבור רגיל, כמו בשיחה חיה. אורך ההקלטות משפיע על הזמנים, ולכן כל מערך מוצג בנפרד.</p>
+    <p id="rt-question" class="chart-question">הגרף משווה את המודלים לתמלול בזמן אמת לפי שיעור השגיאות ולפי משך ההמתנה מרגע שהדובר מסיים לדבר ועד שהמודל מחזיר את התמלול הסופי. המשך הוא החציון בקטעים הקצרים מ-10 שניות.</p>
+    <div class="controls chart-controls">
+      <label>מערך בדיקה <select id="rt-set">{options}</select></label>
+      <ul id="rt-legend" class="chart-legend" aria-label="מקרא"></ul>
+    </div>
+    <figure class="rt-chart">
+      <div id="rt-scatter" class="scatter" aria-describedby="rt-chart-note"></div>
+      <figcaption id="rt-chart-note" class="muted small">כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר ומהיר יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</figcaption>
+    </figure>
     <div class="table-wrap" tabindex="0" role="region" aria-label="זמני תגובה בזמן אמת"><table id="rt-table">
       <thead>
         <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">תמלול ראשוני</th>
@@ -1013,8 +1039,6 @@ def chart_data(data: dict) -> dict:
         )
     return {
         "columns": [{"label": c["label"], "name": c["name"]} for c in columns],
-        "timing_set": (timing_sets(data["columns"], data["rows"])[1] or {}).get("label"),
-        "timing_set_name": (timing_sets(data["columns"], data["rows"])[1] or {}).get("name"),
         "rows": rows,
     }
 

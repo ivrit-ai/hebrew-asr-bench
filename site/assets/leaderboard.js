@@ -66,19 +66,14 @@
     drawDots();
     drawChart();
   }
-  radios.forEach((r) => r.addEventListener("change", () => {
-    // Prices are for files and latency for real-time models: move the chart to a tab that has points.
-    if (picked("mode") === "realtime" && axis === "price") return selectAxis(axisTabs[1], applyFilters);
-    if (picked("mode") === "batch" && axis !== "price") return selectAxis(axisTabs[0], applyFilters);
-    applyFilters();
-  }));
+  radios.forEach((r) => r.addEventListener("change", applyFilters));
   search.addEventListener("input", applyFilters);
 
-  // ---- real-time table: one tbody per test set
+  // ---- real-time table: one tbody per test set. The same choice sets the latency chart above it.
   const rtSet = document.getElementById("rt-set");
   if (rtSet) {
     const pick = () => document.querySelectorAll("#rt-table tbody").forEach((b) => { b.hidden = b.dataset.set !== rtSet.value; });
-    rtSet.addEventListener("change", pick);
+    rtSet.addEventListener("change", () => { pick(); drawChart(); });
     pick();
   }
 
@@ -184,59 +179,52 @@
     applySamples();
   }
 
-  // ---- chart
-  const axisTabs = Array.from(document.querySelectorAll(".chart-tabs [role=tab]"));
-  const chartPanel = document.getElementById("chart-panel");
-  const question = document.getElementById("chart-question");
-  const chartLegend = document.getElementById("chart-legend");
-  const ySelect = document.getElementById("y-axis");
-  let axis = "price";
-  const box = document.getElementById("scatter");
+  // ---- scatter charts: WER against price (under the main table) and against latency (above the latency table)
   const SVG = "http://www.w3.org/2000/svg";
-
-  const avgOption = new Option("ממוצע כל מערכי הבדיקה", "avg");
-  ySelect.add(avgOption);
+  const ySelect = document.getElementById("y-axis");
+  const showOpen = document.getElementById("show-open");
+  ySelect.add(new Option("ממוצע כל מערכי הבדיקה", "avg"));
   data.columns.forEach((c) => ySelect.add(new Option(c.name, c.label)));
   ySelect.addEventListener("change", drawChart);
+  showOpen.addEventListener("change", drawChart);
 
-  function selectAxis(tab, then = drawChart) {
-    axisTabs.forEach((t) => { t.setAttribute("aria-selected", t === tab); t.tabIndex = t === tab ? 0 : -1; });
-    chartPanel.setAttribute("aria-labelledby", tab.id);
-    axis = tab.dataset.axis;
-    then();
-  }
-  axisTabs.forEach((t) => t.addEventListener("click", () => selectAxis(t)));
-  axisTabs[0].parentElement.addEventListener("keydown", (ev) => {
-    const step = { ArrowLeft: 1, ArrowRight: -1 }[ev.key];  // right to left page
-    if (!step) return;
-    ev.preventDefault();
-    const next = axisTabs[(axisTabs.indexOf(document.activeElement) + step + axisTabs.length) % axisTabs.length];
-    next.focus();
-    selectAxis(next);
-  });
-
-  // What each tab asks, in one sentence above the chart.
-  const QUESTIONS = {
-    price: "השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב, ולכן הם אינם מוצגים כאן.",
-    finalize: "השוואת מודלים לתמלול בזמן אמת לפי זמן ההמתנה החציוני לתמלול הסופי לאחר סיום הדיבור, בקטעים קצרים מ-10 שניות.",
-  };
+  const PRICE_QUESTION = "השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב";
   const X_TITLES = {
     price: "מחיר לשעת הקלטה ($, סולם לוגריתמי) ← זול יותר",
     finalize: "שניות מסוף הדיבור עד התמלול הסופי, חציון ← מהיר יותר",
   };
-  const BETTER = { price: "זול יותר", finalize: "מהיר יותר" };
-  const better = document.getElementById("chart-better");
 
-  // The set to take latency from: the chosen one, or the default if it has none (a set scored from another's run).
-  function timingSet(label) {
-    return data.rows.some((r) => r.timing[label]) ? label : data.timing_set;
-  }
+  // The price chart: Y is the chosen set or the mean. An open model has no price; with the box ticked it stands at 0.
+  const priceChart = {
+    axis: "price",
+    box: document.getElementById("scatter"),
+    legend: document.getElementById("chart-legend"),
+    yLabel: () => ySelect.value,
+    x: (row) => {
+      if (typeof row.usd_per_hour === "number" && row.usd_per_hour > 0) return row.usd_per_hour;
+      return showOpen.checked && row.category === "open" ? 0 : null;
+    },
+    question: () => PRICE_QUESTION + (showOpen.checked ? ", והם מוצגים כאן במחיר אפס, בלי עלות המחשוב." : "; אפשר להציג אותם במחיר אפס."),
+    questionBox: document.getElementById("chart-question"),
+    setName: () => "",
+  };
 
-  function xValue(row, axis, yLabel) {
-    if (axis === "price") return row.usd_per_hour;
-    // Latency depends on clip length, so it always comes from one set, like the real-time table's default.
-    const t = row.timing[timingSet(yLabel)];
-    return t ? t[axis] : null;
+  // The latency chart: X comes from the set chosen above the latency table, and Y from the same set, or from the
+  // active set that replaces it when it is legacy (data-wer on the option).
+  const rtOption = () => rtSet.options[rtSet.selectedIndex];
+  const rtChart = rtSet && document.getElementById("rt-scatter") ? {
+    axis: "finalize",
+    box: document.getElementById("rt-scatter"),
+    legend: document.getElementById("rt-legend"),
+    yLabel: () => rtOption()?.dataset.wer || "",
+    x: (row) => (row.timing[rtSet.value] || {}).finalize,
+    setName: () => rtOption()?.textContent.split(" · ")[0] || "",
+    yName: () => (rtOption()?.dataset.wer !== rtSet.value ? rtOption()?.dataset.werName || "" : ""),
+  } : null;
+
+  function drawChart() {
+    drawScatter(priceChart);
+    if (rtChart) drawScatter(rtChart);
   }
 
   function el(name, attrs, parent, text) {
@@ -258,28 +246,28 @@
 
   // Names short enough to sit next to a point: without parenthesised parts, unless two would then be the same.
   // "זמן אמת" marks a real-time model, as in the dot plot.
-  function shortNames(rows) {
+  // In the latency chart every model is real-time, so the mark is left out.
+  function shortNames(rows, markLive = true) {
     // A real-time version keeps a short mark, so it does not take the name of its batch version.
-    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, " · זמן אמת").replace(/\s*\([^)]*\)/g, "").trim());
+    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, markLive ? " · זמן אמת" : "").replace(/\s*\([^)]*\)/g, "").trim());
     return new Map(rows.map((r, i) => [r, bare.filter((b) => b === bare[i]).length > 1 ? r.name : bare[i]]));
   }
 
-  function drawChart() {
-    const yLabel = ySelect.value;
-    question.textContent = QUESTIONS[axis];
-    if (better) better.textContent = BETTER[axis];
+  function drawScatter(c) {
+    const axis = c.axis, box = c.box, yLabel = c.yLabel();
+    if (c.questionBox) c.questionBox.textContent = c.question();
     const points = data.rows
       .filter((r) => visible(r.category, r.mode, r.name))
-      .map((r) => ({ r, x: xValue(r, axis, yLabel), y: yLabel === "avg" ? r.avg : r.wer[yLabel] }))
-      .filter((p) => typeof p.x === "number" && typeof p.y === "number" && (axis !== "price" || p.x > 0));
+      .map((r) => ({ r, x: c.x(r), y: yLabel === "avg" ? r.avg : r.wer[yLabel] }))
+      .filter((p) => typeof p.x === "number" && typeof p.y === "number");
 
-    chartLegend.textContent = "";
-    Object.keys(CAT_NAMES).filter((c) => points.some((p) => p.r.category === c)).forEach((c) => {
+    c.legend.textContent = "";
+    Object.keys(CAT_NAMES).filter((k) => points.some((p) => p.r.category === k)).forEach((k) => {
       const li = document.createElement("li");
-      li.className = "cat-" + c;
+      li.className = "cat-" + k;
       li.innerHTML = '<span class="key" aria-hidden="true"></span>';
-      li.append(CAT_NAMES[c]);
-      chartLegend.append(li);
+      li.append(CAT_NAMES[k]);
+      c.legend.append(li);
     });
 
     box.textContent = "";
@@ -295,9 +283,13 @@
     }
 
     const log = axis === "price";
-    const setName = timingSet(yLabel) === data.timing_set ? data.timing_set_name : data.columns.find((c) => c.label === yLabel)?.name;
-    const xs = points.map((p) => (log ? Math.log10(p.x) : p.x));
-    let x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const setName = c.setName();
+    // A log axis has no 0: free models get a band of their own at the left edge, cut off from the scale.
+    const ZERO_BAND = 56;
+    const zeroBand = log && points.some((p) => p.x === 0) ? ZERO_BAND : 0;
+    const scaled = points.filter((p) => !log || p.x > 0);
+    const xs = scaled.map((p) => (log ? Math.log10(p.x) : p.x));
+    let x0 = xs.length ? Math.min(...xs) : -1, x1 = xs.length ? Math.max(...xs) : 0;
     if (x0 === x1) { x0 -= 0.5; x1 += 0.5; }
     const xpad = (x1 - x0) * 0.08; x0 -= xpad; x1 += xpad;
     if (!log) x0 = Math.max(0, x0);
@@ -305,7 +297,9 @@
     const ys = points.map((p) => p.y), ymin = Math.min(...ys), ymax = Math.max(...ys);
     const ypad = Math.max((ymax - ymin) * 0.12, 0.01);
     const y0 = Math.max(0, Math.floor((ymin - ypad) * 50) / 50), y1 = ymax + ypad;
-    const sx = (v) => m.left + ((log ? Math.log10(v) : v) - x0) / (x1 - x0) * pw;
+    const sx = (v) => (log && v === 0
+      ? m.left + zeroBand / 2
+      : m.left + zeroBand + ((log ? Math.log10(v) : v) - x0) / (x1 - x0) * (pw - zeroBand));
     const sy = (v) => m.top + ph - (v - y0) / (y1 - y0) * ph;
 
     const grid = el("g", { class: "grid" }, svg), axes = el("g", { class: "axis" }, svg);
@@ -320,10 +314,16 @@
       el("line", { x1: sx(t), x2: sx(t), y1: m.top, y2: m.top + ph }, grid);
       el("text", { x: sx(t), y: m.top + ph + 18, "text-anchor": "middle" }, axes, (log ? "$" : "") + t);
     });
-    el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: "rtl" }, svg, X_TITLES[axis] + (log || !setName ? "" : " · " + setName));
+    if (zeroBand) {
+      el("text", { x: sx(0), y: m.top + ph + 18, "text-anchor": "middle" }, axes, "$0");
+      const bx = m.left + zeroBand, by = m.top + ph;
+      el("line", { class: "axis-break", x1: bx, x2: bx, y1: m.top, y2: by }, grid);
+      el("path", { class: "axis-break-mark", d: `M${bx - 7},${by + 6} l6,-12 M${bx - 1},${by + 6} l6,-12` }, axes);
+    }
+    el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: "rtl" }, svg, X_TITLES[axis] + (!setName ? "" : " · " + setName));
     el("text", { x: 16, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
-      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, "WER, באחוזים ← מדויק יותר");
-    el("text", { x: m.left + 8, y: m.top + ph - 8, class: "better", direction: "rtl", "text-anchor": "end" }, svg,
+      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, "WER, באחוזים" + (c.yName?.() ? " · " + c.yName() : "") + " ← מדויק יותר");
+    el("text", { x: m.left + zeroBand + 8, y: m.top + ph - 8, class: "better", direction: "rtl", "text-anchor": "end" }, svg,
       "↙ כאן הטובים ביותר");
 
     // Best-so-far line: the models no other model beats on both axes.
@@ -335,11 +335,12 @@
     }
 
     const onFrontier = new Set(frontier);
-    const names = shortNames(points.map((p) => p.r));
+    const names = shortNames(points.map((p) => p.r), axis === "price");
     points.forEach((p) => {
       const g = el("g", {}, svg);
       el("circle", { class: "pt " + p.r.category, cx: sx(p.x), cy: sy(p.y), r: 6 }, g);
-      const xText = axis === "price" ? "$" + p.x.toFixed(2) + " לשעת הקלטה" : p.x.toFixed(2) + " שניות";
+      const xText = axis !== "price" ? p.x.toFixed(2) + " שניות"
+        : p.x === 0 ? "$0, בלי עלות המחשוב" : "$" + p.x.toFixed(2) + " לשעת הקלטה";
       el("title", {}, g, `${p.r.name} · ${CAT_NAMES[p.r.category]}\nWER ${(p.y * 100).toFixed(1)}% · ${xText}`);
       p.cx = sx(p.x); p.cy = sy(p.y);
     });
@@ -348,7 +349,7 @@
     // The best-so-far models go first, then the more accurate. A name with no room is left out; the point keeps its
     // tooltip.
     const taken = points.map((p) => ({ x0: p.cx - 7, x1: p.cx + 7, y0: p.cy - 7, y1: p.cy + 7, p }));
-    taken.push({ x0: m.left, x1: m.left + 150, y0: m.top + ph - 24, y1: m.top + ph });  // the "best" note
+    taken.push({ x0: m.left + zeroBand, x1: m.left + zeroBand + 150, y0: m.top + ph - 24, y1: m.top + ph });  // the "best" note
     points.slice()
       .sort((a, b) => onFrontier.has(b) - onFrontier.has(a) || a.y - b.y)
       .forEach((p) => {

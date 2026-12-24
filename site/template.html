@@ -96,28 +96,23 @@
     {{NOTES}}
     <ul class="table-notes muted small">
       <li>לחצו על כותרת עמודה למיון. מתחת לכל תוצאה: רווח סמך 95%; כשרווחים חופפים, ייתכן שההבדל אינו מובהק. צבע כהה: שגיאות רבות ביחס לטוב במערך.</li>
-      <li>ממוצע רק למודל שנבדק בכל {{N_SETS}} המערכים. — : לא נבדק, או אין מחירון (מחיר חסר אינו אפס). באפור: מודלים שאינם זמינים עוד.</li>
+      <li>ממוצע רק למודל שנבדק בכל {{N_SETS}} המערכים. — : לא נבדק, או אין מחירון (מחיר חסר אינו אפס). ?: המחיר לא ברור, וההסבר מופיע במעבר עם העכבר. באפור: מודלים שאינם זמינים עוד.</li>
       <li>מחירים בדולרים לשעת הקלטה, לפי מחירוני הספקים ב-{{PRICING_DATE}}.</li>
     </ul>
   </section>
 
   <section id="chart" class="block wide">
-    <h2>דיוק, מחיר וזמני תגובה</h2>
-    <div class="tabs chart-tabs" role="tablist" aria-label="מה משווים">
-      <button type="button" role="tab" id="axis-price" data-axis="price" aria-controls="chart-panel" aria-selected="true">מחיר</button>
-      <button type="button" role="tab" id="axis-finalize" data-axis="finalize" aria-controls="chart-panel" aria-selected="false" tabindex="-1">זמן עד תמלול סופי</button>
+    <h2>דיוק ומחיר</h2>
+    <p id="chart-question" class="chart-question"></p>
+    <div class="controls chart-controls" role="group" aria-label="הגדרות הגרף">
+      <label>מערך בדיקה <select id="y-axis"></select></label>
+      <label class="open-toggle"><input type="checkbox" id="show-open"> הצגת מודלים פתוחים (עלות 0)</label>
+      <ul id="chart-legend" class="chart-legend" aria-label="מקרא"></ul>
     </div>
-    <div id="chart-panel" role="tabpanel" aria-labelledby="axis-price">
-      <p id="chart-question" class="chart-question"></p>
-      <div class="controls chart-controls" role="group" aria-label="הגדרות הגרף">
-        <label>מערך בדיקה <select id="y-axis"></select></label>
-        <ul id="chart-legend" class="chart-legend" aria-label="מקרא"></ul>
-      </div>
-      <figure>
-        <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
-        <figcaption id="chart-note" class="muted small">כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר ו<span id="chart-better">זול יותר</span>. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</figcaption>
-      </figure>
-    </div>
+    <figure>
+      <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
+      <figcaption id="chart-note" class="muted small">כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר וזול יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</figcaption>
+    </figure>
   </section>
 
   <section id="dots" class="block wide">
@@ -161,7 +156,7 @@
     <h3>תמלול בזמן אמת</h3>
     <p>בבדיקת מודלים לתמלול בזמן אמת, ההקלטות נשלחות בקצב דיבור רגיל.</p>
     <h3>עדכון התוצאות</h3>
-    <p>הדירוג מתעדכן כשנוספים מודלים ומערכי בדיקה, וכשמתוקנים תמלולים ידניים. תיקונים כאלה ב-reversim ובקורפוס העברית צפויים לשנות את התוצאות בהם. כל גרסה קודמת של התוצאות שמורה ב-GitHub.</p>
+    <p>הדירוג מתעדכן כשנוספים מודלים ומערכי בדיקה, וכשמתוקנים תמלולים ידניים.</p>
     <h3>שחזור התוצאות</h3>
     <p>קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
   </section>
