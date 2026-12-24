@@ -601,7 +601,9 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
         if row["avg"] is not None:
             avg = f'<td class="num avg{" best" if row["avg"] == best_avg and not gone else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
         else:
-            avg = f'<td class="num avg" data-v=""><span class="partial" title="חסר: {e(", ".join(missing))}">תוצאות חלקיות</span></td>'
+            why = row["notes"].get("partial")
+            tip = (why + " " if why else "") + "חסר: " + ", ".join(missing)
+            avg = f'<td class="num avg" data-v=""><span class="partial" title="{e(tip)}">תוצאות חלקיות</span></td>'
         price = row["usd_per_hour"]
         cells = [
             f'<td class="rank">{rank if row["avg"] is not None and not gone else ""}</td>',

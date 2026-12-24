@@ -1,6 +1,7 @@
 # hebrew-asr-bench
 
-Evaluation code and results for the [ivrit.ai Hebrew transcription leaderboard](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard).
+Evaluation code and results for the [ivrit.ai Hebrew transcription leaderboard](https://leaderboard.ivrit.ai). It replaces
+the first leaderboard, a [Hugging Face Space](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard).
 
 Moved out of [ivrit-ai/asr-training](https://github.com/ivrit-ai/asr-training) with its history. The text normalizer
 (`HebrewTextNormalizer` in `evaluate_model.py`) is unchanged, so new scores stay comparable with the old ones;
@@ -364,8 +365,8 @@ vendor's model with the same id isn't mislabelled.
 - **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
-- **Per-clip outputs:** an HF dataset repo, via `publish_results.py`. It does not upload the `*.responses.jsonl.gz` files,
-  which can hold account details such as upload URLs; they are also gitignored:
+- **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet). It does not
+  upload the `*.responses.jsonl.gz` files, which can hold account details such as upload URLs; they are also gitignored:
 
 ```bash
 python publish_results.py --stage publish/                                   # stage only
@@ -384,12 +385,13 @@ word times and confidences.
 logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
 fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
 
-The page is live at https://hebrew-asr-leaderboard-yanirmr.xhostd.app, hosted on xhost. Updates there are manual: build
-with `--base-url` set to that address, copy the files to the xhost repo and deploy. `--out` deletes every file in its
-target folder, `.git` included, so don't point it at that repo.
+The page is live at https://leaderboard.ivrit.ai, hosted on xhost (also reachable at
+https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual: build (the default `--base-url` is
+https://leaderboard.ivrit.ai), copy the files to the xhost repo and deploy. `--out` deletes every file in its target
+folder, `.git` included, so don't point it at that repo. The page also offers per-set and per-model result files
+(`results/by-set/`, `results/by-model/`) next to `leaderboard.csv` and `leaderboard.json`.
 
-`.github/workflows/pages.yml` would also publish the page to GitHub Pages at leaderboard.ivrit.ai when either file, or
-`site/`, changes on `main`. GitHub Pages is not turned on for this repo, and where that address will point is undecided.
+`.github/workflows/pages.yml` only checks that the page builds; it publishes nothing.
 
 ```bash
 python site/build.py                       # results/summary.json -> site/dist/

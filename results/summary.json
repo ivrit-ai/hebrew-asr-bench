@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T09:52:11+00:00",
+  "generated_at": "2026-12-24T10:14:39+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -1520,7 +1520,7 @@
       "run": "assemblyai-universal-2",
       "model": "universal-2",
       "base_model": "universal-2",
-      "display_name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "display_name": "AssemblyAI Universal-3.5 Pro",
       "prompt_variant": null,
       "engine": "assemblyai_engine.py",
       "category": "commercial",

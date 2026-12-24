@@ -16,7 +16,7 @@
 # Commercial ASR APIs
 assemblyai-stt-3-7: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI STT 3.7}
 # Every universal-2 request of 2026-12-16 was answered by universal-3-5-pro (engine_speech_model in the CSVs).
-universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-3.5 Pro (requested as universal-2)}
+universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-3.5 Pro}
 enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}
 standard: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Standard}
 melia-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Melia-1}

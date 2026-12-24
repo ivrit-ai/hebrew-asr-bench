@@ -462,7 +462,19 @@ def test_notes_name_real_runs_and_sets():
     notes = yaml.safe_load((ROOT / "site" / "notes.yaml").read_text(encoding="utf-8"))
     runs = {r["run"]: r for r in json.loads((ROOT / "results" / "summary.json").read_text(encoding="utf-8"))["runs"]}
     for run, texts in notes.items():
-        assert set(texts) <= set(runs[run]["datasets"]), run
+        assert set(texts) - {"partial"} <= set(runs[run]["datasets"]), run
+
+
+def test_partial_note_is_the_tooltip_of_partial_results(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
+    del run["datasets"]["saspeech"]
+    notes = tmp_path / "notes.yaml"
+    notes.write_text("soniox-v6: {partial: נבדק בחלק מהמערכים בגלל העלות}\n", encoding="utf-8")
+    out, _ = build(tmp_path, summary, notes=notes)
+    row = page_rows((out / "index.html").read_text(encoding="utf-8"))["Soniox v6"]
+    assert 'class="partial" title="נבדק בחלק מהמערכים בגלל העלות חסר: ' in row
+    assert "note-ref" not in row
 
 
 def test_filters_offer_all_or_one(tmp_path):
