@@ -424,6 +424,44 @@ def test_realtime_table_shows_one_set_at_a_time(tmp_path):
     assert "גרסה אחרת" not in (out / "index.html").read_text(encoding="utf-8").split('id="realtime"')[1].split("</section>")[0]
 
 
+def test_latency_chart_sits_above_the_latency_table(tmp_path):
+    out, _ = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "chart-tabs" not in page and "axis-finalize" not in page
+    section = page.split('id="realtime"')[1].split("</section>")[0]
+    assert section.index('id="rt-scatter"') < section.index('id="rt-table"')
+    # fleurs is legacy, so its latency is plotted against WER on fleurs_clean, the set that replaces it
+    option = re.search(r'<option value="fleurs"[^>]*>', section).group(0)
+    assert 'data-wer="fleurs_clean"' in option
+    assert 'id="show-open"' in page.split('id="chart"')[1].split("</section>")[0]
+    assert "צפויים לשנות את התוצאות" not in page
+
+
+def test_unclear_price_shows_a_question_mark():
+    row = {"usd_per_hour": None, "price_unclear": "המחיר לא ברור"}
+    assert site_build.price_cell(row) == '<span class="price-unclear" title="המחיר לא ברור">?</span>'
+    assert site_build.price_cell({"usd_per_hour": None, "price_unclear": None}) == "—"
+    assert site_build.price_cell({"usd_per_hour": 0.36, "price_unclear": "x"}) == "0.36"
+
+
+def test_unclear_price_comes_from_the_pricing_entry(tmp_path):
+    # An entry with no price and no unclear_he (Scribe v3's own price) still shows "—".
+    pricing = {"entries": [
+        {"provider": "elevenlabs", "model": "scribe_v3", "mode": "batch", "usd_per_audio_minute": None,
+         "unclear_he": "המחיר לא ברור"},
+        {"provider": "soniox", "model": "stt-async-v6", "mode": "batch", "usd_per_audio_minute": None},
+    ]}
+    path = tmp_path / "pricing.yaml"
+    path.write_text(json.dumps(pricing, ensure_ascii=False), encoding="utf-8")
+    site_build.build(
+        FIXTURE / "summary.json", tmp_path / "dist", "https://leaderboard.example", None, path,
+        FIXTURE / "datasets.yaml", FIXTURE / "samples", notes_path=tmp_path / "no-notes.yaml",
+    )
+    rows = page_rows((tmp_path / "dist" / "index.html").read_text(encoding="utf-8"))
+    assert '<span class="price-unclear" title="המחיר לא ברור">?</span>' in rows["ElevenLabs Scribe v3"]
+    assert sum("price-unclear" in r for r in rows.values()) == 1
+
+
 def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):
     summary = load_summary()
     for run in summary["runs"]:
