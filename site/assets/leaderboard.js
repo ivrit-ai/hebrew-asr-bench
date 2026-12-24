@@ -246,9 +246,10 @@
 
   // Names short enough to sit next to a point: without parenthesised parts, unless two would then be the same.
   // "זמן אמת" marks a real-time model, as in the dot plot.
-  function shortNames(rows) {
+  // In the latency chart every model is real-time, so the mark is left out.
+  function shortNames(rows, markLive = true) {
     // A real-time version keeps a short mark, so it does not take the name of its batch version.
-    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, " · זמן אמת").replace(/\s*\([^)]*\)/g, "").trim());
+    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, markLive ? " · זמן אמת" : "").replace(/\s*\([^)]*\)/g, "").trim());
     return new Map(rows.map((r, i) => [r, bare.filter((b) => b === bare[i]).length > 1 ? r.name : bare[i]]));
   }
 
@@ -334,7 +335,7 @@
     }
 
     const onFrontier = new Set(frontier);
-    const names = shortNames(points.map((p) => p.r));
+    const names = shortNames(points.map((p) => p.r), axis === "price");
     points.forEach((p) => {
       const g = el("g", {}, svg);
       el("circle", { class: "pt " + p.r.category, cx: sx(p.x), cy: sy(p.y), r: 6 }, g);
