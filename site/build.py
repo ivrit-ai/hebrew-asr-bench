@@ -297,6 +297,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "engine": run.get("engine"),
                 "category": category,
                 "superseded": bool(run.get("superseded")),
+                "archived": bool(run.get("archived")),
                 "mode": mode,
                 "prompt": run.get("prompt_variant"),
                 "prompt_means": prompt_means,
@@ -487,8 +488,7 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
         )
     if not parts:
         return '<p class="muted">אין עדיין תוצאות.</p>'
-    more = '<p class="rk-all small"><a href="#board">לכל התוצאות ↓</a></p>'
-    return "".join(parts) + more
+    return "".join(parts)
 
 
 def render_head(columns: list[dict]) -> str:
@@ -524,16 +524,19 @@ def mode_key(row: dict) -> str:
 
 
 def render_rows(columns: list[dict], rows: list[dict]) -> str:
-    """Rows of the main table: current models and active sets only. The JSON and CSV have the rest."""
-    rows = [r for r in rows if not r["superseded"]]
+    """Rows of the main table, active sets only: current models, then the ones no longer available, greyed, without a
+    rank or a best-result highlight. The JSON and CSV have the rest."""
+    current = [r for r in rows if not r["superseded"]]
+    rows = current + [r for r in rows if r["superseded"]]
     best = {}
     for col in columns:
-        values = [r["scores"][col["label"]]["wer"] for r in rows if col["label"] in r["scores"]]
+        values = [r["scores"][col["label"]]["wer"] for r in current if col["label"] in r["scores"]]
         best[col["label"]] = min(values) if values else None
-    best_avg = min((r["avg"] for r in rows if r["avg"] is not None), default=None)
+    best_avg = min((r["avg"] for r in current if r["avg"] is not None), default=None)
 
     out = []
     for rank, row in enumerate(rows, 1):
+        gone = row["superseded"]
         missing = [c["name"] for c in columns if c["label"] not in row["scores"]]
         mode = mode_key(row)
         prompt = ""
@@ -541,14 +544,16 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
             means = " · ".join(f"{PROMPTS.get(k, k)}: {pct(v)}%" for k, v in row["prompt_means"].items())
             prompt = f'<span class="prompt" title="{e(means)}">{e(PROMPTS.get(row["prompt"], row["prompt"]))}</span>'
         if row["avg"] is not None:
-            avg = f'<td class="num avg{" best" if row["avg"] == best_avg else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
+            avg = f'<td class="num avg{" best" if row["avg"] == best_avg and not gone else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
         else:
             avg = f'<td class="num avg" data-v=""><span class="partial" title="חסר: {e(", ".join(missing))}">תוצאות חלקיות</span></td>'
         price = row["usd_per_hour"]
         cells = [
-            f'<td class="rank">{rank if row["avg"] is not None else ""}</td>',
+            f'<td class="rank">{rank if row["avg"] is not None and not gone else ""}</td>',
             f'<th scope="row" class="name" title="{e(row["model"])} · {e(row["engine"] or "")}">'
-            f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{prompt}</th>',
+            f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{prompt}'
+            + ('<span class="gone-tag">לא זמין עוד</span>' if gone else "")
+            + "</th>",
             f'<td class="cat cat-{row["category"]}">{CATEGORIES[row["category"]]}</td>',
             f'<td class="mode">{MODES[mode]}</td>',
             avg,
@@ -558,7 +563,7 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
             if not score:
                 cells.append('<td class="num" data-v="">—</td>')
                 continue
-            cls = "num best" if score["wer"] == best[col["label"]] else "num"
+            cls = "num best" if score["wer"] == best[col["label"]] and not gone else "num"
             title, ci = "", ""
             if score.get("ci95"):
                 lo, hi = score["ci95"]
@@ -570,7 +575,8 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
                 f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}{ci}</td>'
             )
         cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_text(price)}</td>')
-        out.append(f'<tr data-cat="{row["category"]}" data-mode="{mode}">' + "".join(cells) + "</tr>")
+        attrs = ' class="gone" data-gone="1"' if gone else ""
+        out.append(f'<tr data-cat="{row["category"]}" data-mode="{mode}"{attrs}>' + "".join(cells) + "</tr>")
     return "\n".join(out)
 
 
@@ -579,7 +585,6 @@ def render_notes(columns: list[dict], rows: list[dict]) -> str:
     items = [
         f'<li>* <bdi>{e(row["name"])}</bdi>, {e(names[label])}: {e(text)}</li>'
         for row in rows
-        if not row["superseded"]
         for label, text in row["notes"].items()
         if label in names and label in row["scores"]
     ]
@@ -639,14 +644,12 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
                 )
                 for key in ("median", "p90")
             ]
-            score = r["scores"].get(label)
             measured = bool(first.get("n") or end.get("n"))
             order = (not measured, first.get("median") is None, first.get("median") or 0, end.get("median") or 0)
             lines.append(
                 (
                     order,
                     f'<tr><th scope="row" class="name"><bdi>{e(name)}</bdi></th>{"".join(cells)}'
-                    f'<td class="num">{pct(score["wer"] if score else None)}</td>'
                     f'<td class="num">{price_text(r["usd_per_hour"])}</td></tr>',
                 )
             )
@@ -663,33 +666,23 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
         '<th scope="col" class="ds" title="מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו">חציון</th>'
         '<th scope="col" class="ds sub" title="ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו">אחוזון 90</th>'
     )
-    # A set that another version replaces in the main table has other WERs here: say which version this is.
-    others = [c for c in sets if c["status"] == "legacy" and c["domain_he"]]
-    versions = (
-        '<p class="muted small">חלק מהמערכים כאן הם גרסה אחרת מזו שבטבלה הראשית, ולכן שיעורי השגיאות בהם שונים: '
-        + "; ".join(f"<bdi>{e(c['name'])}</bdi>: {e(c['domain_he'])}" for c in others)
-        + ".</p>"
-        if others
-        else ""
-    )
     return f"""<section id="realtime" class="block wide">
     <h2>זמני תגובה בזמן אמת</h2>
-    <p class="muted">זמני התגובה בשניות, כאשר ההקלטה נשלחת למודל בקצב דיבור רגיל. התוצאות מוצגות בנפרד לכל מערך בדיקה, משום שאורך ההקלטות משפיע על זמני התגובה.</p>
+    <p class="muted">בשניות, כשההקלטה נשלחת למודל בקצב דיבור רגיל. לכל מערך בנפרד, כי אורך ההקלטות משפיע על הזמנים.</p>
     <div class="controls"><label>מערך בדיקה <select id="rt-set">{options}</select></label></div>
-    {versions}
     <div class="table-wrap" tabindex="0" role="region" aria-label="זמני תגובה בזמן אמת"><table id="rt-table">
       <thead>
         <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">תמלול ראשוני</th>
         <th scope="colgroup" colspan="2" class="ds">תמלול ראשון שאינו משתנה</th><th scope="colgroup" colspan="2" class="ds">השלמת התמלול</th>
-        <th scope="col" rowspan="2" class="ds">WER</th><th scope="col" rowspan="2" class="ds">$/שעת הקלטה</th></tr>
+        <th scope="col" rowspan="2" class="ds">$/שעת הקלטה</th></tr>
         <tr>{pair * 3}</tr>
       </thead>
       {"".join(bodies)}
     </table></div>
     <dl class="rt-notes">
-      <div><dt>תמלול ראשוני</dt><dd>הזמן מתחילת הדיבור עד לקבלת טקסט כלשהו מהמודל, גם אם הוא עשוי להשתנות בהמשך. מחושב בקטעים שאורכם 10 שניות לפחות.</dd></div>
-      <div><dt>תמלול ראשון שאינו משתנה</dt><dd>הזמן מתחילת הדיבור עד לקבלת מקטע התמלול הראשון שהמודל מציין כסופי. מחושב בקטעים שאורכם 10 שניות לפחות, ותלוי מאוד באופן שבו כל ספק מחלק את הדיבור למקטעים.</dd></div>
-      <div><dt>השלמת התמלול</dt><dd>הזמן מסיום ההקלטה עד לקבלת התמלול המלא. נמדד בנפרד לקטעים קצרים מ-10 שניות ולקטעים ארוכים יותר, והתוצאה המוצגת היא של הקבוצה הגדולה מביניהן באותו מערך בדיקה.</dd></div>
+      <div><dt>תמלול ראשוני</dt><dd>מתחילת הדיבור עד הטקסט הראשון, גם אם ישתנה. בקטעים של 10 שניות ומעלה.</dd></div>
+      <div><dt>תמלול ראשון שאינו משתנה</dt><dd>מתחילת הדיבור עד המקטע הראשון שהמודל מסמן כסופי. בקטעים של 10 שניות ומעלה; תלוי באופן שבו כל ספק מחלק את הדיבור.</dd></div>
+      <div><dt>השלמת התמלול</dt><dd>מסוף ההקלטה עד התמלול המלא, בקבוצה הגדולה במערך: קטעים קצרים מ-10 שניות או ארוכים מהן.</dd></div>
     </dl>
   </section>"""
 
@@ -729,14 +722,14 @@ def render_gpu(rows: list[dict]) -> str:
             + f'<td class="num">{pct(r["avg"])}</td></tr>'
         )
     where = (
-        f"כל המודלים נבדקו על אותו כרטיס מסך, <bdi>{e(gpus[0])}</bdi>, במחשב ענן אחד."
+        f"כולם על <bdi>{e(gpus[0])}</bdi> אחד."
         if len(gpus) == 1
         else "המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת."
     )
     gpu_head = '<th scope="col" class="ds">כרטיס מסך</th>' if len(gpus) > 1 else ""
     return f"""<section id="gpu" class="block wide">
     <h2>מהירות על כרטיס מסך</h2>
-    <p class="muted">מהירות התמלול של המודלים הפתוחים כשהם רצים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה. {where}</p>
+    <p class="muted">מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה. {where}</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="מהירות על כרטיס מסך"><table id="gpu-table">
       <thead>
         <tr><th scope="col" class="name">מודל</th><th scope="col" class="ds">מהירות</th>
@@ -746,9 +739,9 @@ def render_gpu(rows: list[dict]) -> str:
       <tbody>{"".join(lines)}</tbody>
     </table></div>
     <dl class="rt-notes">
-      <div><dt>מהירות</dt><dd>פי כמה התמלול מהיר מאורך ההקלטה: 100× פירושו ששעת הקלטה מתומללת ב-36 שניות. זמן טעינת המודל אינו נכלל.</dd></div>
-      <div><dt>קטעים במקביל</dt><dd>מספר הקטעים שהמודל תמלל יחד. תמלול של כמה קטעים יחד מהיר יותר, ולכן ההשוואה בין מודלים עם מספרים שונים כאן אינה מדויקת. בהמשך כל המודלים ייבדקו שוב עם אותו מספר קטעים.</dd></div>
-      <div><dt>זיכרון בשיא</dt><dd>הזיכרון המרבי שהמודל תפס בכרטיס המסך במהלך הבדיקה. הוא גדל עם מספר הקטעים במקביל, ולכן אינו מעיד על הזיכרון המינימלי שהמודל צריך.</dd></div>
+      <div><dt>מהירות</dt><dd>פי כמה התמלול מהיר מאורך ההקלטה: ב-100× שעת הקלטה מתומללת ב-36 שניות, בלי זמן הטעינה.</dd></div>
+      <div><dt>קטעים במקביל</dt><dd>כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.</dd></div>
+      <div><dt>זיכרון בשיא</dt><dd>הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.</dd></div>
     </dl>
   </section>"""
 
@@ -885,11 +878,10 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
         )
     return (
         '<section id="samples" class="block"><h2>דוגמאות תמלול</h2>'
-        '<p class="muted">האזינו להקלטה והשוו בין התמלולים של המודלים. השגיאות מסומנות ביחס לתמלול הידני.</p>'
+        '<p class="muted">האזינו והשוו בין התמלולים. השגיאות מסומנות ביחס לתמלול הידני.</p>'
         '<p class="muted small diff-key"><mark>מילה שהוחלפה</mark> · <ins>מילה שנוספה</ins> · <del>מילה שהושמטה</del></p>'
         f'<div id="sample-list">{"".join(parts)}</div>'
-        '<p class="muted small">מדד WER סופר גם הבדלים בכתיב שאינם משנים את משמעות המשפט, אם לא הוסרו בשלב הנרמול. '
-        "לכן שיעור השגיאות אינו מעיד בהכרח על חומרתן.</p></section>"
+        '<p class="muted small">WER סופר גם הבדלי כתיב שאינם משנים את המשמעות, ולכן אינו מעיד בהכרח על חומרת השגיאות.</p></section>'
     )
 
 
@@ -967,6 +959,8 @@ def json_for_script(obj) -> str:
 def render_page(
     template: str, data: dict, samples: list[dict], base_url: str, built_at: str, demo: bool = False
 ) -> str:
+    # Archived runs (old checkpoints) are only in the JSON and CSV files.
+    data = {**data, "rows": [r for r in data["rows"] if not r.get("archived")]}
     columns, rows = data["columns"], data["rows"]
     shown = [c for c in columns if c["status"] == "active"]
     categories = {k: v for k, v in CATEGORIES.items() if any(r["category"] == k for r in rows)}

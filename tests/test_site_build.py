@@ -233,7 +233,7 @@ def page_rows(page):
     return rows
 
 
-def test_superseded_model_is_only_in_the_data_files(tmp_path):
+def test_superseded_model_is_greyed_at_the_end_of_the_full_table(tmp_path):
     summary = load_summary()
     run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
     run["superseded"] = True
@@ -242,9 +242,12 @@ def test_superseded_model_is_only_in_the_data_files(tmp_path):
     out, stats = build(tmp_path, summary)
     page = (out / "index.html").read_text(encoding="utf-8")
     rows = page_rows(page)
-    assert "Soniox v6" not in rows and len(rows) == stats["rows"] - 1
+    assert list(rows)[-1] == "Soniox v6" and len(rows) == stats["rows"]
+    gone = rows["Soniox v6"]
+    assert 'data-gone="1"' in gone and "לא זמין עוד" in gone
+    assert "best" not in gone and '<td class="rank"></td>' in gone
     embedded = json.loads(page.split('id="lb-data">')[1].split("</script>")[0])
-    assert "Soniox v6" not in [r["name"] for r in embedded["rows"]]
+    assert "Soniox v6" not in [r["name"] for r in embedded["rows"]]  # nor in the charts
     assert any('class="num avg best"' in r for r in rows.values())
     ranks = [int(n) for n in re.findall(r'<td class="rank">(\d+)</td>', page)]
     assert ranks == list(range(1, stats["rows"] - 1))  # nor has Chirp 3 a rank: it lacks an active set
@@ -253,6 +256,20 @@ def test_superseded_model_is_only_in_the_data_files(tmp_path):
     assert "Soniox v6 (commercial, batch)" not in (out / "llms.txt").read_text(encoding="utf-8")
     models = json.loads((out / "leaderboard.json").read_text(encoding="utf-8"))["models"]
     assert [m["name"] for m in models if m["superseded"]] == ["Soniox v6"]
+
+
+def test_archived_model_is_only_in_the_data_files(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
+    run["archived"] = True
+    out, stats = build(tmp_path, summary)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "Soniox v6" not in page_rows(page)
+    embedded = json.loads(page.split('id="lb-data">')[1].split("</script>")[0])
+    assert "Soniox v6" not in [r["name"] for r in embedded["rows"]]
+    assert "<bdi>Soniox v6</bdi>" not in page.split('id="ranking"')[1].split("תמלול בזמן אמת")[0]
+    csv_text = (out / "leaderboard.csv").read_text(encoding="utf-8")
+    assert "Soniox v6," in csv_text
 
 
 def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
@@ -351,6 +368,8 @@ def test_realtime_table_shows_one_set_at_a_time(tmp_path):
     last = body.split("<tr>")[-1]
     assert "Scribe v3 Live" in last and last.count(">—</td>") >= 6
     assert ">קטעים<" not in table and "WER בסט" not in table
+    assert ">WER<" not in table  # accuracy is in the main table; this one is latency only
+    assert "גרסה אחרת" not in (out / "index.html").read_text(encoding="utf-8").split('id="realtime"')[1].split("</section>")[0]
 
 
 def test_set_that_is_not_on_the_hub_links_to_its_url(tmp_path):

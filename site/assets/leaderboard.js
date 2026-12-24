@@ -23,6 +23,8 @@
       table.querySelectorAll("th[aria-sort]").forEach((h) => h.removeAttribute("aria-sort"));
       th.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
       rows.sort((a, b) => {
+        // Models no longer available stay at the end, whatever the order.
+        if (!a.dataset.gone !== !b.dataset.gone) return a.dataset.gone ? 1 : -1;
         const va = a.cells[col].dataset.v, vb = b.cells[col].dataset.v;
         if (va === "" && vb === "") return 0;
         if (va === "") return 1;
@@ -52,7 +54,7 @@
     rows.forEach((r) => {
       if (r.hidden) return;
       n++;
-      r.cells[0].textContent = r.cells[sortedBy].dataset.v === "" ? "" : ++place;
+      r.cells[0].textContent = r.cells[sortedBy].dataset.v === "" || r.dataset.gone ? "" : ++place;
     });
     count.textContent = n === rows.length ? `${n} מודלים` : `${n} מתוך ${rows.length} מודלים`;
   }

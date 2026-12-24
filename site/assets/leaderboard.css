@@ -5,6 +5,8 @@
   --cat-commercial: #a4512b;
   --cat-audio-llm: #3f5aa8;
   --page-width: 1240px;
+  /* Text runs the full width of the content: on a laptop the 740px measure from themes.css broke short lines. */
+  --reading-width: 100%;
 }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; }
@@ -73,6 +75,10 @@ main { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--gutter); }
 .rk-tag { flex: none; font-size: .7rem; font-weight: 500; line-height: 1.5; color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 999px; padding: 0 .45rem; white-space: nowrap; }
 .rk-cat { display: flex; }
 .rk-all { margin-block-start: var(--space-2); }
+/* Models no longer available: at the end of the full table, greyed, without a rank. */
+#lb tr.gone td, #lb tr.gone th.name .model-name { color: var(--muted-ink); }
+#lb tr.gone td.num { background: none; }
+.gone-tag { display: inline-block; margin-inline-start: .4rem; font-size: .72rem; color: var(--muted-ink); border: 1px solid var(--line); padding: 0 .35em; white-space: nowrap; }
 .rk-more summary { cursor: pointer; border-block-start: 1px solid var(--line); padding-block: .4rem; font-size: .85rem; font-weight: 600; }
 
 /* Example clips: choice of models and order */

@@ -1,7 +1,10 @@
 # Leaderboard category per model id (the part of --model before any "@variant").
 # category: open | commercial | audio-llm
 # display_name is optional; it defaults to the model id.
-# superseded: true marks a version a newer one replaced: the leaderboard page hides it unless the reader asks.
+# superseded: true marks a model that can no longer be used (withdrawn, or replaced by a newer version): the page leaves it
+#   out of the rankings and charts, and shows it greyed at the end of the full table.
+# archived: true leaves a run off the page altogether; it stays in leaderboard.json and leaderboard.csv. For old
+#   checkpoints of a model the page already shows.
 # same_as: <model id> leaves a run out of summary.json, because the vendor returned that other model's output.
 # engine (optional) restricts an entry to one engine file: use it for generic ids such as
 # "enhanced" or "fast" that more than one vendor could use.
@@ -89,16 +92,16 @@ scribe_v1: {category: commercial, display_name: ElevenLabs Scribe v1, superseded
 gpt-4o-mini-transcribe: {category: commercial}
 google-speech: {category: commercial, display_name: Google Speech-to-Text v1}
 soniox-stt-2026-05: {category: commercial, display_name: Soniox (May 2026), superseded: true}
-yoob-asr-pro-v1: {category: commercial, display_name: Yoob ASR Pro v1}
+yoob-asr-pro-v1: {category: commercial, display_name: Yoob ASR Pro v1, superseded: true}
 yoob-asr-pro-v2: {category: commercial, display_name: Yoob ASR Pro v2}
-ivrit-ai/whisper-large-v3-turbo-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-04), superseded: true}
-ivrit-ai/whisper-large-v3-turbo-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-05)}
-ivrit-ai/whisper-large-v3-turbo-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-02), superseded: true}
-ivrit-ai/whisper-large-v3-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-05)}
-ivrit-ai/whisper-large-v3-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-04), superseded: true}
-ivrit-ai/whisper-large-v3-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-02), superseded: true}
-ivrit-ai/faster-whisper-v2-d4: {category: open, display_name: ivrit-ai Whisper v2-d4, superseded: true}
-ivrit-ai/faster-whisper-v2-d3-e3: {category: open, display_name: ivrit-ai Whisper v2-d3-e3, superseded: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-04), archived: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-05), archived: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-02), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-05), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-04), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-02), archived: true}
+ivrit-ai/faster-whisper-v2-d4: {category: open, display_name: ivrit-ai Whisper v2-d4, archived: true}
+ivrit-ai/faster-whisper-v2-d3-e3: {category: open, display_name: ivrit-ai Whisper v2-d3-e3, archived: true}
 large-v2: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v2}
 large-v3: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3}
 large-v3-turbo: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3-turbo}
