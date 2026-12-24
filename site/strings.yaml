@@ -4,13 +4,13 @@
 # tests/test_site_build.py fails on entries nothing uses. {name} and {{NAME}} fields are filled in after translation.
 strings:
 - he: דירוג מודלים לתמלול בעברית | ivrit.ai
-  en: Hebrew speech recognition leaderboard | ivrit.ai
+  en: Hebrew ASR and speech-to-text (STT) leaderboard | ivrit.ai
 - he: 'השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.'
-  en: 'How open and commercial Hebrew speech recognition models compare on many kinds of recordings: word error rate (WER), price and latency.'
+  en: 'How open and commercial Hebrew ASR and speech-to-text (STT) models compare at transcribing many kinds of recordings: word error rate (WER), price and latency.'
 - he: 'השוואת מודלים לתמלול בעברית, פתוחים ומסחריים: שיעור שגיאות, מחיר וזמני תגובה.'
-  en: 'Open and commercial Hebrew speech recognition models compared: error rate, price and latency.'
+  en: 'Open and commercial Hebrew ASR and speech-to-text (STT) models compared on transcribing real recordings: error rate, price and latency.'
 - he: דירוג מודלים לתמלול בעברית, ivrit.ai
-  en: Hebrew speech recognition leaderboard, ivrit.ai
+  en: Hebrew ASR and speech-to-text (STT) leaderboard, ivrit.ai
 - he: דילוג לכל התוצאות
   en: Skip to all results
 - he: ניווט ראשי
@@ -38,9 +38,9 @@ strings:
 - he: תמלול חופשי
   en: Free transcription
 - he: דירוג מודלים לתמלול בעברית
-  en: Hebrew speech recognition leaderboard
+  en: Hebrew ASR and speech-to-text leaderboard
 - he: השוואת מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.
-  en: Open and commercial Hebrew speech recognition models, compared on many kinds of recordings. Published and kept up to date by <a href="https://www.ivrit.ai/">ivrit.ai</a>, a nonprofit project.
+  en: Open and commercial Hebrew ASR (automatic speech recognition) and speech-to-text (STT) models, compared on transcribing many kinds of recordings. Published and kept up to date by <a href="https://www.ivrit.ai/">ivrit.ai</a>, a nonprofit project.
 - he: '{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a>'
   en: '{{N_MODELS}} models · {{N_SETS}} test sets · Last updated: {{UPDATED}} · <a href="#downloads">Download the results</a>'
 - he: דירוג המודלים
@@ -90,7 +90,7 @@ strings:
 - he: מדידת שיעור השגיאות
   en: Measuring the error rate
 - he: תמלולי המודלים מושווים לתמלולים הידניים של אותן הקלטות. לפני ההשוואה מוסרים ניקוד, סימני פיסוק ותווים מיוחדים משני התמלולים.
-  en: Each model's transcripts are compared with human transcripts of the same recordings. Before the comparison, vowel marks (niqqud), punctuation and special characters are removed from both.
+  en: Each ASR model's transcripts are compared with human transcripts of the same recordings. Before the comparison, vowel marks (niqqud), punctuation and special characters are removed from both.
 - he: שיעור השגיאות במילים (WER) מחושב על ידי חלוקת מספר ההחלפות, ההשמטות והתוספות של מילים במספר המילים בתמלול הידני. שיעור השגיאות עשוי לעלות על 100% כאשר המודל מוסיף לתמלול מילים רבות שלא נאמרו בהקלטה.
   en: The word error rate (WER) is the number of substituted, deleted and inserted words divided by the number of words in the human transcript. It can exceed 100% when a model adds many words that were not said.
 - he: רווחי הסמך ברמת 95% מחושבים באמצעות דגימה חוזרת של קטעי ההקלטה (Bootstrap).
