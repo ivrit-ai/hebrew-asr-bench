@@ -318,7 +318,7 @@ def test_audio_llm_note_follows_the_winning_prompt(tmp_path):
     assert len({r["run"] for r in llm}) > 1
     loser = max(llm, key=lambda r: sum(d["wer"] for d in r["datasets"].values()))
     notes = tmp_path / "notes.yaml"
-    notes.write_text(f"{loser['run']}: {{saspeech: הערה על המודל}}\n", encoding="utf-8")
+    notes.write_text(f"{loser['run']}: {{saspeech: {{he: הערה על המודל, en: A note on the model}}}}\n", encoding="utf-8")
     out, _ = build(tmp_path, summary, notes=notes)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "הערה על המודל" in page.split('id="table-notes"')[1].split("</ul>")[0]
@@ -448,7 +448,7 @@ def test_unclear_price_comes_from_the_pricing_entry(tmp_path):
     # An entry with no price and no unclear_he (Scribe v3's own price) still shows "—".
     pricing = {"entries": [
         {"provider": "elevenlabs", "model": "scribe_v3", "mode": "batch", "usd_per_audio_minute": None,
-         "unclear_he": "המחיר לא ברור"},
+         "unclear_he": "המחיר לא ברור", "unclear_en": "Price unclear"},
         {"provider": "soniox", "model": "stt-async-v6", "mode": "batch", "usd_per_audio_minute": None},
     ]}
     path = tmp_path / "pricing.yaml"
@@ -498,7 +498,7 @@ def test_only_one_scoring_of_the_same_clips_is_active():
 
 def test_note_marks_its_cell(tmp_path):
     notes = tmp_path / "notes.yaml"
-    notes.write_text("soniox-v6: {saspeech: הסבר על התוצאה}\n", encoding="utf-8")
+    notes.write_text("soniox-v6: {saspeech: {he: הסבר על התוצאה, en: Why this result}}\n", encoding="utf-8")
     out, _ = build(tmp_path, notes=notes)
     page = (out / "index.html").read_text(encoding="utf-8")
     rows = page_rows(page)
@@ -521,7 +521,7 @@ def test_partial_note_is_the_tooltip_of_partial_results(tmp_path):
     run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
     del run["datasets"]["saspeech"]
     notes = tmp_path / "notes.yaml"
-    notes.write_text("soniox-v6: {partial: נבדק בחלק מהמערכים בגלל העלות}\n", encoding="utf-8")
+    notes.write_text("soniox-v6: {partial: {he: נבדק בחלק מהמערכים בגלל העלות, en: Tested on some sets because of the cost}}\n", encoding="utf-8")
     out, _ = build(tmp_path, summary, notes=notes)
     row = page_rows((out / "index.html").read_text(encoding="utf-8"))["Soniox v6"]
     assert 'class="partial" title="נבדק בחלק מהמערכים בגלל העלות חסר: ' in row
@@ -610,3 +610,155 @@ def test_local_real_time_model_has_a_latency_line_per_device(tmp_path):
     body = table.split('data-set="fleurs">')[1].split("</tbody>")[0]
     assert "GPU · NVIDIA L4" in body and "CPU · Xeon, 8 vCPU" in body
     assert "7.77" in body
+
+
+# ---------------------------------------------------------------- the English page
+
+HEBREW = re.compile(r"[\u0590-\u05FF]")
+
+
+class HebrewOutsideLangHe(HTMLParser):
+    """Hebrew text or attribute values that are not inside an element marked lang="he". The script's table of
+    translations (#lb-strings) is keyed by the Hebrew, so it is left out."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.found = [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        lang = "he" if a.get("id") == "lb-strings" else a.get("lang") or (self.stack[-1][1] if self.stack else None)
+        if lang != "he":
+            self.found += [f"<{tag} {k}={v[:60]!r}>" for k, v in attrs if v and HEBREW.search(v)]
+        if tag not in self.VOID:
+            self.stack.append((tag, lang))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data):
+        if HEBREW.search(data) and not (self.stack and self.stack[-1][1] == "he"):
+            self.found.append(f"{self.stack[-1][0] if self.stack else '?'}: {data.strip()[:60]!r}")
+
+
+def test_both_pages_are_built(tmp_path):
+    out, _ = build(tmp_path)
+    he = (out / "index.html").read_text(encoding="utf-8")
+    en = (out / "en" / "index.html").read_text(encoding="utf-8")
+    HTMLParser().feed(en)
+    assert '<html lang="he-IL" dir="rtl"' in he and '<html lang="en" dir="ltr"' in en
+    assert '<link rel="canonical" href="https://leaderboard.example/">' in he
+    assert '<link rel="canonical" href="https://leaderboard.example/en/">' in en
+    for page in (he, en):
+        assert '<link rel="alternate" hreflang="en" href="https://leaderboard.example/en/">' in page
+        assert '<link rel="alternate" hreflang="he" href="https://leaderboard.example/">' in page
+    assert 'href="en/" hreflang="en"' in he and 'href="../" hreflang="he"' in en
+    assert "Model ranking" in en and "דירוג המודלים" in he
+    assert en.count('<tr data-cat="') == he.count('<tr data-cat="')
+    assert "og_en.png" in en and (ROOT / "site" / "assets" / "og_en.png").exists()
+
+
+def test_english_page_has_no_hebrew_outside_hebrew_content(tmp_path):
+    out, _ = build(tmp_path)
+    parser = HebrewOutsideLangHe()
+    parser.feed((out / "en" / "index.html").read_text(encoding="utf-8"))
+    assert parser.found == []
+
+
+def test_english_page_from_the_real_config_has_no_hebrew_ui(tmp_path):
+    """The site's own datasets, notes and samples, which carry their English, over the fixture summary."""
+    summary = load_summary()
+    out, _ = build(tmp_path, summary, datasets=ROOT / "site" / "datasets.yaml", notes=ROOT / "site" / "notes.yaml",
+                   samples=ROOT / "site" / "samples")
+    parser = HebrewOutsideLangHe()
+    parser.feed((out / "en" / "index.html").read_text(encoding="utf-8"))
+    assert parser.found == []
+
+
+def test_english_page_links_reach_the_root_files(tmp_path):
+    out, _ = build(tmp_path)
+    en = (out / "en" / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r'(?:href|src)="([^"#]+)"', en)
+    local = [link for link in links if not re.match(r"https?:|mailto:", link)]
+    assert local and all(link.startswith("../") for link in local), [x for x in local if not x.startswith("../")]
+    for link in local:
+        path = link[3:].split("?")[0]
+        assert path == "" or (out / path).exists(), link
+    assert "?v=" in en.split('src="../assets/leaderboard.js')[1][:5]
+
+
+def test_only_the_hebrew_page_redirects(tmp_path):
+    out, _ = build(tmp_path)
+    he = (out / "index.html").read_text(encoding="utf-8")
+    en = (out / "en" / "index.html").read_text(encoding="utf-8")
+    assert "location.replace('en/'" in he and "location.replace" not in en
+    assert "localStorage.setItem('lang'" in he and "localStorage.setItem('lang'" in en
+
+
+def test_a_text_without_english_stops_the_build(tmp_path):
+    strings = site_build.load_yaml(ROOT / "site" / "strings.yaml")
+    strings["strings"] = [s for s in strings["strings"] if s["he"] != "דירוג המודלים"]
+    path = tmp_path / "strings.yaml"
+    path.write_text(json.dumps(strings, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(site_build.BuildError, match="דירוג המודלים"):
+        site_build.build(FIXTURE / "summary.json", tmp_path / "dist", "https://leaderboard.example", None,
+                         ROOT / "results" / "pricing.yaml", FIXTURE / "datasets.yaml", FIXTURE / "samples",
+                         notes_path=tmp_path / "no-notes.yaml", strings_path=path)
+
+
+def test_a_note_without_english_stops_the_build(tmp_path):
+    notes = tmp_path / "notes.yaml"
+    notes.write_text("soniox-v6: {saspeech: הסבר בעברית בלבד}\n", encoding="utf-8")
+    with pytest.raises(site_build.BuildError, match="soniox-v6.saspeech"):
+        build(tmp_path, notes=notes)
+
+
+def test_the_script_texts_are_translated(tmp_path):
+    """Every Hebrew text in leaderboard.js is inside tr("...") (comments aside), and the English page embeds them all."""
+    source = (ROOT / "site" / "assets" / "leaderboard.js").read_text(encoding="utf-8")
+    code = re.sub(r"//[^\n]*", "", source)
+    assert not HEBREW.search(site_build.JS_STRING.sub("", code).replace('tr("', "")), "Hebrew outside tr()"
+    out, _ = build(tmp_path)
+    embedded = json.loads((out / "en" / "index.html").read_text(encoding="utf-8").split('id="lb-strings">')[1]
+                          .split("</script>")[0])
+    assert set(embedded) == {t for t in site_build.JS_STRING.findall(code) if HEBREW.search(t)}
+    assert embedded["מודל פתוח"] == "Open model"
+    he = (out / "index.html").read_text(encoding="utf-8")
+    assert '<script type="application/json" id="lb-strings">{}</script>' in he
+
+
+def test_every_translation_is_used():
+    """An entry of strings.yaml whose Hebrew is no longer in the code or the template is left over from an edit."""
+    sources = "".join(
+        (ROOT / "site" / name).read_text(encoding="utf-8") for name in ("build.py", "template.html", "assets/leaderboard.js")
+    )
+    unused = [s["he"] for s in site_build.load_yaml(ROOT / "site" / "strings.yaml")["strings"] if s["he"] not in sources]
+    assert unused == []
+
+
+def test_site_content_has_english():
+    datasets = site_build.load_yaml(ROOT / "site" / "datasets.yaml")
+    for label, cfg in datasets.items():
+        for field in ("name", "domain_he", "credit_he", "short_he"):
+            if HEBREW.search(str(cfg.get(field) or "")):
+                assert cfg.get(field.replace("_he", "") + "_en"), (label, field)
+    for run, texts in site_build.load_yaml(ROOT / "site" / "notes.yaml").items():
+        for key, text in texts.items():
+            assert isinstance(text, dict) and text.get("he") and text.get("en"), (run, key)
+            assert not HEBREW.search(text["en"]), (run, key)
+
+
+def test_english_dates_and_labels():
+    site_build.set_lang("en", site_build.load_strings())
+    try:
+        assert site_build.fmt_date("2026-12-24T10:00:00+00:00") == "24 December 2026"
+        assert site_build.duration(0.3) == "About 18 minutes"
+        assert site_build.label_case(site_build.tr("זמן אמת")) == "Real-time"
+    finally:
+        site_build.set_lang("he")
+    assert site_build.fmt_date("2026-12-24T10:00:00+00:00") == "24.12.2026"

@@ -1,5 +1,6 @@
 {
   "title": "קריינות באולפן",
+  "title_en": "Studio narration",
   "dataset": "saspeech",
   "clip_id": 375,
   "audio": "saspeech-375.mp3",
@@ -461,5 +462,6 @@
       "text": "קשה לי לתאר לכם את האושר שהציף אותי כשראיתי את שלושת החפצים רנדומליים האלה."
     }
   ],
-  "audio_license": "קריינות: שאול אמסטרדמסקי. מקור: SASpeech, באדיבות תאגיד השידור הישראלי. לשימוש לא מסחרי בלבד."
+  "audio_license": "קריינות: שאול אמסטרדמסקי. מקור: SASpeech, באדיבות תאגיד השידור הישראלי. לשימוש לא מסחרי בלבד.",
+  "audio_license_en": "Narration: Shaul Amsterdamski. Source: SASpeech, courtesy of the Israeli Public Broadcasting Corporation (Kan). Non-commercial use only."
 }

@@ -12,7 +12,12 @@ Inputs:
     site/notes.yaml        remarks on single results, shown under the table
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
 
-Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, results/by-set/<set>.csv|json,
+The page is built twice: Hebrew at the root (index.html) and English in en/index.html. Hebrew text is the key of its
+English: tr("...") in this file, <t>...</t> in template.html and tr("...") in assets/leaderboard.js, with the English in
+site/strings.yaml. Content files carry their own English (<field>_en in datasets.yaml and the samples, {he:, en:} notes,
+unclear_en in pricing.yaml). Any Hebrew text without English fails the build.
+
+Outputs in --out: index.html, en/index.html, leaderboard.json, leaderboard.csv, llms.txt, results/by-set/<set>.csv|json,
 results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
 The page needs no server: sorting, filtering and the chart run in the browser from data embedded in the page.
 """
@@ -91,6 +96,122 @@ WER_SANITY_MAX = 5.0
 
 class BuildError(Exception):
     pass
+
+
+# ---------------------------------------------------------------- languages
+
+LANGUAGES = ("he", "en")
+HEBREW = re.compile(r"[\u0590-\u05FF]")
+STRINGS_PATH = SITE / "strings.yaml"
+# The language being rendered, its translations (Hebrew -> English) and the texts that had none. Set by set_lang.
+LANG = "he"
+TRANSLATIONS: dict[str, str] = {}
+MISSING: list[str] = []
+
+
+def load_strings(path: Path = STRINGS_PATH) -> dict[str, str]:
+    """site/strings.yaml: a list of {he, en} pairs -> {he: en}."""
+    out = {}
+    for entry in load_yaml(path).get("strings") or []:
+        he, en = (entry or {}).get("he"), (entry or {}).get("en")
+        if not he or not en:
+            raise BuildError(f"{path}: every entry needs he and en: {entry!r}")
+        if he in out:
+            raise BuildError(f"{path}: listed twice: {he!r}")
+        out[he] = en
+    return out
+
+
+def set_lang(lang: str, translations: dict[str, str] | None = None) -> None:
+    global LANG, TRANSLATIONS
+    LANG = lang
+    if translations is not None:
+        TRANSLATIONS = translations
+    MISSING.clear()
+
+
+def tr(text: str, **fmt) -> str:
+    """Text in the page's language. The Hebrew is the key; {name} fields are filled in after translation."""
+    if LANG != "he" and HEBREW.search(text):
+        found = TRANSLATIONS.get(text)
+        if found is None:
+            MISSING.append(f"site/strings.yaml: no English for {text!r}")
+        else:
+            text = found
+    return text.format(**fmt) if fmt else text
+
+
+def loc(he, en, where: str):
+    """A content field in the page's language: `en` is the English sibling of `he`."""
+    if LANG == "he" or not he:
+        return he if LANG == "he" else (en or he)
+    if en:
+        return en
+    if HEBREW.search(str(he)):
+        MISSING.append(f"{where}: no English")
+    return he
+
+
+def note_text(value, where: str):
+    """A note in notes.yaml: a string (Hebrew) or {he:, en:}."""
+    if isinstance(value, dict):
+        return loc(value.get("he"), value.get("en"), where)
+    return loc(value, None, where)
+
+
+def localize_column(col: dict) -> dict:
+    where = f"site/datasets.yaml: {col['label']}"
+    return {
+        **col,
+        "name": loc(col["name"], col.get("name_en"), where + ".name_en"),
+        "domain_he": loc(col.get("domain_he"), col.get("domain_en"), where + ".domain_en"),
+        "short_he": loc(col.get("short_he"), col.get("short_en"), where + ".short_en"),
+        "credit_he": loc(col.get("credit_he"), col.get("credit_en"), where + ".credit_en"),
+    }
+
+
+def localize_row(row: dict) -> dict:
+    notes = {k: note_text(v, f"site/notes.yaml: {row['key']}.{k}") for k, v in (row.get("notes") or {}).items()}
+    unclear = row.get("price_unclear")
+    if isinstance(unclear, dict):
+        unclear = loc(unclear.get("he"), unclear.get("en"), f"results/pricing.yaml: {row['model']} unclear_en")
+    return {**row, "notes": notes, "price_unclear": unclear}
+
+
+def localize_sample(sample: dict) -> dict:
+    where = f"site/samples/{sample.get('_file', '?')}"
+    return {
+        **sample,
+        "title": loc(sample["title"], sample.get("title_en"), where + ": title_en"),
+        "audio_license": loc(sample.get("audio_license"), sample.get("audio_license_en"), where + ": audio_license_en"),
+    }
+
+
+def hebrew_lang(text: str) -> str:
+    """lang="he" for Hebrew data shown on the English page."""
+    return ' lang="he"' if LANG != "he" and HEBREW.search(text) else ""
+
+
+def label_case(text: str) -> str:
+    """A label standing alone starts with a capital in English ("Real-time"); the same text inside a name does not."""
+    return text[:1].upper() + text[1:] if LANG != "he" else text
+
+
+def translate_template(template: str) -> str:
+    """<t>Hebrew</t> -> the text in the page's language, tags removed."""
+    return re.sub(r"<t>(.*?)</t>", lambda m: tr(m.group(1)), template, flags=re.S)
+
+
+# Hebrew text inside tr("...") in the page script: the English page embeds their English.
+JS_STRING = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"')
+
+
+def script_strings() -> dict[str, str]:
+    """English of the page script's texts, for the English page; {} for the Hebrew page."""
+    if LANG == "he":
+        return {}
+    texts = JS_STRING.findall((SITE / "assets" / "leaderboard.js").read_text(encoding="utf-8"))
+    return {text: tr(text) for text in dict.fromkeys(texts) if HEBREW.search(text)}
 
 
 # ---------------------------------------------------------------- data
@@ -368,6 +489,10 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "domain_he": cfg.get("domain_he"),
                 "short_he": cfg.get("short_he"),
                 "credit_he": cfg.get("credit_he"),
+                "name_en": cfg.get("name_en"),
+                "domain_en": cfg.get("domain_en"),
+                "short_en": cfg.get("short_en"),
+                "credit_en": cfg.get("credit_en"),
                 "timing_default": bool(cfg.get("timing_default")),
                 "replaces": cfg.get("replaces"),
             }
@@ -382,7 +507,11 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
         row["usd_per_hour"] = round(per_min * 60, 4) if isinstance(per_min, (int, float)) else None
         row["price_source"] = price.get("source") if price and per_min is not None else None
         # Why a listed model has no price, when the vendor's pricing page leaves it unclear.
-        row["price_unclear"] = price.get("unclear_he") if price and per_min is None else None
+        row["price_unclear"] = (
+            {"he": price.get("unclear_he"), "en": price.get("unclear_en")}
+            if price and per_min is None and price.get("unclear_he")
+            else None
+        )
 
     def sort_key(row):
         first = next((row["scores"][c]["wer"] for c in active if c in row["scores"]), None)
@@ -444,13 +573,13 @@ def word_diff(reference: str, hypothesis: str) -> tuple[str, int]:
             out.append(e(" ".join(hyp[b0:b1])))
         elif op == "insert":
             errors += b1 - b0
-            out.append(f'<ins title="מילה שנוספה">{e(" ".join(hyp[b0:b1]))}</ins>')
+            out.append(f'<ins title="{tr("מילה שנוספה")}">{e(" ".join(hyp[b0:b1]))}</ins>')
         elif op == "delete":
             errors += a1 - a0
-            out.append(f'<del title="מילה שהושמטה">{e(" ".join(ref[a0:a1]))}</del>')
+            out.append(f'<del title="{tr("מילה שהושמטה")}">{e(" ".join(ref[a0:a1]))}</del>')
         else:
             errors += max(a1 - a0, b1 - b0)
-            out.append(f'<mark title="במקום: {e(" ".join(ref[a0:a1]))}">{e(" ".join(hyp[b0:b1]))}</mark>')
+            out.append(f'<mark title="{tr("במקום: {words}", words=e(" ".join(ref[a0:a1])))}">{e(" ".join(hyp[b0:b1]))}</mark>')
     return " ".join(out), errors
 
 
@@ -471,11 +600,11 @@ def model_link(row: dict) -> str:
         return ""
     host = urlparse(url).netloc
     if host.endswith("huggingface.co"):
-        icon, label = '<span class="hf" aria-hidden="true">🤗</span>', "דף המודל ב-Hugging Face"
+        icon, label = '<span class="hf" aria-hidden="true">🤗</span>', tr("דף המודל ב-Hugging Face")
     elif host.endswith("github.com"):
-        icon, label = GITHUB_ICON, "המודל ב-GitHub"
+        icon, label = GITHUB_ICON, tr("המודל ב-GitHub")
     else:
-        icon, label = GLOBE_ICON, "אתר הספק"
+        icon, label = GLOBE_ICON, tr("אתר הספק")
     return f'<a class="model-link" href="{e(url)}" title="{label}" aria-label="{label}: {e(row["name"])}">{icon}</a>'
 
 
@@ -521,8 +650,8 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
     wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
     parts = []
     for title, sub, live in (
-        ("תמלול הקלטות", "תמלול של הקלטות קיימות.", False),
-        ("תמלול בזמן אמת", "התמלול מתקבל תוך כדי דיבור.", True),
+        (tr("תמלול הקלטות"), tr("תמלול של הקלטות קיימות."), False),
+        (tr("תמלול בזמן אמת"), tr("התמלול מתקבל תוך כדי דיבור."), True),
     ):
         rated = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)
         items = rated["items"]
@@ -540,11 +669,11 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
                 f'<li class="cat-{row["category"]}" title="{e(row["name"])}">'
                 f'<span class="rk-n">{n + 1}</span>'
                 f'<span class="rk-name"><bdi>{e(names[row["name"]])}</bdi></span>'
-                f'<span class="rk-cat"><span class="rk-tag">{CATEGORIES[row["category"]]}</span></span>{wers}</li>'
+                f'<span class="rk-cat"><span class="rk-tag">{tr(CATEGORIES[row["category"]])}</span></span>{wers}</li>'
             )
 
         head = (
-            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span>סוג המודל</span>'
+            f'<div class="rk-head" aria-hidden="true"><span></span><span>{tr("מודל")}</span><span>{tr("סוג המודל")}</span>'
             + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
             + "</div>"
         )
@@ -552,26 +681,26 @@ def render_ranking(rows: list[dict], columns: list[dict]) -> str:
         if len(items) > RANKING_SIZE:
             rest = "".join(item(n, it) for n, it in enumerate(items) if n >= RANKING_SIZE)
             body += (
-                f'<details class="rk-more"><summary>הצגת {len(items) - RANKING_SIZE} מודלים נוספים</summary>'
+                f'<details class="rk-more"><summary>{tr("הצגת {n} מודלים נוספים", n=len(items) - RANKING_SIZE)}</summary>'
                 f'<ol class="rk-list" start="{RANKING_SIZE + 1}">{rest}</ol></details>'
             )
-        note = '<p class="small"><a href="#realtime">השוואת זמני התגובה</a></p>' if live else ""
+        note = f'<p class="small"><a href="#realtime">{tr("השוואת זמני התגובה")}</a></p>' if live else ""
         parts.append(
             f'<div class="rk"><h3>{title}</h3><p class="muted small rk-sub">{sub}</p>'
             f'<div class="rk-table" style="--wer-cols: {len(wer_cols)}">{body}{note}</div></div>'
         )
     if not parts:
-        return '<p class="muted">אין עדיין תוצאות.</p>'
+        return f'<p class="muted">{tr("אין עדיין תוצאות.")}</p>'
     return "".join(parts)
 
 
 def render_head(columns: list[dict]) -> str:
     cells = [
         '<th scope="col" class="rank">#</th>',
-        '<th scope="col" class="name">מודל</th>',
-        '<th scope="col">סוג המודל</th>',
-        '<th scope="col">אופן התמלול</th>',
-        '<th scope="col" class="ds avg"><button type="button">WER ממוצע</button></th>',
+        f'<th scope="col" class="name">{tr("מודל")}</th>',
+        f'<th scope="col">{tr("סוג המודל")}</th>',
+        f'<th scope="col">{tr("אופן התמלול")}</th>',
+        f'<th scope="col" class="ds avg"><button type="button">{tr("WER ממוצע")}</button></th>',
     ]
     for col in columns:
         title = col["hf_id"] or col["url"] or col["label"]
@@ -580,7 +709,7 @@ def render_head(columns: list[dict]) -> str:
             f'<th scope="col" class="ds"><button type="button" title="{e(title)}">{e(col["name"])}</button>{sub}</th>'
         )
     cells.append(
-        '<th scope="col" class="ds price"><button type="button" title="מחיר מחירון בדולרים לשעת הקלטה (לא לשעת עיבוד)">$/שעת הקלטה</button></th>'
+        f'<th scope="col" class="ds price"><button type="button" title="{tr("מחיר מחירון בדולרים לשעת הקלטה (לא לשעת עיבוד)")}">{tr("$/שעת הקלטה")}</button></th>'
     )
     return "".join(cells)
 
@@ -615,23 +744,23 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
         mode = mode_key(row)
         prompt = ""
         if row["prompt"]:
-            means = " · ".join(f"{PROMPTS.get(k, k)}: {pct(v)}%" for k, v in row["prompt_means"].items())
-            prompt = f'<span class="prompt" title="{e(means)}">{e(PROMPTS.get(row["prompt"], row["prompt"]))}</span>'
+            means = " · ".join(f"{tr(PROMPTS.get(k, k))}: {pct(v)}%" for k, v in row["prompt_means"].items())
+            prompt = f'<span class="prompt" title="{e(means)}">{e(tr(PROMPTS.get(row["prompt"], row["prompt"])))}</span>'
         if row["avg"] is not None:
             avg = f'<td class="num avg{" best" if row["avg"] == best_avg and not gone else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
         else:
             why = row["notes"].get("partial")
-            tip = (why + " " if why else "") + "חסר: " + ", ".join(missing)
-            avg = f'<td class="num avg" data-v=""><span class="partial" title="{e(tip)}">תוצאות חלקיות</span></td>'
+            tip = (why + " " if why else "") + tr("חסר: {sets}", sets=", ".join(missing))
+            avg = f'<td class="num avg" data-v=""><span class="partial" title="{e(tip)}">{tr("תוצאות חלקיות")}</span></td>'
         price = row["usd_per_hour"]
         cells = [
             f'<td class="rank">{rank if row["avg"] is not None and not gone else ""}</td>',
             f'<th scope="row" class="name" title="{e(row["model"])} · {e(row["engine"] or "")}">'
             f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{model_link(row)}{prompt}'
-            + ('<span class="gone-tag">לא זמין עוד</span>' if gone else "")
+            + (f'<span class="gone-tag">{tr("לא זמין עוד")}</span>' if gone else "")
             + "</th>",
-            f'<td class="cat cat-{row["category"]}">{CATEGORIES[row["category"]]}</td>',
-            f'<td class="mode">{MODES[mode]}</td>',
+            f'<td class="cat cat-{row["category"]}">{tr(CATEGORIES[row["category"]])}</td>',
+            f'<td class="mode">{label_case(tr(MODES[mode]))}</td>',
             avg,
         ]
         for col in columns:
@@ -643,9 +772,9 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
             title, ci = "", ""
             if score.get("ci95"):
                 lo, hi = score["ci95"]
-                title = f"רווח סמך 95%: {pct(lo)}–{pct(hi)} · {score.get('n_utterances') or '?'} קטעים"
+                title = tr("רווח סמך 95%: {lo}–{hi} · {n} קטעים", lo=pct(lo), hi=pct(hi), n=score.get("n_utterances") or "?")
                 ci = f'<span class="ci" dir="ltr">{pct(lo)}–{pct(hi)}</span>'
-            mark = '<a class="note-ref" href="#table-notes" aria-label="הערה">*</a>' if col["label"] in row["notes"] else ""
+            mark = f'<a class="note-ref" href="#table-notes" aria-label="{tr("הערה")}">*</a>' if col["label"] in row["notes"] else ""
             cells.append(
                 f'<td class="{cls}" style="--tint:{tint(score["wer"], best[col["label"]])}%" '
                 f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}{ci}</td>'
@@ -670,10 +799,10 @@ def render_notes(columns: list[dict], rows: list[dict]) -> str:
 def render_filter(name: str, title: str, options: dict[str, str]) -> str:
     """A row of buttons of which one is pressed (radio buttons, so the keyboard works)."""
     buttons = "".join(
-        f'<label><input type="radio" name="{name}" value="{value}"{" checked" if value == "all" else ""}><span>{label}</span></label>'
+        f'<label><input type="radio" name="{name}" value="{value}"{" checked" if value == "all" else ""}><span>{label_case(tr(label))}</span></label>'
         for value, label in {"all": "הכול", **options}.items()
     )
-    return f'<fieldset class="seg"><legend>{title}</legend><div>{buttons}</div></fieldset>'
+    return f'<fieldset class="seg"><legend>{tr(title)}</legend><div>{buttons}</div></fieldset>'
 
 
 def timing_sets(columns: list[dict], rows: list[dict]) -> tuple[list[dict], dict | None]:
@@ -710,12 +839,12 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
             end = short if (short.get("n") or 0) >= (long.get("n") or 0) else long
             note = ""
             if end.get("n"):
-                note = f'{end["n"]} קטעים {"קצרים מ-10 שניות" if end is short else "של 10 שניות ומעלה"}'
+                note = tr("{n} קטעים קצרים מ-10 שניות" if end is short else "{n} קטעים של 10 שניות ומעלה", n=end["n"])
             cells = [
                 f'<td class="num{" sub" if key == "p90" else ""}" title="{e(title)}">{seconds(stat.get(key))}</td>'
                 for stat, title in (
-                    (first, f'{first["n"]} קטעים של 10 שניות ומעלה' if first.get("n") else ""),
-                    (final, f'{final["n"]} קטעים של 10 שניות ומעלה' if final.get("n") else ""),
+                    (first, tr("{n} קטעים של 10 שניות ומעלה", n=first["n"]) if first.get("n") else ""),
+                    (final, tr("{n} קטעים של 10 שניות ומעלה", n=final["n"]) if final.get("n") else ""),
                     (end, note),
                 )
                 for key in ("median", "p90")
@@ -748,36 +877,36 @@ def render_realtime(columns: list[dict], rows: list[dict]) -> str:
         for c in sets
     )
     pair = (
-        '<th scope="col" class="ds" title="מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו">חציון</th>'
-        '<th scope="col" class="ds sub" title="ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו">אחוזון 90</th>'
+        f'<th scope="col" class="ds" title="{tr("מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו")}">{tr("חציון")}</th>'
+        f'<th scope="col" class="ds sub" title="{tr("ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו")}">{tr("אחוזון 90")}</th>'
     )
-    return f"""<section id="realtime" class="block wide">
-    <h2>זמני תגובה בזמן אמת</h2>
-    <p class="muted">הזמנים בשניות. שלחנו כל הקלטה למודל בקצב דיבור רגיל, כמו בשיחה חיה. אורך ההקלטות משפיע על הזמנים, ולכן כל מערך מוצג בנפרד.</p>
-    <p id="rt-question" class="chart-question">הגרף משווה את המודלים לתמלול בזמן אמת לפי שיעור השגיאות ולפי משך ההמתנה מרגע שהדובר מסיים לדבר ועד שהמודל מחזיר את התמלול הסופי. המשך הוא החציון בקטעים הקצרים מ-10 שניות.</p>
+    return translate_template(f"""<section id="realtime" class="block wide">
+    <h2><t>זמני תגובה בזמן אמת</t></h2>
+    <p class="muted"><t>הזמנים בשניות. שלחנו כל הקלטה למודל בקצב דיבור רגיל, כמו בשיחה חיה. אורך ההקלטות משפיע על הזמנים, ולכן כל מערך מוצג בנפרד.</t></p>
+    <p id="rt-question" class="chart-question"><t>הגרף משווה את המודלים לתמלול בזמן אמת לפי שיעור השגיאות ולפי משך ההמתנה מרגע שהדובר מסיים לדבר ועד שהמודל מחזיר את התמלול הסופי. המשך הוא החציון בקטעים הקצרים מ-10 שניות.</t></p>
     <div class="controls chart-controls">
-      <label>מערך בדיקה <select id="rt-set">{options}</select></label>
-      <ul id="rt-legend" class="chart-legend" aria-label="מקרא"></ul>
+      <label><t>מערך בדיקה</t> <select id="rt-set">{options}</select></label>
+      <ul id="rt-legend" class="chart-legend" aria-label="<t>מקרא</t>"></ul>
     </div>
     <figure class="rt-chart">
       <div id="rt-scatter" class="scatter" aria-describedby="rt-chart-note"></div>
-      <figcaption id="rt-chart-note" class="muted small">כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר ומהיר יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</figcaption>
+      <figcaption id="rt-chart-note" class="muted small"><t>כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר ומהיר יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</t></figcaption>
     </figure>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="זמני תגובה בזמן אמת"><table id="rt-table">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="<t>זמני תגובה בזמן אמת</t>"><table id="rt-table">
       <thead>
-        <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">תמלול ראשוני</th>
-        <th scope="colgroup" colspan="2" class="ds">תמלול ראשון שאינו משתנה</th><th scope="colgroup" colspan="2" class="ds">השלמת התמלול</th>
-        <th scope="col" rowspan="2" class="ds">$/שעת הקלטה</th></tr>
+        <tr><th scope="col" rowspan="2" class="name"><t>מודל</t></th><th scope="colgroup" colspan="2" class="ds"><t>תמלול ראשוני</t></th>
+        <th scope="colgroup" colspan="2" class="ds"><t>תמלול ראשון שאינו משתנה</t></th><th scope="colgroup" colspan="2" class="ds"><t>השלמת התמלול</t></th>
+        <th scope="col" rowspan="2" class="ds"><t>$/שעת הקלטה</t></th></tr>
         <tr>{pair * 3}</tr>
       </thead>
       {"".join(bodies)}
     </table></div>
     <dl class="rt-notes">
-      <div><dt>תמלול ראשוני</dt><dd>מתחילת הדיבור עד הטקסט הראשון, גם אם ישתנה. בקטעים של 10 שניות ומעלה.</dd></div>
-      <div><dt>תמלול ראשון שאינו משתנה</dt><dd>מתחילת הדיבור עד המקטע הראשון שהמודל מסמן כסופי. בקטעים של 10 שניות ומעלה; תלוי באופן שבו כל ספק מחלק את הדיבור.</dd></div>
-      <div><dt>השלמת התמלול</dt><dd>מסוף ההקלטה עד התמלול המלא, בקבוצה הגדולה במערך: קטעים קצרים מ-10 שניות או ארוכים מהן.</dd></div>
+      <div><dt><t>תמלול ראשוני</t></dt><dd><t>מתחילת הדיבור עד הטקסט הראשון, גם אם ישתנה. בקטעים של 10 שניות ומעלה.</t></dd></div>
+      <div><dt><t>תמלול ראשון שאינו משתנה</t></dt><dd><t>מתחילת הדיבור עד המקטע הראשון שהמודל מסמן כסופי. בקטעים של 10 שניות ומעלה; תלוי באופן שבו כל ספק מחלק את הדיבור.</t></dd></div>
+      <div><dt><t>השלמת התמלול</t></dt><dd><t>מסוף ההקלטה עד התמלול המלא, בקבוצה הגדולה במערך: קטעים קצרים מ-10 שניות או ארוכים מהן.</t></dd></div>
     </dl>
-  </section>"""
+  </section>""")
 
 
 def speed_text(rtf: float) -> str:
@@ -790,8 +919,8 @@ def hour_text(rtf: float) -> str:
     """How long an hour of audio takes at this speed."""
     total = round(rtf * 3600)
     if total < 60:
-        return f"{max(total, 1)} שניות"
-    return f"{total // 60}:{total % 60:02d} דקות"
+        return tr("{n} שניות", n=max(total, 1))
+    return tr("{t} דקות", t=f"{total // 60}:{total % 60:02d}")
 
 
 def render_gpu(rows: list[dict]) -> str:
@@ -815,28 +944,28 @@ def render_gpu(rows: list[dict]) -> str:
             + f'<td class="num">{pct(r["avg"])}</td></tr>'
         )
     where = (
-        f"כולם על <bdi>{e(gpus[0])}</bdi> אחד."
+        tr("כולם על {gpu} אחד.", gpu=f"<bdi>{e(gpus[0])}</bdi>")
         if len(gpus) == 1
-        else "המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת."
+        else tr("המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת.")
     )
-    gpu_head = '<th scope="col" class="ds">כרטיס מסך</th>' if len(gpus) > 1 else ""
-    return f"""<section id="gpu" class="block wide">
-    <h2>מהירות על כרטיס מסך</h2>
-    <p class="muted">מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה. {where}</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="מהירות על כרטיס מסך"><table id="gpu-table">
+    gpu_head = f'<th scope="col" class="ds">{tr("כרטיס מסך")}</th>' if len(gpus) > 1 else ""
+    return translate_template(f"""<section id="gpu" class="block wide">
+    <h2><t>מהירות על כרטיס מסך</t></h2>
+    <p class="muted"><t>מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה.</t> {where}</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="<t>מהירות על כרטיס מסך</t>"><table id="gpu-table">
       <thead>
-        <tr><th scope="col" class="name">מודל</th><th scope="col" class="ds">מהירות</th>
-        <th scope="col" class="ds">זמן לשעת הקלטה</th><th scope="col" class="ds">זיכרון בשיא (GB)</th>
-        <th scope="col" class="ds">קטעים במקביל</th>{gpu_head}<th scope="col" class="ds">WER ממוצע</th></tr>
+        <tr><th scope="col" class="name"><t>מודל</t></th><th scope="col" class="ds"><t>מהירות</t></th>
+        <th scope="col" class="ds"><t>זמן לשעת הקלטה</t></th><th scope="col" class="ds"><t>זיכרון בשיא (GB)</t></th>
+        <th scope="col" class="ds"><t>קטעים במקביל</t></th>{gpu_head}<th scope="col" class="ds"><t>WER ממוצע</t></th></tr>
       </thead>
       <tbody>{"".join(lines)}</tbody>
     </table></div>
     <dl class="rt-notes">
-      <div><dt>מהירות</dt><dd>פי כמה התמלול מהיר מאורך ההקלטה: ב-100× שעת הקלטה מתומללת ב-36 שניות, בלי זמן הטעינה.</dd></div>
-      <div><dt>קטעים במקביל</dt><dd>כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.</dd></div>
-      <div><dt>זיכרון בשיא</dt><dd>הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.</dd></div>
+      <div><dt><t>מהירות</t></dt><dd><t>פי כמה התמלול מהיר מאורך ההקלטה: ב-100× שעת הקלטה מתומללת ב-36 שניות, בלי זמן הטעינה.</t></dd></div>
+      <div><dt><t>קטעים במקביל</t></dt><dd><t>כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.</t></dd></div>
+      <div><dt><t>זיכרון בשיא</t></dt><dd><t>הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.</t></dd></div>
     </dl>
-  </section>"""
+  </section>""")
 
 
 def render_slices(columns: list[dict], rows: list[dict]) -> str:
@@ -849,7 +978,8 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
                     names.append(name)
         if not names:
             continue
-        head = "".join(f'<th scope="col" class="ds">{e(n)}</th>' for n in names)
+        # Slice names are data (summary.json), not page text: Hebrew ones stay Hebrew on the English page.
+        head = "".join(f'<th scope="col" class="ds"{hebrew_lang(n)}>{e(n)}</th>' for n in names)
         body = []
         for row in rows:
             slices = row["scores"].get(col["label"], {}).get("slices")
@@ -861,13 +991,13 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
             )
         parts.append(
             f'<h3>{e(col["name"])}</h3><div class="table-wrap"><table class="slices">'
-            f'<thead><tr><th scope="col" class="name">מודל</th>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+            f'<thead><tr><th scope="col" class="name">{tr("מודל")}</th>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
         )
     if not parts:
         return ""
     return (
-        '<section id="slices" class="block"><h2>פילוחים</h2>'
-        '<p class="muted">שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.</p>' + "".join(parts) + "</section>"
+        f'<section id="slices" class="block"><h2>{tr("פילוחים")}</h2>'
+        f'<p class="muted">{tr("שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.")}</p>' + "".join(parts) + "</section>"
     )
 
 
@@ -909,17 +1039,17 @@ def featured(pairs: list[tuple[dict, dict]], by_mode: dict[str, int], overall: d
     """Which outputs to show first, by the ranking and not by how they did on the clip: index in pairs -> why."""
     picks = {}
     for why, live, test in (
-        ("המודל המסחרי המוביל", False, lambda r: r["category"] == "commercial"),
-        ("המודל הפתוח המוביל", False, lambda r: r["category"] == "open"),
-        ("המוביל בתמלול בזמן אמת", True, lambda r: True),
+        (tr("המודל המסחרי המוביל"), False, lambda r: r["category"] == "commercial"),
+        (tr("המודל הפתוח המוביל"), False, lambda r: r["category"] == "open"),
+        (tr("המוביל בתמלול בזמן אמת"), True, lambda r: True),
     ):
         fits = [i for i, (_, r) in enumerate(pairs) if r["key"] in by_mode and (r["mode"] == "realtime") == live and test(r)]
         if fits:
             picks.setdefault(min(fits, key=lambda i: by_mode[pairs[i][1]["key"]]), why)
     ranked = sorted((i for i, (_, r) in enumerate(pairs) if r["key"] in overall), key=lambda i: overall[pairs[i][1]["key"]])
     if ranked:
-        picks.setdefault(ranked[len(ranked) // 2], "אמצע הדירוג")
-        picks.setdefault(ranked[-1], "תחתית הדירוג")
+        picks.setdefault(ranked[len(ranked) // 2], tr("אמצע הדירוג"))
+        picks.setdefault(ranked[-1], tr("תחתית הדירוג"))
     return dict(sorted(picks.items()))
 
 
@@ -944,13 +1074,13 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
         def item(i: int, why: str = "") -> str:
             out, row = pairs[i]
             marked, errors = word_diff(sample["reference"], out.get("text") or "")
-            count = "בלי שגיאות" if not errors else "שגיאה אחת" if errors == 1 else f"{errors} שגיאות"
+            count = tr("בלי שגיאות") if not errors else tr("שגיאה אחת") if errors == 1 else tr("{n} שגיאות", n=errors)
             why = f'<span class="why">{why}</span>' if why else ""
             return (
                 f'<li data-run="{e(row["key"])}" data-name="{e(row["name"])}" data-errors="{errors}" data-order="{i}">'
                 f'<div class="out-head"><span><bdi>{e(row["name"])}</bdi>{why}</span>'
                 f'<span class="muted small">{count}</span></div>'
-                f'<p class="out-text" dir="rtl">{marked or "(לא הוחזר טקסט)"}</p></li>'
+                f'<p class="out-text" dir="rtl" lang="he">{marked or tr("(לא הוחזר טקסט)")}</p></li>'
             )
 
         shown = "".join(item(i, why) for i, why in picks.items())
@@ -958,42 +1088,42 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
         if not shown:
             shown, rest = "".join(item(i) for i in rest), []
         more = (
-            f'<details class="more"><summary>הצגת {len(rest)} תמלולים נוספים</summary><ol class="outputs">{"".join(item(i) for i in rest)}</ol></details>'
+            f'<details class="more"><summary>{tr("הצגת {n} תמלולים נוספים", n=len(rest))}</summary><ol class="outputs">{"".join(item(i) for i in rest)}</ol></details>'
             if rest
             else ""
         )
         parts.append(
             f'<article class="sample"><h3>{e(sample["title"])}</h3>'
             f'<p class="muted small">{e(names.get(sample["dataset"], sample["dataset"]))}'
-            f'{" · קטע " + e(str(sample["clip_id"])) if sample.get("clip_id") is not None else ""} · {n_ref} מילים</p>{audio}'
-            f'<p class="ref-label">תמלול ידני</p><p class="ref" dir="rtl">{e(sample["reference"])}</p>'
+            f'{" · " + tr("קטע {n}", n=e(str(sample["clip_id"]))) if sample.get("clip_id") is not None else ""} · {tr("{n} מילים", n=n_ref)}</p>{audio}'
+            f'<p class="ref-label">{tr("תמלול ידני")}</p><p class="ref" dir="rtl" lang="he">{e(sample["reference"])}</p>'
             f'<ol class="outputs">{shown}</ol>{more}</article>'
         )
     return (
-        '<section id="samples" class="block"><h2>דוגמאות תמלול</h2>'
-        '<p class="muted">האזינו והשוו בין התמלולים. השגיאות מסומנות ביחס לתמלול הידני.</p>'
-        '<p class="muted small diff-key"><mark>מילה שהוחלפה</mark> · <ins>מילה שנוספה</ins> · <del>מילה שהושמטה</del></p>'
+        f'<section id="samples" class="block"><h2>{tr("דוגמאות תמלול")}</h2>'
+        f'<p class="muted">{tr("האזינו והשוו בין התמלולים. השגיאות מסומנות ביחס לתמלול הידני.")}</p>'
+        f'<p class="muted small diff-key"><mark>{tr("מילה שהוחלפה")}</mark> · <ins>{tr("מילה שנוספה")}</ins> · <del>{tr("מילה שהושמטה")}</del></p>'
         f'<div id="sample-list">{"".join(parts)}</div>'
-        '<p class="muted small">WER סופר גם הבדלי כתיב שאינם משנים את המשמעות, ולכן אינו מעיד בהכרח על חומרת השגיאות.</p></section>'
+        f'<p class="muted small">{tr("WER סופר גם הבדלי כתיב שאינם משנים את המשמעות, ולכן אינו מעיד בהכרח על חומרת השגיאות.")}</p></section>'
     )
 
 
 def duration(hours: float) -> str:
     """Audio length in words a reader takes in at once: minutes under an hour, hours from there."""
     if hours < 1:
-        return f"כ-{round(hours * 60)} דקות"
-    return "כשעה" if hours == 1 else f"{hours:g} שעות"
+        return tr("כ-{n} דקות", n=round(hours * 60))
+    return tr("כשעה") if hours == 1 else tr("{n} שעות", n=f"{hours:g}")
 
 
 def render_sets(columns: list[dict]) -> str:
     items = []
     for col in columns:
         # url is for a set whose Hugging Face copy is private: readers could not open that link.
-        href, text = (col["url"], "לאתר המקור") if col["url"] else (f'https://huggingface.co/datasets/{col["hf_id"]}', "Hugging Face")
+        href, text = (col["url"], tr("לאתר המקור")) if col["url"] else (f'https://huggingface.co/datasets/{col["hf_id"]}', "Hugging Face")
         link = f'<a href="{e(href)}">{text}</a>' if col["url"] or col["hf_id"] else ""
-        hours = f"משך: {duration(col['hours'])}" if col["hours"] else ""
-        credit = f'מקור: {e(col["credit_he"])}' if col["credit_he"] else ""
-        foot = " · ".join(f'<bdi dir="rtl">{x}</bdi>' for x in (hours, credit, link) if x)
+        hours = tr("משך: {d}", d=duration(col["hours"])) if col["hours"] else ""
+        credit = tr("מקור: {c}", c=e(col["credit_he"])) if col["credit_he"] else ""
+        foot = " · ".join(f'<bdi dir="{"rtl" if LANG == "he" else "ltr"}">{x}</bdi>' for x in (hours, credit, link) if x)
         items.append(
             f'<li><strong>{e(col["name"])}</strong><p>{e(col["domain_he"] or "")}</p><p class="muted small">{foot}</p></li>'
         )
@@ -1004,7 +1134,8 @@ def fmt_date(value: str | None) -> str:
     if not value:
         return "—"
     try:
-        return dt.datetime.fromisoformat(value.replace("Z", "+00:00")).strftime("%d.%m.%Y")
+        when = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return when.strftime("%d.%m.%Y") if LANG == "he" else f"{when.day} {when:%B %Y}"
     except ValueError:
         return value
 
@@ -1051,8 +1182,15 @@ def render_page(
     template: str, data: dict, samples: list[dict], base_url: str, built_at: str, demo: bool = False
 ) -> str:
     # Archived runs (old checkpoints) are only in the JSON and CSV files.
-    data = {**data, "rows": [r for r in data["rows"] if not r.get("archived")]}
+    data = {
+        **data,
+        "columns": [localize_column(c) for c in data["columns"]],
+        "rows": [localize_row(r) for r in data["rows"] if not r.get("archived")],
+    }
+    samples = [localize_sample(s) for s in samples]
     columns, rows = data["columns"], data["rows"]
+    template = translate_template(template)
+    page_url = base_url + ("/" if LANG == "he" else f"/{LANG}/")
     shown = [c for c in columns if c["status"] == "active"]
     categories = {k: v for k, v in CATEGORIES.items() if any(r["category"] == k for r in rows)}
     jsonld = {
@@ -1060,8 +1198,8 @@ def render_page(
         "@type": "Dataset",
         "name": "Hebrew ASR leaderboard (ivrit.ai)",
         "description": "Word error rate of open and commercial Hebrew speech recognition models on public Hebrew test sets.",
-        "url": base_url + "/",
-        "inLanguage": "he",
+        "url": page_url,
+        "inLanguage": LANG,
         "creator": {"@type": "Organization", "name": "ivrit.ai", "url": "https://www.ivrit.ai/"},
         "isBasedOn": "https://github.com/ivrit-ai/hebrew-asr-bench",
         "dateModified": built_at[:10],
@@ -1080,7 +1218,7 @@ def render_page(
         "{{GPU}}": render_gpu(rows),
         "{{HEAD_COLS}}": render_head(shown),
         "{{ROWS}}": render_rows(shown, rows)
-        or f'<tr><td colspan="{len(shown) + 6}" class="empty">אין עדיין תוצאות.</td></tr>',
+        or f'<tr><td colspan="{len(shown) + 6}" class="empty">{tr("אין עדיין תוצאות.")}</td></tr>',
         "{{SETS}}": render_sets(shown),
         "{{DOWNLOADS}}": render_downloads(columns, rows),
         "{{NOTES}}": render_notes(shown, rows),
@@ -1093,10 +1231,22 @@ def render_page(
         "{{UPDATED}}": fmt_date(data["summary_generated_at"]),
         "{{PRICING_DATE}}": fmt_date(data["pricing_retrieved"]),
         "{{BASE_URL}}": e(base_url),
+        "{{PAGE_URL}}": e(page_url),
+        "{{LANG}}": "he-IL" if LANG == "he" else LANG,
+        "{{DIR}}": "rtl" if LANG == "he" else "ltr",
+        "{{OG_LOCALE}}": "he_IL" if LANG == "he" else "en_US",
+        "{{OG_IMAGE}}": "og.png" if LANG == "he" else f"og_{LANG}.png",
+        "{{LANG_SWITCH}}": (
+            '<a class="lang-switch" href="en/" hreflang="en" lang="en" data-lang="en">English</a>'
+            if LANG == "he"
+            else '<a class="lang-switch" href="../" hreflang="he" lang="he" dir="rtl" data-lang="he">עברית</a>'
+        ),
+        "{{LANG_SCRIPT}}": lang_script(),
+        "{{STRINGS}}": json_for_script(script_strings()),
         "{{JSONLD}}": json_for_script(jsonld),
         "{{DATA}}": json_for_script(chart_data(data)),
         "{{DEMO_BANNER}}": (
-            '<p class="demo-banner" role="note">תצוגה מקדימה עם נתוני דוגמה. המספרים כאן אינם תוצאות אמיתיות.</p>'
+            f'<p class="demo-banner" role="note">{tr("תצוגה מקדימה עם נתוני דוגמה. המספרים כאן אינם תוצאות אמיתיות.")}</p>'
             if demo
             else ""
         ),
@@ -1108,6 +1258,30 @@ def render_page(
     if leftover:
         raise BuildError(f"template placeholders left unfilled: {leftover}")
     return page
+
+
+def lang_script() -> str:
+    """A chosen language sticks (the switch saves it). On the Hebrew page, a first visit from a browser that asks for
+    no Hebrew goes to the English page; crawlers stay, since both pages list each other as alternates."""
+    remember = (
+        "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');"
+        "if(a)try{localStorage.setItem('lang',a.dataset.lang)}catch(x){}});"
+    )
+    if LANG != "he":
+        return remember
+    return remember + (
+        "try{var l=localStorage.getItem('lang'),n=navigator.languages||[navigator.language||''];"
+        "if(!l&&!/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)"
+        "&&!n.some(function(x){return /^he|^iw/i.test(x)}))location.replace('en/'+location.hash)}catch(x){}"
+    )
+
+
+# Links from a page in a subfolder (en/) to the files at the site root.
+ROOT_LINK = re.compile(r'\b(href|src)="(?!https?:|mailto:|#|\.\./|en/)([^"]*)"')
+
+
+def under(page: str, prefix: str) -> str:
+    return ROOT_LINK.sub(lambda m: f'{m.group(1)}="{prefix}{m.group(2)}"', page)
 
 
 def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str, str]:
@@ -1170,6 +1344,8 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
         "> Word error rate (WER, lower is better) of Hebrew speech recognition models on public Hebrew test sets.",
         f"> Results generated {data['summary_generated_at'] or 'n/a'}; normalizer {data['normalizer_sha'] or 'n/a'}.",
         "",
+        f"- [Leaderboard page, English]({base_url}/en/)",
+        f"- [Leaderboard page, Hebrew]({base_url}/)",
         f"- [Full table as JSON]({base_url}/leaderboard.json)",
         f"- [Full table as CSV]({base_url}/leaderboard.csv)",
         "- [Benchmark code](https://github.com/ivrit-ai/hebrew-asr-bench)",
@@ -1186,7 +1362,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
 
 
 # Where the per-clip transcriptions are published; the downloads section links there once this is set.
-PREDICTIONS_URL = None
+PREDICTIONS_URL = "https://huggingface.co/datasets/ivrit-ai/hebrew-asr-bench-results"
 
 
 def _csv(header: list[str], lines: list[list]) -> str:
@@ -1256,7 +1432,7 @@ def render_downloads(columns: list[dict], rows: list[dict]) -> str:
         return f'<a href="{path}.csv" download>CSV</a> · <a href="{path}.json" download>JSON</a>'
 
     sets = "".join(
-        f'<li><bdi>{e(c["name"])}</bdi>{" (גרסה קודמת)" if c["status"] == "legacy" else ""}: {pair("results/by-set/" + c["label"])}</li>'
+        f'<li><bdi>{e(c["name"])}</bdi>{" " + tr("(גרסה קודמת)") if c["status"] == "legacy" else ""}: {pair("results/by-set/" + c["label"])}</li>'
         for c in sorted(columns, key=lambda c: c["status"] != "active")
     )
     current = [r for r in rows if not r["superseded"]] + [r for r in rows if r["superseded"]]
@@ -1264,20 +1440,20 @@ def render_downloads(columns: list[dict], rows: list[dict]) -> str:
         f'<li><bdi>{e(r["name"])}</bdi>: {pair("results/by-model/" + r["key"])}</li>' for r in current
     )
     predictions = (
-        f'<a href="{e(PREDICTIONS_URL)}">ב-Hugging Face</a>, לפי מודל ולפי מערך בדיקה.'
+        tr('<a href="{url}">ב-Hugging Face</a>, לפי מודל ולפי מערך בדיקה.', url=e(PREDICTIONS_URL))
         if PREDICTIONS_URL
-        else "יפורסמו בקרוב ב-Hugging Face, לפי מודל ולפי מערך בדיקה."
+        else tr("יפורסמו בקרוב ב-Hugging Face, לפי מודל ולפי מערך בדיקה.")
     )
-    return f"""<section id="downloads" class="block wide">
-    <h2>הורדת התוצאות</h2>
-    <p class="muted">כל הקבצים ב-CSV וב-JSON. שיעור השגיאות בהם הוא שבר: 0.052 הוא 5.2%.</p>
+    return translate_template(f"""<section id="downloads" class="block wide">
+    <h2><t>הורדת התוצאות</t></h2>
+    <p class="muted"><t>כל הקבצים ב-CSV וב-JSON. שיעור השגיאות בהם הוא שבר: 0.052 הוא 5.2%.</t></p>
     <dl class="downloads">
-      <div><dt>כל התוצאות</dt><dd>מודל בכל שורה, מערך בדיקה בכל עמודה, עם ממוצע ומחיר. כולל גרסאות קודמות של מודלים ומערכים, שאינן בממוצע ובדירוג: {pair("leaderboard")}</dd></div>
-      <div><dt>לפי מערך בדיקה</dt><dd>כל המודלים במערך אחד, עם רווח סמך ומספר קטעים.<details><summary>{len(columns)} מערכים</summary><ul>{sets}</ul></details></dd></div>
-      <div><dt>לפי מודל</dt><dd>מודל אחד בכל המערכים, עם רווח סמך ומספר קטעים.<details><summary>{len(current)} מודלים</summary><ul>{models}</ul></details></dd></div>
-      <div><dt>תמלול לכל קטע</dt><dd>התמלול הידני ותמלול המודל לכל הקלטה, עם שיעור השגיאות: {predictions}</dd></div>
+      <div><dt><t>כל התוצאות</t></dt><dd><t>מודל בכל שורה, מערך בדיקה בכל עמודה, עם ממוצע ומחיר. כולל גרסאות קודמות של מודלים ומערכים, שאינן בממוצע ובדירוג:</t> {pair("leaderboard")}</dd></div>
+      <div><dt><t>לפי מערך בדיקה</t></dt><dd><t>כל המודלים במערך אחד, עם רווח סמך ומספר קטעים.</t><details><summary>{tr("{n} מערכים", n=len(columns))}</summary><ul>{sets}</ul></details></dd></div>
+      <div><dt><t>לפי מודל</t></dt><dd><t>מודל אחד בכל המערכים, עם רווח סמך ומספר קטעים.</t><details><summary>{tr("{n} מודלים", n=len(current))}</summary><ul>{models}</ul></details></dd></div>
+      <div><dt><t>תמלול לכל קטע</t></dt><dd><t>התמלול הידני ותמלול המודל לכל הקלטה, עם שיעור השגיאות:</t> {predictions}</dd></div>
     </dl>
-  </section>"""
+  </section>""")
 
 
 def versioned_assets(page: str) -> str:
@@ -1303,6 +1479,8 @@ def build(
     samples_dir: Path,
     demo: bool = False,
     notes_path: Path = SITE / "notes.yaml",
+    strings_path: Path = STRINGS_PATH,
+    languages: tuple[str, ...] = LANGUAGES,
 ) -> dict:
     if not summary_path.exists():
         raise BuildError(f"{summary_path} not found; run summarize.py first")
@@ -1313,14 +1491,29 @@ def build(
     base_url = base_url.rstrip("/")
 
     template = (SITE / "template.html").read_text(encoding="utf-8")
-    page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
+    translations = load_strings(strings_path)
+    pages = {}
+    for lang in languages:
+        set_lang(lang, translations)
+        page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
+        if lang != "he":
+            page = under(page, "../")
+        if MISSING:
+            missing = list(dict.fromkeys(MISSING))
+            set_lang("he")
+            raise BuildError(f"{len(missing)} texts have no {lang} version:\n" + "\n".join(missing))
+        pages[lang] = page
+    set_lang("he")
 
     # Old files go, their folders stay: in a synced folder (Dropbox on Windows) deleting a folder often fails as "in use".
     for old in out.rglob("*"):
         if old.is_file():
             old.unlink()
     shutil.copytree(SITE / "assets", out / "assets", dirs_exist_ok=True)
-    (out / "index.html").write_text(page, encoding="utf-8")
+    for lang, page in pages.items():
+        path = out / ("index.html" if lang == "he" else f"{lang}/index.html")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(page, encoding="utf-8")
     as_json, as_csv, llms = machine_outputs(data, built_at, base_url)
     (out / "leaderboard.json").write_text(as_json, encoding="utf-8")
     (out / "leaderboard.csv").write_text(as_csv, encoding="utf-8")

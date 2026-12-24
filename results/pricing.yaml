@@ -68,4 +68,4 @@ entries:
   - {provider: aws, model: stream, mode: realtime, usd_per_audio_minute: 0.01, hebrew_listed: true, source: "https://aws.amazon.com/transcribe/pricing/", notes: "unverified tier"}
 
   # Yoob: price not checked
-  - {provider: yoob, model: yoob-asr-pro-v2, mode: batch, usd_per_audio_minute: null, source: "https://www.yoob.com/pricing", unclear_he: "המחיר לא ברור: מחירון Yoob אינו מציין את המודל הזה", notes: "the page names no ASR Pro model; its 'Pro, files' speech-to-text is $0.30/hr (0.005/min, credits with a plan). Ask Yoob before using it; checked 2026-12-24"}
+  - {provider: yoob, model: yoob-asr-pro-v2, mode: batch, usd_per_audio_minute: null, source: "https://www.yoob.com/pricing", unclear_he: "המחיר לא ברור: מחירון Yoob אינו מציין את המודל הזה", unclear_en: "Price unclear: Yoob's price list does not name this model", notes: "the page names no ASR Pro model; its 'Pro, files' speech-to-text is $0.30/hr (0.005/min, credits with a plan). Ask Yoob before using it; checked 2026-12-24"}

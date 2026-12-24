@@ -1,0 +1,401 @@
+# English for every Hebrew text of the leaderboard page: the Hebrew is written in site/build.py (tr("...")),
+# site/template.html (<t>...</t>) and site/assets/leaderboard.js (tr("...")), and is the key here.
+# Change a Hebrew text there and its entry here goes with it: the build fails on any Hebrew text without English, and
+# tests/test_site_build.py fails on entries nothing uses. {name} and {{NAME}} fields are filled in after translation.
+strings:
+- he: דירוג מודלים לתמלול בעברית | ivrit.ai
+  en: Hebrew speech recognition leaderboard | ivrit.ai
+- he: 'השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.'
+  en: 'How open and commercial Hebrew speech recognition models compare on many kinds of recordings: word error rate (WER), price and latency.'
+- he: 'השוואת מודלים לתמלול בעברית, פתוחים ומסחריים: שיעור שגיאות, מחיר וזמני תגובה.'
+  en: 'Open and commercial Hebrew speech recognition models compared: error rate, price and latency.'
+- he: דירוג מודלים לתמלול בעברית, ivrit.ai
+  en: Hebrew speech recognition leaderboard, ivrit.ai
+- he: דילוג לכל התוצאות
+  en: Skip to all results
+- he: ניווט ראשי
+  en: Main navigation
+- he: דירוג
+  en: Ranking
+- he: דוגמאות
+  en: Examples
+- he: מערכי בדיקה
+  en: Test sets
+- he: כל התוצאות
+  en: All results
+- he: זמני תגובה
+  en: Latency
+- he: מהירות
+  en: Speed
+- he: שיטת הבדיקה
+  en: Method
+- he: הורדות
+  en: Downloads
+- he: תרומה למיזם
+  en: Support us
+- he: הקוד ב-GitHub
+  en: The code on GitHub
+- he: תמלול חופשי
+  en: Free transcription
+- he: דירוג מודלים לתמלול בעברית
+  en: Hebrew speech recognition leaderboard
+- he: השוואת מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.
+  en: Open and commercial Hebrew speech recognition models, compared on many kinds of recordings. Published and kept up to date by <a href="https://www.ivrit.ai/">ivrit.ai</a>, a nonprofit project.
+- he: '{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a>'
+  en: '{{N_MODELS}} models · {{N_SETS}} test sets · Last updated: {{UPDATED}} · <a href="#downloads">Download the results</a>'
+- he: דירוג המודלים
+  en: Model ranking
+- he: 'שיעור השגיאות במילים (WER), באחוזים: נמוך יותר הוא מדויק יותר.'
+  en: 'Word error rate (WER), in percent: lower is more accurate.'
+- he: 'הסדר לפי דירוג Elo על פני כל {{N_SETS}} המערכים; כאן מוצגים 4 מהם. — : לא נבדק. <a href="#method">שיטת הדירוג</a> · <a href="#board">כל התוצאות</a>'
+  en: 'Ordered by an Elo rating over all {{N_SETS}} sets; 4 of them are shown here. — : not tested. <a href="#method">How the ranking works</a> · <a href="#board">All results</a>'
+- he: מערכי הבדיקה
+  en: Test sets
+- he: סינון
+  en: Filters
+- he: חיפוש לפי שם המודל
+  en: Search by model name
+- he: רווחי סמך 95%
+  en: 95% confidence intervals
+- he: גללו הצידה לצפייה בכל התוצאות.
+  en: Scroll sideways to see all the results.
+- he: שיעור השגיאות במילים (WER, באחוזים) לפי מודל ומערך בדיקה. לחצו על כותרת עמודה כדי למיין לפיה.
+  en: Word error rate (WER, in percent) by model and test set. Select a column heading to sort by it.
+- he: 'לחצו על כותרת עמודה למיון. מתחת לכל תוצאה: רווח סמך 95%; כשרווחים חופפים, ייתכן שההבדל אינו מובהק. צבע כהה: שגיאות רבות ביחס לטוב במערך.'
+  en: 'Select a column heading to sort. Under each result: its 95% confidence interval; where intervals overlap, the difference may not be significant. Darker: more errors relative to the best model on that set.'
+- he: 'ממוצע רק למודל שנבדק בכל {{N_SETS}} המערכים. — : לא נבדק, או אין מחירון (מחיר חסר אינו אפס). ?: המחיר לא ברור, וההסבר מופיע במעבר עם העכבר. באפור: מודלים שאינם זמינים עוד.'
+  en: 'A mean only for models tested on all {{N_SETS}} sets. — : not tested, or no list price (a missing price is not zero). ?: the price is unclear; hover for the reason. Grey: models no longer available.'
+- he: מחירים בדולרים לשעת הקלטה, לפי מחירוני הספקים ב-{{PRICING_DATE}}.
+  en: Prices in US dollars per hour of audio, from the vendors' price lists on {{PRICING_DATE}}.
+- he: דיוק ומחיר
+  en: Accuracy and price
+- he: הגדרות הגרף
+  en: Chart settings
+- he: מערך בדיקה
+  en: Test set
+- he: הצגת מודלים פתוחים (עלות 0)
+  en: Show open models (cost 0)
+- he: מקרא
+  en: Legend
+- he: 'כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר וזול יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.'
+  en: 'Each point is a model: lower and further left is more accurate and cheaper. The dashed line joins the models that no other model beats on both measures. The chart shows the models that pass the filters of the <a href="#board">table</a>.'
+- he: ביצועי המודלים לפי מערך בדיקה
+  en: Results by test set
+- he: מיון לפי
+  en: Sort by
+- he: כל עמודה היא מודל, כל נקודה מערך בדיקה, והקו האופקי הממוצע. במיון לפי מערך, הוא מודגש.
+  en: Each column is a model, each dot a test set, and the horizontal line the mean. When sorted by a set, that set is highlighted.
+- he: 'משולש: מעל 40% (הערך מעליו). אפור: תוצאות חלקיות.'
+  en: 'Triangle: above 40% (the value is above it). Grey: partial results.'
+- he: מדידת שיעור השגיאות
+  en: Measuring the error rate
+- he: תמלולי המודלים מושווים לתמלולים הידניים של אותן הקלטות. לפני ההשוואה מוסרים ניקוד, סימני פיסוק ותווים מיוחדים משני התמלולים.
+  en: Each model's transcripts are compared with human transcripts of the same recordings. Before the comparison, vowel marks (niqqud), punctuation and special characters are removed from both.
+- he: שיעור השגיאות במילים (WER) מחושב על ידי חלוקת מספר ההחלפות, ההשמטות והתוספות של מילים במספר המילים בתמלול הידני. שיעור השגיאות עשוי לעלות על 100% כאשר המודל מוסיף לתמלול מילים רבות שלא נאמרו בהקלטה.
+  en: The word error rate (WER) is the number of substituted, deleted and inserted words divided by the number of words in the human transcript. It can exceed 100% when a model adds many words that were not said.
+- he: רווחי הסמך ברמת 95% מחושבים באמצעות דגימה חוזרת של קטעי ההקלטה (Bootstrap).
+  en: The 95% confidence intervals come from resampling the clips (bootstrap).
+- he: מה שיעור השגיאות אינו מודד
+  en: What the error rate does not measure
+- he: מדד WER אינו מבחין בין שגיאות המשנות את משמעות הטקסט לבין טעויות כתיב קלות, וסופר גם הבדלי כתיב שלא הוסרו בנרמול. כמו כן, הוא אינו מודד את איכות הפיסוק או את חלוקת הטקסט בין הדוברים.
+  en: WER does not tell errors that change the meaning from small spelling slips, and it also counts spelling variants that normalization did not remove. Nor does it measure punctuation or how the text is split between speakers.
+- he: חישוב הממוצע
+  en: The mean
+- he: 'הממוצע הוא ממוצע פשוט של שיעורי השגיאות ב-{{N_SETS}} מערכי הבדיקה: לכל מערך משקל שווה, ללא תלות במספר הקטעים או במשך ההקלטות שבו. הממוצע מוצג רק למודלים שנבדקו בכל המערכים, משום שממוצע על מערכים שונים אינו בר השוואה.'
+  en: 'The mean is a plain average of the error rates on the {{N_SETS}} test sets: each set has the same weight, whatever its number of clips or hours of audio. It is shown only for models tested on every set, since means over different sets are not comparable.'
+- he: קביעת הדירוג
+  en: The ranking
+- he: הדירוג בראש העמוד מבוסס על שיטת Elo, כמו בדירוגי שחמט. בכל מערך בדיקה, כל שני מודלים שנבדקו בו נחשבים כמי ששיחקו משחק אחד, והמנצח הוא המודל עם שיעור השגיאות הנמוך יותר (תוצאה שווה נחשבת לחצי ניצחון לכל אחד). מכל המשחקים מחושב דירוג לכל מודל במודל Bradley–Terry, השיטה שמאחורי דירוג Elo של Chatbot Arena. הדירוג מחושב בנפרד לתמלול הקלטות ולתמלול בזמן אמת.
+  en: The ranking at the top of the page uses Elo ratings, as in chess. On each test set, every two models tested on it count as having played one game, won by the model with the lower error rate (a tie is half a win each). A Bradley–Terry model, the method behind Chatbot Arena's Elo ratings, turns all the games into a rating per model. Recorded audio and real-time transcription are rated separately.
+- he: מודל שלא נבדק בחלק מהמערכים משחק רק במערכים שבהם נבדק, מול המודלים שנבדקו בהם. כך אפשר לדרג גם אותו, אבל דירוגו מבוסס על פחות השוואות ולכן ודאי פחות. הדירוג מתחשב רק בשאלה איזה מודל טוב יותר בכל מערך, ולא בגודל הפער, ולכן הוא עשוי להיות שונה מהסדר לפי הממוצע.
+  en: A model not tested on some sets plays only on the sets it was tested on, against the models tested there. That way it can still be rated, but on fewer comparisons, so its rating is less certain. The rating counts only which model is better on each set, not by how much, so it can differ from the order by mean.
+- he: מודלי שפה כלליים
+  en: General-purpose language models
+- he: 'מודלי השפה הכלליים נבדקו בשלוש הנחיות לתמלול: בלי הנחיה, הנחיה באנגלית והנחיה בעברית. לכל מודל נבחרה הנחיה אחת לכל מערכי הבדיקה: זו שהניבה את הממוצע הנמוך ביותר. הבחירה נעשתה על אותם מערכי בדיקה שעליהם מדווחות התוצאות, ולכן התוצאות של מודלים אלה נוטות מעט לטובתם. הממוצע של כל הנחיה מופיע בחלונית שליד שם ההנחיה בטבלה.'
+  en: 'General-purpose language models were tested with three transcription prompts: none, an English prompt and a Hebrew prompt. Each model gets one prompt for all the sets: the one with the lowest mean. The choice was made on the same sets the results are reported on, so these models'' results lean slightly in their favour. Each prompt''s mean is in the tooltip next to the prompt name in the table.'
+- he: תמלול בזמן אמת
+  en: Real-time transcription
+- he: בבדיקת מודלים לתמלול בזמן אמת, ההקלטות נשלחות בקצב דיבור רגיל.
+  en: Real-time models receive the audio at the pace of normal speech.
+- he: עדכון התוצאות
+  en: Updates
+- he: הדירוג מתעדכן כשנוספים מודלים ומערכי בדיקה, וכשמתוקנים תמלולים ידניים.
+  en: The leaderboard is updated when models or test sets are added, and when human transcripts are corrected.
+- he: שחזור התוצאות
+  en: Reproducing the results
+- he: קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.
+  en: The evaluation code, model settings and results are in <a href="https://github.com/ivrit-ai/hebrew-asr-bench">ivrit-ai/hebrew-asr-bench</a>.
+- he: רוצים לתרום?
+  en: Want to help?
+- he: <span dir="ltr">ivrit.ai</span> הוא מיזם ללא מטרות רווח. אפשר לתמוך בו בתרומה ב-<a href="https://www.patreon.com/ivrit_ai">Patreon</a> או ב-<a href="https://links.payboxapp.com/QzVhOJJAzVb">PayBox</a>.
+  en: ivrit.ai is a nonprofit project. You can support it with a donation on <a href="https://www.patreon.com/ivrit_ai">Patreon</a> or <a href="https://links.payboxapp.com/QzVhOJJAzVb">PayBox</a>.
+- he: מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.
+  en: Know a model or test set we should add? Found a mistake in the results? We'd like to hear from you.
+- he: הציעו שינוי ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a>
+  en: Suggest a change on <a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a>
+- he: כתבו לנו ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a>
+  en: Write to us at <a href="mailto:info@ivrit.ai">info@ivrit.ai</a>
+- he: הצטרפו ל<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ שלנו</a>
+  en: Join <a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">our WhatsApp group</a>
+- he: מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.
+  en: A nonprofit project advancing AI technology in Hebrew.
+- he: קישורים נוספים
+  en: More links
+- he: אתר ivrit.ai
+  en: ivrit.ai website
+- he: מאגרי נתונים ומודלים
+  en: Datasets and models
+- he: קוד הבדיקה
+  en: Evaluation code
+- he: תמלול הקלטות
+  en: Recorded audio
+- he: תמלול של הקלטות קיימות.
+  en: Transcribing existing recordings.
+- he: התמלול מתקבל תוך כדי דיבור.
+  en: Text arrives while the speaker talks.
+- he: מודל
+  en: Model
+- he: סוג המודל
+  en: Type
+- he: שירות מסחרי
+  en: Commercial service
+- he: מודל פתוח
+  en: Open model
+- he: מודל שפה כללי
+  en: General LLM
+- he: הצגת {n} מודלים נוספים
+  en: Show {n} more models
+- he: השוואת זמני התגובה
+  en: Compare latency
+- he: '{n} קטעים של 10 שניות ומעלה'
+  en: '{n} clips of 10 seconds or more'
+- he: '{n} קטעים קצרים מ-10 שניות'
+  en: '{n} clips shorter than 10 seconds'
+- he: מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו
+  en: Half the clips took this long or less
+- he: חציון
+  en: Median
+- he: ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו
+  en: 90% of the clips took this long or less
+- he: אחוזון 90
+  en: 90th percentile
+- he: זמני תגובה בזמן אמת
+  en: Real-time latency
+- he: הזמנים בשניות. שלחנו כל הקלטה למודל בקצב דיבור רגיל, כמו בשיחה חיה. אורך ההקלטות משפיע על הזמנים, ולכן כל מערך מוצג בנפרד.
+  en: Times in seconds. We sent each recording to the model at the pace of normal speech, as in a live conversation. Clip length affects the times, so each set is shown on its own.
+- he: הגרף משווה את המודלים לתמלול בזמן אמת לפי שיעור השגיאות ולפי משך ההמתנה מרגע שהדובר מסיים לדבר ועד שהמודל מחזיר את התמלול הסופי. המשך הוא החציון בקטעים הקצרים מ-10 שניות.
+  en: The chart compares real-time models by error rate and by the wait from the moment the speaker stops until the model returns the final transcript. The wait is the median over clips shorter than 10 seconds.
+- he: 'כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר ומהיר יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.'
+  en: 'Each point is a model: lower and further left is more accurate and faster. The dashed line joins the models that no other model beats on both measures. The chart shows the models that pass the filters of the <a href="#board">table</a>.'
+- he: תמלול ראשוני
+  en: First text
+- he: תמלול ראשון שאינו משתנה
+  en: First final text
+- he: השלמת התמלול
+  en: Finalization
+- he: $/שעת הקלטה
+  en: $/audio hour
+- he: מתחילת הדיבור עד הטקסט הראשון, גם אם ישתנה. בקטעים של 10 שניות ומעלה.
+  en: From the start of speech to the first text, even if it later changes. On clips of 10 seconds or more.
+- he: מתחילת הדיבור עד המקטע הראשון שהמודל מסמן כסופי. בקטעים של 10 שניות ומעלה; תלוי באופן שבו כל ספק מחלק את הדיבור.
+  en: From the start of speech to the first segment the model marks as final. On clips of 10 seconds or more; depends on how each vendor splits speech into segments.
+- he: 'מסוף ההקלטה עד התמלול המלא, בקבוצה הגדולה במערך: קטעים קצרים מ-10 שניות או ארוכים מהן.'
+  en: 'From the end of the recording to the full transcript, on the larger group in the set: clips shorter or longer than 10 seconds.'
+- he: '{n} שניות'
+  en: '{n} seconds'
+- he: '{t} דקות'
+  en: '{t} minutes'
+- he: כולם על {gpu} אחד.
+  en: All on one {gpu}.
+- he: מהירות על כרטיס מסך
+  en: Speed on a GPU
+- he: מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה.
+  en: How fast the open models transcribe on a GPU, over all the test sets.
+- he: זמן לשעת הקלטה
+  en: Time per audio hour
+- he: זיכרון בשיא (GB)
+  en: Peak memory (GB)
+- he: קטעים במקביל
+  en: Batch size
+- he: WER ממוצע
+  en: Mean WER
+- he: 'פי כמה התמלול מהיר מאורך ההקלטה: ב-100× שעת הקלטה מתומללת ב-36 שניות, בלי זמן הטעינה.'
+  en: 'How many times faster than the audio''s length: at 100×, an hour of audio takes 36 seconds, not counting loading time.'
+- he: כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.
+  en: How many clips were transcribed together. Larger batches are faster, so comparing different batch sizes is not exact.
+- he: זיכרון בשיא
+  en: Peak memory
+- he: הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.
+  en: The most GPU memory used during the run. It grows with the batch size, so it is not the minimum needed.
+- he: אופן התמלול
+  en: Mode
+- he: מחיר מחירון בדולרים לשעת הקלטה (לא לשעת עיבוד)
+  en: List price in US dollars per hour of audio (not per hour of processing)
+- he: אתר הספק
+  en: Vendor website
+- he: הקלטות
+  en: Recorded
+- he: 'רווח סמך 95%: {lo}–{hi} · {n} קטעים'
+  en: '95% confidence interval: {lo}–{hi} · {n} clips'
+- he: זמן אמת
+  en: real-time
+- he: דף המודל ב-Hugging Face
+  en: Model page on Hugging Face
+- he: בלי הנחיה
+  en: No prompt
+- he: הנחיה באנגלית
+  en: English prompt
+- he: הנחיה בעברית
+  en: Hebrew prompt
+- he: הערה
+  en: Note
+- he: 'חסר: {sets}'
+  en: 'Missing: {sets}'
+- he: תוצאות חלקיות
+  en: Partial results
+- he: לא זמין עוד
+  en: No longer available
+- he: '{n} שעות'
+  en: '{n} hours'
+- he: 'משך: {d}'
+  en: 'Length: {d}'
+- he: 'מקור: {c}'
+  en: 'Source: {c}'
+- he: כ-{n} דקות
+  en: About {n} minutes
+- he: לאתר המקור
+  en: Source website
+- he: (גרסה קודמת)
+  en: (earlier version)
+- he: יפורסמו בקרוב ב-Hugging Face, לפי מודל ולפי מערך בדיקה.
+  en: coming soon on Hugging Face, by model and by test set.
+- he: '{n} מערכים'
+  en: '{n} sets'
+- he: '{n} מודלים'
+  en: '{n} models'
+- he: הורדת התוצאות
+  en: Download the results
+- he: 'כל הקבצים ב-CSV וב-JSON. שיעור השגיאות בהם הוא שבר: 0.052 הוא 5.2%.'
+  en: 'Every file comes as CSV and JSON. Error rates in them are fractions: 0.052 is 5.2%.'
+- he: 'מודל בכל שורה, מערך בדיקה בכל עמודה, עם ממוצע ומחיר. כולל גרסאות קודמות של מודלים ומערכים, שאינן בממוצע ובדירוג:'
+  en: 'A model per row, a test set per column, with the mean and the price. Includes earlier versions of models and sets, which are not in the mean or the ranking:'
+- he: לפי מערך בדיקה
+  en: By test set
+- he: כל המודלים במערך אחד, עם רווח סמך ומספר קטעים.
+  en: Every model on one set, with confidence intervals and clip counts.
+- he: לפי מודל
+  en: By model
+- he: מודל אחד בכל המערכים, עם רווח סמך ומספר קטעים.
+  en: One model on every set, with confidence intervals and clip counts.
+- he: תמלול לכל קטע
+  en: Per-clip transcripts
+- he: 'התמלול הידני ותמלול המודל לכל הקלטה, עם שיעור השגיאות:'
+  en: 'The human transcript and each model''s transcript of every clip, with its error rate:'
+- he: המודל המסחרי המוביל
+  en: Top commercial model
+- he: המודל הפתוח המוביל
+  en: Top open model
+- he: המוביל בתמלול בזמן אמת
+  en: Top real-time model
+- he: אמצע הדירוג
+  en: Middle of the ranking
+- he: תחתית הדירוג
+  en: Bottom of the ranking
+- he: בלי שגיאות
+  en: No errors
+- he: 'במקום: {words}'
+  en: 'Instead of: {words}'
+- he: מילה שנוספה
+  en: Inserted word
+- he: '{n} שגיאות'
+  en: '{n} errors'
+- he: הצגת {n} תמלולים נוספים
+  en: Show {n} more transcripts
+- he: מילה שהושמטה
+  en: Deleted word
+- he: שגיאה אחת
+  en: 1 error
+- he: קטע {n}
+  en: clip {n}
+- he: '{n} מילים'
+  en: '{n} words'
+- he: תמלול ידני
+  en: Human transcript
+- he: דוגמאות תמלול
+  en: Example transcripts
+- he: האזינו והשוו בין התמלולים. השגיאות מסומנות ביחס לתמלול הידני.
+  en: Listen and compare the transcripts. Errors are marked against the human transcript.
+- he: מילה שהוחלפה
+  en: Substituted word
+- he: WER סופר גם הבדלי כתיב שאינם משנים את המשמעות, ולכן אינו מעיד בהכרח על חומרת השגיאות.
+  en: WER also counts spelling differences that do not change the meaning, so it does not always show how serious the errors are.
+- he: הכול
+  en: All
+- he: '{n} מתוך {total} מודלים'
+  en: '{n} of {total} models'
+- he: אף אחד מהמודלים שנבחרו לא תמלל את הקטע הזה.
+  en: None of the chosen models transcribed this clip.
+- he: דירוג כללי
+  en: Overall ranking
+- he: מספר השגיאות
+  en: Number of errors
+- he: כל המודלים
+  en: All models
+- he: 'בחירת מודלים: {n} נבחרו'
+  en: 'Choose models: {n} chosen'
+- he: 'בחירת מודלים: כל המודלים'
+  en: 'Choose models: all models'
+- he: ממוצע כל מערכי הבדיקה
+  en: Mean over all test sets
+- he: מחיר לשעת הקלטה ($, סולם לוגריתמי) ← זול יותר
+  en: ← cheaper · Price per audio hour ($, log scale)
+- he: שניות מסוף הדיבור עד התמלול הסופי, חציון ← מהיר יותר
+  en: ← faster · Seconds from end of speech to final transcript, median
+- he: השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב, והם מוצגים כאן במחיר אפס, בלי עלות המחשוב.
+  en: Commercial transcription services compared by price per audio hour and error rate. What an open model costs to run depends on the hardware; here they are shown at a price of zero, without the cost of compute.
+- he: השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב; אפשר להציג אותם במחיר אפס.
+  en: Commercial transcription services compared by price per audio hour and error rate. What an open model costs to run depends on the hardware; you can show them at a price of zero.
+- he: גרף פיזור של דיוק מול {x}
+  en: Scatter chart of accuracy against {x}
+- he: אין עדיין מודלים עם נתונים לשני הצירים האלה.
+  en: No models have data for both of these axes yet.
+- he: WER, באחוזים{set} ← מדויק יותר
+  en: ← more accurate · WER, %{set}
+- he: ↙ כאן הטובים ביותר
+  en: ↙ best here
+- he: $0, בלי עלות המחשוב
+  en: $0, without the cost of compute
+- he: ${n} לשעת הקלטה
+  en: ${n} per audio hour
+- he: דירוג Elo
+  en: Elo rating
+- he: אין מודלים שמתאימים לסינון.
+  en: No models match the filters.
+- he: שיעור השגיאות של כל מודל בכל מערך בדיקה. אותם מספרים מופיעים בטבלה שמעל. החצים ימינה ושמאלה עוברים בין מודלים.
+  en: Each model's error rate on each test set. The table above has the same numbers. The left and right arrow keys move between models.
+- he: ▲ מעל {n}%
+  en: ▲ above {n}%
+- he: WER (נמוך יותר עדיף)
+  en: WER (lower is better)
+- he: ממוצע
+  en: Mean
+- he: המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת.
+  en: The models ran on different GPUs, so comparing them is not exact.
+- he: כרטיס מסך
+  en: GPU
+- he: המודל ב-GitHub
+  en: The model on GitHub
+- he: כשעה
+  en: About an hour
+- he: <a href="{url}">ב-Hugging Face</a>, לפי מודל ולפי מערך בדיקה.
+  en: <a href="{url}">on Hugging Face</a>, by model and by test set.
+- he: (לא הוחזר טקסט)
+  en: (no text returned)
+- he: תצוגה מקדימה עם נתוני דוגמה. המספרים כאן אינם תוצאות אמיתיות.
+  en: Preview with example data. These numbers are not real results.
+- he: אין עדיין תוצאות.
+  en: No results yet.
+- he: פילוחים
+  en: Breakdowns
+- he: שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.
+  en: Error rate by group within each test set.

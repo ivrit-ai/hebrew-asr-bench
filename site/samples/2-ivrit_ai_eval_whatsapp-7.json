@@ -1,5 +1,6 @@
 {
   "title": "הודעה קולית: העתיד",
+  "title_en": "Voice message: the future",
   "dataset": "ivrit_ai_eval_whatsapp",
   "clip_id": 7,
   "audio": "ivrit_ai_eval_whatsapp-7.mp3",
@@ -468,5 +469,6 @@
       "text": "טוב, אז זה ממש נשמע שהעתיד מבטיח מאי פעם, אבל שעוד לא הגענו לשם. שיש עוד מה לעשות ושדברים עוד יש להם איך להשתפר בכל מיני אספקטים כדי שהדבר הזה יהיה ממש טוב. שימוש פעיל."
     }
   ],
-  "audio_license": "הקלטת מתנדבים מתוך מאגר eval-whatsapp של ivrit.ai."
+  "audio_license": "הקלטת מתנדבים מתוך מאגר eval-whatsapp של ivrit.ai.",
+  "audio_license_en": "Volunteer recording from ivrit.ai's eval-whatsapp set."
 }

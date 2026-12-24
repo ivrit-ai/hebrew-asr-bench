@@ -3,10 +3,14 @@
 (function () {
   "use strict";
   const data = JSON.parse(document.getElementById("lb-data").textContent);
+  // Texts are written in Hebrew; the English page embeds their English (build.py, from site/strings.yaml).
+  const STRINGS = JSON.parse(document.getElementById("lb-strings")?.textContent || "{}");
+  const tr = (text, fields) => (STRINGS[text] ?? text).replace(/\{(\w+)\}/g, (m, k) => (fields && k in fields ? fields[k] : m));
+  const DIR = document.documentElement.dir === "ltr" ? "ltr" : "rtl";
   const table = document.getElementById("lb");
   const tbody = table.tBodies[0];
   const rows = Array.from(tbody.rows).filter((r) => r.dataset.cat);
-  const CAT_NAMES = { open: "מודל פתוח", commercial: "שירות מסחרי", "audio-llm": "מודל שפה כללי" };
+  const CAT_NAMES = { open: tr("מודל פתוח"), commercial: tr("שירות מסחרי"), "audio-llm": tr("מודל שפה כללי") };
 
   let sortedBy = table.querySelector("th.avg").cellIndex;
 
@@ -56,7 +60,7 @@
       n++;
       r.cells[0].textContent = r.cells[sortedBy].dataset.v === "" || r.dataset.gone ? "" : ++place;
     });
-    count.textContent = n === rows.length ? `${n} מודלים` : `${n} מתוך ${rows.length} מודלים`;
+    count.textContent = n === rows.length ? tr("{n} מודלים", { n }) : tr("{n} מתוך {total} מודלים", { n, total: rows.length });
   }
 
   function applyFilters() {
@@ -82,7 +86,7 @@
   if (sampleList && sampleList.children.length > 1) {
     const panels = Array.from(sampleList.children);
     const bar = document.createElement("div");
-    bar.className = "tabs"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "דוגמאות");
+    bar.className = "tabs"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", tr("דוגמאות"));
     const tabs = panels.map((panel, i) => {
       const tab = document.createElement("button");
       tab.type = "button"; tab.id = "sample-tab-" + i; tab.textContent = panel.querySelector("h3").textContent;
@@ -101,7 +105,7 @@
       if (audio && i !== n) audio.pause();
     });
     bar.addEventListener("keydown", (ev) => {
-      const step = { ArrowLeft: 1, ArrowRight: -1 }[ev.key];  // right to left page
+      const step = (DIR === "rtl" ? { ArrowLeft: 1, ArrowRight: -1 } : { ArrowLeft: -1, ArrowRight: 1 })[ev.key];
       if (!step) return;
       ev.preventDefault();
       const n = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length;
@@ -119,7 +123,7 @@
     const clips = Array.from(sampleList.querySelectorAll(".sample")).map((article) => {
       const items = Array.from(article.querySelectorAll("ol.outputs > li"));
       const empty = document.createElement("p");
-      empty.className = "muted small"; empty.hidden = true; empty.textContent = "אף אחד מהמודלים שנבחרו לא תמלל את הקטע הזה.";
+      empty.className = "muted small"; empty.hidden = true; empty.textContent = tr("אף אחד מהמודלים שנבחרו לא תמלל את הקטע הזה.");
       article.querySelector("ol.outputs").before(empty);
       return { main: article.querySelector("ol.outputs"), more: article.querySelector("details.more"),
         items, homes: items.map((li) => li.parentElement), empty };
@@ -131,10 +135,10 @@
     const bar = document.createElement("div");
     bar.className = "controls sample-controls";
     const sortLabel = document.createElement("label");
-    sortLabel.textContent = "מיון לפי ";
+    sortLabel.textContent = tr("מיון לפי") + " ";
     const sortSelect = document.createElement("select");
-    sortSelect.add(new Option("דירוג כללי", "rank"));
-    sortSelect.add(new Option("מספר השגיאות", "errors"));
+    sortSelect.add(new Option(tr("דירוג כללי"), "rank"));
+    sortSelect.add(new Option(tr("מספר השגיאות"), "errors"));
     sortLabel.append(sortSelect);
     const pick = document.createElement("details");
     pick.className = "pick";
@@ -142,7 +146,7 @@
     const menu = document.createElement("div");
     menu.className = "pick-menu";
     const clear = document.createElement("button");
-    clear.type = "button"; clear.className = "pick-clear"; clear.textContent = "כל המודלים";
+    clear.type = "button"; clear.className = "pick-clear"; clear.textContent = tr("כל המודלים");
     menu.append(clear);
     const boxes = Array.from(models.entries()).sort((a, b) => a[1].order - b[1].order).map(([run, m]) => {
       const label = document.createElement("label"), box = document.createElement("input"), name = document.createElement("bdi");
@@ -157,7 +161,7 @@
     function applySamples() {
       const chosen = new Set(boxes.filter((b) => b.checked).map((b) => b.value));
       const byErrors = sortSelect.value === "errors";
-      summary.textContent = chosen.size ? `בחירת מודלים: ${chosen.size} נבחרו` : "בחירת מודלים: כל המודלים";
+      summary.textContent = chosen.size ? tr("בחירת מודלים: {n} נבחרו", { n: chosen.size }) : tr("בחירת מודלים: כל המודלים");
       clips.forEach((c) => {
         if (!chosen.size && !byErrors) {
           c.items.forEach((li, i) => { li.hidden = false; c.homes[i].append(li); });
@@ -183,15 +187,14 @@
   const SVG = "http://www.w3.org/2000/svg";
   const ySelect = document.getElementById("y-axis");
   const showOpen = document.getElementById("show-open");
-  ySelect.add(new Option("ממוצע כל מערכי הבדיקה", "avg"));
+  ySelect.add(new Option(tr("ממוצע כל מערכי הבדיקה"), "avg"));
   data.columns.forEach((c) => ySelect.add(new Option(c.name, c.label)));
   ySelect.addEventListener("change", drawChart);
   showOpen.addEventListener("change", drawChart);
 
-  const PRICE_QUESTION = "השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב";
   const X_TITLES = {
-    price: "מחיר לשעת הקלטה ($, סולם לוגריתמי) ← זול יותר",
-    finalize: "שניות מסוף הדיבור עד התמלול הסופי, חציון ← מהיר יותר",
+    price: tr("מחיר לשעת הקלטה ($, סולם לוגריתמי) ← זול יותר"),
+    finalize: tr("שניות מסוף הדיבור עד התמלול הסופי, חציון ← מהיר יותר"),
   };
 
   // The price chart: Y is the chosen set or the mean. An open model has no price; with the box ticked it stands at 0.
@@ -204,7 +207,9 @@
       if (typeof row.usd_per_hour === "number" && row.usd_per_hour > 0) return row.usd_per_hour;
       return showOpen.checked && row.category === "open" ? 0 : null;
     },
-    question: () => PRICE_QUESTION + (showOpen.checked ? ", והם מוצגים כאן במחיר אפס, בלי עלות המחשוב." : "; אפשר להציג אותם במחיר אפס."),
+    question: () => (showOpen.checked
+      ? tr("השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב, והם מוצגים כאן במחיר אפס, בלי עלות המחשוב.")
+      : tr("השוואת שירותי תמלול מסחריים לפי מחיר לשעת הקלטה ושיעור השגיאות. עלות ההפעלה של מודלים פתוחים תלויה בתשתית המחשוב; אפשר להציג אותם במחיר אפס.")),
     questionBox: document.getElementById("chart-question"),
     setName: () => "",
   };
@@ -249,7 +254,7 @@
   // In the latency chart every model is real-time, so the mark is left out.
   function shortNames(rows, markLive = true) {
     // A real-time version keeps a short mark, so it does not take the name of its batch version.
-    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, markLive ? " · זמן אמת" : "").replace(/\s*\([^)]*\)/g, "").trim());
+    const bare = rows.map((r) => r.name.replace(/\s*\((real-time|streaming)\)/, markLive ? " · " + tr("זמן אמת") : "").replace(/\s*\([^)]*\)/g, "").trim());
     return new Map(rows.map((r, i) => [r, bare.filter((b) => b === bare[i]).length > 1 ? r.name : bare[i]]));
   }
 
@@ -272,13 +277,13 @@
 
     box.textContent = "";
     const W = 860, H = 520, m = { top: 20, right: 24, bottom: 56, left: 64 };
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "גרף פיזור של דיוק מול " + X_TITLES[axis] }, box);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": tr("גרף פיזור של דיוק מול {x}", { x: X_TITLES[axis] }) }, box);
     svg.setAttribute("direction", "ltr");
     const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
 
     if (!points.length) {
-      el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "empty-msg", direction: "rtl" }, svg,
-        "אין עדיין מודלים עם נתונים לשני הצירים האלה.");
+      el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "empty-msg", direction: DIR }, svg,
+        tr("אין עדיין מודלים עם נתונים לשני הצירים האלה."));
       return;
     }
 
@@ -320,11 +325,12 @@
       el("line", { class: "axis-break", x1: bx, x2: bx, y1: m.top, y2: by }, grid);
       el("path", { class: "axis-break-mark", d: `M${bx - 7},${by + 6} l6,-12 M${bx - 1},${by + 6} l6,-12` }, axes);
     }
-    el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: "rtl" }, svg, X_TITLES[axis] + (!setName ? "" : " · " + setName));
-    el("text", { x: 16, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
-      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, "WER, באחוזים" + (c.yName?.() ? " · " + c.yName() : "") + " ← מדויק יותר");
-    el("text", { x: m.left + zeroBand + 8, y: m.top + ph - 8, class: "better", direction: "rtl", "text-anchor": "end" }, svg,
-      "↙ כאן הטובים ביותר");
+    el("text", { x: m.left + pw / 2, y: H - 12, "text-anchor": "middle", class: "axis-title", direction: DIR }, svg, X_TITLES[axis] + (!setName ? "" : " · " + setName));
+    el("text", { x: 16, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: DIR,
+      transform: `rotate(-90 16 ${m.top + ph / 2})` }, svg, tr("WER, באחוזים{set} ← מדויק יותר", { set: c.yName?.() ? " · " + c.yName() : "" }));
+    // Starts just right of the free-models band, whichever way the text runs.
+    el("text", { x: m.left + zeroBand + 8, y: m.top + ph - 8, class: "better", direction: DIR, "text-anchor": DIR === "rtl" ? "end" : "start" }, svg,
+      tr("↙ כאן הטובים ביותר"));
 
     // Best-so-far line: the models no other model beats on both axes.
     const sorted = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
@@ -339,8 +345,8 @@
     points.forEach((p) => {
       const g = el("g", {}, svg);
       el("circle", { class: "pt " + p.r.category, cx: sx(p.x), cy: sy(p.y), r: 6 }, g);
-      const xText = axis !== "price" ? p.x.toFixed(2) + " שניות"
-        : p.x === 0 ? "$0, בלי עלות המחשוב" : "$" + p.x.toFixed(2) + " לשעת הקלטה";
+      const xText = axis !== "price" ? tr("{n} שניות", { n: p.x.toFixed(2) })
+        : p.x === 0 ? tr("$0, בלי עלות המחשוב") : tr("${n} לשעת הקלטה", { n: p.x.toFixed(2) });
       el("title", {}, g, `${p.r.name} · ${CAT_NAMES[p.r.category]}\nWER ${(p.y * 100).toFixed(1)}% · ${xText}`);
       p.cx = sx(p.x); p.cy = sy(p.y);
     });
@@ -384,11 +390,11 @@
     const rt = /\((real-time|streaming)\)/.test(name);
     let s = name.replace(/\s*\((real-time|streaming|requested as [^)]*)\)/g, "").replace(/^.*\//, "").replace(/^ivrit-ai Whisper /, "ivrit-ai ");
     if (s.length > 36) s = s.slice(0, 35) + "…";
-    return s + (rt ? " · זמן אמת" : "");
+    return s + (rt ? " · " + tr("זמן אמת") : "");
   }
 
-  orderSelect.add(new Option("דירוג Elo", "elo"));
-  orderSelect.add(new Option("ממוצע כל מערכי הבדיקה", "avg"));
+  orderSelect.add(new Option(tr("דירוג Elo"), "elo"));
+  orderSelect.add(new Option(tr("ממוצע כל מערכי הבדיקה"), "avg"));
   data.columns.forEach((c) => orderSelect.add(new Option(c.name, c.label)));
 
   function drawDots() {
@@ -404,7 +410,7 @@
     dotsBox.textContent = "";
     if (!models.length) {
       const p = document.createElement("p");
-      p.className = "muted"; p.dir = "rtl"; p.style.padding = "1rem"; p.textContent = "אין מודלים שמתאימים לסינון.";
+      p.className = "muted"; p.dir = DIR; p.style.padding = "1rem"; p.textContent = tr("אין מודלים שמתאימים לסינון.");
       dotsBox.append(p);
       return;
     }
@@ -420,7 +426,7 @@
     const plotRight = m.left + colW * models.length;
     const sy = (v) => m.top + ph - (v / yMax) * ph;
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: 0, direction: "ltr",
-      "aria-label": "שיעור השגיאות של כל מודל בכל מערך בדיקה. אותם מספרים מופיעים בטבלה שמעל. החצים ימינה ושמאלה עוברים בין מודלים." }, dotsBox);
+      "aria-label": tr("שיעור השגיאות של כל מודל בכל מערך בדיקה. אותם מספרים מופיעים בטבלה שמעל. החצים ימינה ושמאלה עוברים בין מודלים.") }, dotsBox);
 
     // Drawn in layers: column hit areas (highlight), then grid, then marks.
     const hits = el("g", {}, svg), grid = el("g", { class: "grid" }, svg), marks = el("g", {}, svg);
@@ -429,10 +435,10 @@
       el("text", { class: "tick", x: m.left - 8, y: sy(t) + 4, "text-anchor": "end" }, svg, Math.round(t * 100) + "%");
     }
     if (overCount) {
-      el("text", { class: "tick", x: m.left - 8, y: m.top - 8, "text-anchor": "end" }, svg, `▲ מעל ${Math.round(yMax * 100)}%`);
+      el("text", { class: "tick", x: m.left - 8, y: m.top - 8, "text-anchor": "end" }, svg, tr("▲ מעל {n}%", { n: Math.round(yMax * 100) }));
     }
-    el("text", { x: 18, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: "rtl",
-      transform: `rotate(-90 18 ${m.top + ph / 2})` }, svg, "WER (נמוך יותר עדיף)");
+    el("text", { x: 18, y: m.top + ph / 2, "text-anchor": "middle", class: "axis-title", direction: DIR,
+      transform: `rotate(-90 18 ${m.top + ph / 2})` }, svg, tr("WER (נמוך יותר עדיף)"));
 
     const spread = Math.min(3.2, (colW - 14) / Math.max(1, sets.length - 1));
     const groups = models.map((r, i) => {
@@ -486,7 +492,7 @@
       const name = document.createElement("strong");
       name.dir = "auto"; name.textContent = r.name;
       const sub = document.createElement("span");
-      sub.className = "muted"; sub.textContent = CAT_NAMES[r.category] + (r.mode === "realtime" ? " · זמן אמת" : "");
+      sub.className = "muted"; sub.textContent = CAT_NAMES[r.category] + (r.mode === "realtime" ? " · " + tr("זמן אמת") : "");
       const dl = document.createElement("dl");
       const add = (label, v, on) => {
         const dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -495,7 +501,7 @@
         dl.append(dt, dd);
       };
       sets.forEach((c) => add(c.name, r.wer[c.label], c.label === order));
-      add("ממוצע", r.avg, order === "avg");
+      add(tr("ממוצע"), r.avg, order === "avg");
       const rankDt = document.createElement("dt"), rankDd = document.createElement("dd");
       rankDt.textContent = "Elo"; rankDd.textContent = typeof r.elo === "number" ? r.elo.toFixed(0) : "—";
       rankDt.classList.toggle("on", order === "elo");
