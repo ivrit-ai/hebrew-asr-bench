@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T20:57:27+00:00",
+  "generated_at": "2026-12-24T08:29:18+00:00",
   "normalizer_sha": "8adb62f294059701",
   "scoring_packages": {
     "openai-whisper": "20250625",
@@ -1094,10 +1094,62 @@
       "engine": "assemblyai_rt_engine.py",
       "category": "commercial",
       "superseded": false,
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "gpu": null,
       "device": null,
       "datasets": {
+        "common_voice_17": {
+          "wer": 0.14574468085106382,
+          "ci95": [
+            0.11662705357198071,
+            0.1809608888221605
+          ],
+          "n_utterances": 260,
+          "n_ref_words": 1880,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 1.564,
+              "p90": 1.564,
+              "n": 1
+            },
+            "speech_to_first_final_s": {
+              "median": 10.174,
+              "p90": 10.174,
+              "n": 1
+            },
+            "finalize_latency_short_s": {
+              "median": 0.547,
+              "p90": 1.1092,
+              "n": 259
+            },
+            "finalize_latency_long_s": {
+              "median": 0.547,
+              "p90": 0.547,
+              "n": 1
+            }
+          },
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-24"
+        },
+        "common_voice_17_clean": {
+          "wer": 0.1173228346456693,
+          "ci95": [
+            0.08914044376262817,
+            0.1471265297020043
+          ],
+          "n_utterances": 186,
+          "n_ref_words": 1270,
+          "timing": null,
+          "hf_id": "ivrit-ai/common-voice-17-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "d8e72a6815818696f82e7620a31a48eadde48b82",
+          "date": "2026-12-24"
+        },
         "fleurs": {
           "wer": 0.17475092720529417,
           "ci95": [
@@ -1201,6 +1253,43 @@
           "split": "test",
           "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
           "date": "2026-12-22"
+        },
+        "hebrew_speech_kan": {
+          "wer": 0.08350717079530638,
+          "ci95": [
+            0.07850278610149483,
+            0.08865352674055943
+          ],
+          "n_utterances": 2000,
+          "n_ref_words": 15340,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "speech_to_first_final_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_short_s": {
+              "median": 1.078,
+              "p90": 1.282,
+              "n": 2000
+            },
+            "finalize_latency_long_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            }
+          },
+          "hf_id": "imvladikon/hebrew_speech_kan",
+          "config": null,
+          "split": "validation",
+          "revision": "e0e3988bc3c78be1f697b21c8feb5b49d55d9faa",
+          "date": "2026-12-23"
         },
         "huji_corpus": {
           "wer": 0.3000060157612946,
@@ -1641,6 +1730,251 @@
           "split": "test",
           "revision": "8ab43d4774a926965ef76c7b5632fa1a1b960bbd",
           "date": "2026-12-16"
+        }
+      }
+    },
+    {
+      "run": "assemblyai-universal-3-6-pro-rt",
+      "model": "universal-3-6-pro",
+      "base_model": "universal-3-6-pro",
+      "display_name": "AssemblyAI Universal-3.6 Pro (real-time)",
+      "prompt_variant": null,
+      "engine": "assemblyai_rt_engine.py",
+      "category": "commercial",
+      "superseded": false,
+      "date": "2026-12-24",
+      "gpu": null,
+      "device": null,
+      "datasets": {
+        "hanna": {
+          "wer": 0.4468906913866358,
+          "ci95": [
+            0.39799087509760456,
+            0.5078163675719288
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.5755,
+              "p90": 1.649,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 11.6605,
+              "p90": 25.737,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 0.984,
+              "p90": 1.1096,
+              "n": 105
+            },
+            "finalize_latency_long_s": {
+              "median": 1.0625,
+              "p90": 1.25,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-24"
+        },
+        "hanna_numbers": {
+          "wer": 0.4264194669756663,
+          "ci95": [
+            0.37592927538470233,
+            0.4840138437224569
+          ],
+          "n_utterances": 151,
+          "n_ref_words": 2589,
+          "timing": null,
+          "hf_id": "ivrit-ai/hanna-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "b585ac4bec9b6e33bacc909d1d0dfa2a7bb9b605",
+          "date": "2026-12-24"
+        },
+        "huji_corpus": {
+          "wer": 0.3043072850869277,
+          "ci95": [
+            0.28339464876268566,
+            0.32755467355916423
+          ],
+          "n_utterances": 30,
+          "n_ref_words": 33246,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.581,
+              "p90": 0.8784,
+              "n": 30
+            },
+            "speech_to_first_final_s": {
+              "median": 2.3685,
+              "p90": 8.6887,
+              "n": 30
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 0.7815,
+              "p90": 1.1736,
+              "n": 30
+            }
+          },
+          "hf_id": "ivrit-ai/huji-corpus-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "eb882f2aa025285be831a0883d9b42651b9814cb",
+          "date": "2026-12-24"
+        },
+        "huji_corpus_polished": {
+          "wer": 0.26066938775510207,
+          "ci95": [
+            0.2375016886477713,
+            0.28712586903465287
+          ],
+          "n_utterances": 30,
+          "n_ref_words": 30625,
+          "timing": null,
+          "hf_id": "ivrit-ai/huji-corpus-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "eb882f2aa025285be831a0883d9b42651b9814cb",
+          "date": "2026-12-24"
+        },
+        "ivrit_ai_eval_d1": {
+          "wer": 0.0697350069735007,
+          "ci95": [
+            0.06231535373050641,
+            0.07763008522784283
+          ],
+          "n_utterances": 17,
+          "n_ref_words": 10038,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.521,
+              "p90": 0.9346,
+              "n": 17
+            },
+            "speech_to_first_final_s": {
+              "median": 6.544,
+              "p90": 36.93,
+              "n": 17
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 1.046,
+              "p90": 1.2468,
+              "n": 17
+            }
+          },
+          "hf_id": "ivrit-ai/eval-d1",
+          "config": null,
+          "split": "test",
+          "revision": "7899b0427df2e1d722c043ac41211ac7da15c737",
+          "date": "2026-12-24"
+        },
+        "ivrit_ai_eval_whatsapp": {
+          "wer": 0.09679587721263724,
+          "ci95": [
+            0.08627497809824583,
+            0.10777025291905958
+          ],
+          "n_utterances": 54,
+          "n_ref_words": 8926,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.51,
+              "p90": 0.8425,
+              "n": 46
+            },
+            "speech_to_first_final_s": {
+              "median": 6.86,
+              "p90": 26.1225,
+              "n": 46
+            },
+            "finalize_latency_short_s": {
+              "median": 1.094,
+              "p90": 1.3734,
+              "n": 8
+            },
+            "finalize_latency_long_s": {
+              "median": 1.148,
+              "p90": 1.297,
+              "n": 46
+            }
+          },
+          "hf_id": "ivrit-ai/eval-whatsapp",
+          "config": null,
+          "split": "test",
+          "revision": "1267f61b95b2ecda9368cd620befbdaf8ad60bd8",
+          "date": "2026-12-24"
+        },
+        "reversim": {
+          "wer": 0.2084487534626039,
+          "ci95": [
+            0.19075186741090017,
+            0.2235374482908159
+          ],
+          "n_utterances": 24,
+          "n_ref_words": 14440,
+          "timing": {
+            "min_clip_s": 10.0,
+            "speech_to_first_text_s": {
+              "median": 0.761,
+              "p90": 0.9538,
+              "n": 24
+            },
+            "speech_to_first_final_s": {
+              "median": 40.355,
+              "p90": 60.2485,
+              "n": 24
+            },
+            "finalize_latency_short_s": {
+              "median": null,
+              "p90": null,
+              "n": 0
+            },
+            "finalize_latency_long_s": {
+              "median": 1.156,
+              "p90": 1.3046,
+              "n": 24
+            }
+          },
+          "hf_id": "ivrit-ai/reversim-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "56ef2b24446d5e4c89c970f66279fb710420caf0",
+          "date": "2026-12-24"
+        },
+        "reversim_hebrew": {
+          "wer": 0.16792641186537363,
+          "ci95": [
+            0.15365187820782725,
+            0.1796879525914147
+          ],
+          "n_utterances": 24,
+          "n_ref_words": 14024,
+          "timing": null,
+          "hf_id": "ivrit-ai/reversim-he-test",
+          "config": null,
+          "split": "test",
+          "revision": "56ef2b24446d5e4c89c970f66279fb710420caf0",
+          "date": "2026-12-24"
         }
       }
     },
