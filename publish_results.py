@@ -4,11 +4,14 @@
     python publish_results.py --results-dir results --stage publish/          # stage only, no upload
     python publish_results.py --results-dir results --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
 
-Staged layout:
-    predictions/<set>/<run>.csv|json   one model on one test set, one row per clip, WER recomputed with the current
-                                       normalizer (as summarize.py does)
-    predictions/<set>.csv              every model on one set: id, reference, then one column of output per run
-    raw/<run>/<set>.csv, run.json      the run's CSVs as evaluate_model.py wrote them
+Staged layout (each text is stored once):
+    references/<set>.csv           one row per clip: the reference, normalized, its word count, the clip length, and
+                                   what summarize.py scores the set on besides (in_clean, second references)
+    predictions/<set>/<run>.csv    one model on one set: prediction, normalized prediction, WER and its counts, recomputed
+                                   with the current normalizer (as summarize.py does); joins references/<set>.csv on id
+    predictions/<set>.csv          every model on one set: id, reference, then one column of output per run
+    raw/<run>/<set>.csv, run.json  the run's CSVs as evaluate_model.py wrote them, without the text columns (timings,
+                                   engine fields, metadata)
     summary.json, models.yaml, pricing.yaml, manifest.json, README.md
 
 The runs are those in summary.json (so not the ones models.yaml marks same_as); without a summary, every run directory.
@@ -17,6 +20,7 @@ The runs are those in summary.json (so not the ones models.yaml marks same_as); 
 import argparse
 import collections
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -28,6 +32,68 @@ import summarize
 
 CLIP_COLUMNS = ["id", "reference", "prediction", "norm_reference", "norm_prediction", "wer", "substitutions",
                 "deletions", "insertions", "ref_words", "audio_duration_s"]
+# The columns of a clip that are the same for every run: they go to references/<set>.csv, once.
+REFERENCE_COLUMNS = ["id", "reference", "norm_reference", "ref_words", "audio_duration_s"]
+RUN_COLUMNS = ["id", "prediction", "norm_prediction", "wer", "substitutions", "deletions", "insertions", "ref_words"]
+# Text columns of the raw CSVs: in references/ and predictions/ already.
+RAW_TEXT_COLUMNS = {"reference_text", "predicted_text", "norm_reference_text", "norm_predicted_text"}
+
+
+# Local paths name the machine's user (C:\Users\<name>, /home/<name>): never published.
+ABSOLUTE_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/)")
+HOME_PREFIX = re.compile(r"^(?:[A-Za-z]:[\\/]Users[\\/][^\\/]+|/home/[^/]+|/Users/[^/]+|/root)(?:[\\/]|$)")
+LEFTOVER_PATH = re.compile(r"[A-Za-z]:(?:\\\\|\\|/)Users|/home/|/root/|/Users/")
+BASENAME_COLUMNS = {"engine", "metadata_path"}
+
+
+def short_path(value: str) -> str:
+    """An absolute path -> its last two parts after the home folder (a/b), so no user name is published."""
+    if not isinstance(value, str) or not ABSOLUTE_PATH.match(value):
+        return value
+    rest = HOME_PREFIX.sub("", value)
+    parts = [p for p in re.split(r"[\\/]", rest) if p and not re.fullmatch(r"[A-Za-z]:", p)]
+    return "/".join(parts[-2:])
+
+
+def strip_paths(obj):
+    """short_path on every string of a JSON value."""
+    if isinstance(obj, dict):
+        return {k: strip_paths(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [strip_paths(v) for v in obj]
+    return short_path(obj)
+
+
+def strip_path_columns(df: pandas.DataFrame) -> pandas.DataFrame:
+    """engine and metadata_path -> the file name (as summarize.py reads them); other paths -> short_path."""
+    df = df.copy()
+    for c in df.columns:
+        if c in BASENAME_COLUMNS:
+            df[c] = df[c].map(lambda v: re.split(r"[\\/]", v)[-1] if isinstance(v, str) else v)
+        elif df[c].dtype == object:
+            df[c] = df[c].map(short_path)
+    return df
+
+
+def check_no_local_paths(stage: Path) -> None:
+    found = []
+    for path in stage.rglob("*"):
+        if path.is_file() and path.suffix in {".csv", ".json", ".md", ".yaml"}:
+            if LEFTOVER_PATH.search(path.read_text(encoding="utf-8")):
+                found.append(str(path.relative_to(stage)))
+    if found:
+        raise RuntimeError(f"local paths left in {len(found)} staged files, e.g. {found[:5]}; nothing was uploaded")
+
+
+def raw_text_column(name: str) -> bool:
+    return name in RAW_TEXT_COLUMNS or (name.startswith("metadata_") and ("text" in name or "transcription" in name))
+
+
+def split_table(table: pandas.DataFrame) -> tuple[pandas.DataFrame, pandas.DataFrame]:
+    """A clip table -> (its reference side, its run side)."""
+    extra_ref = [c for c in table.columns if c.startswith("reference_") or c == "in_clean"]
+    extra_run = [c for c in table.columns if c.startswith("wer_")]
+    return table[REFERENCE_COLUMNS + extra_ref], table[RUN_COLUMNS + extra_run]
 
 
 def summary_runs(results_dir: Path) -> dict[str, dict] | None:
@@ -113,7 +179,7 @@ def clip_table(df: pandas.DataFrame, set_name: str, normalizer, clean: set[str] 
 
 
 def stage_predictions(results_dir: Path, stage: Path, runs: dict[str, dict | None]) -> dict:
-    """predictions/<set>/<run>.csv|json and predictions/<set>.csv. Returns set -> list of runs."""
+    """references/<set>.csv, predictions/<set>/<run>.csv and predictions/<set>.csv. Returns set -> list of runs."""
     normalizer = evaluate_model.HebrewTextNormalizer()
     clean = summarize.load_clean_clips()
     by_set: dict[str, list[tuple[str, pandas.DataFrame]]] = collections.defaultdict(list)
@@ -131,49 +197,46 @@ def stage_predictions(results_dir: Path, stage: Path, runs: dict[str, dict | Non
                 print(f"Warning: skipping {csv}: no reference_text/predicted_text", file=sys.stderr)
                 continue
             table = clip_table(df, csv.stem, normalizer, clean.get(csv.stem))
+            _, run_side = split_table(table)
             out = stage / "predictions" / csv.stem / f"{run}.csv"
             out.parent.mkdir(parents=True, exist_ok=True)
-            table.to_csv(out, index=False, encoding="utf-8")
-            info = model_info(run, meta)
-            total_errors = int((table["substitutions"] + table["deletions"] + table["insertions"]).sum())
-            total_words = int(table["ref_words"].sum())
-            payload = {
-                "dataset": csv.stem,
-                "model": info,
-                "dataset_revision": (
-                    str(df["dataset_revision"].iloc[0]) if "dataset_revision" in df and len(df) else None
-                ),
-                "metric": "WER (fraction): errors / reference words, after normalization",
-                "wer": wer_of(total_errors, total_words),
-                "clips": json.loads(table.to_json(orient="records", force_ascii=False)),
-            }
-            out.with_suffix(".json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
-                                                encoding="utf-8")
+            run_side.to_csv(out, index=False, encoding="utf-8")
             by_set[csv.stem].append((run, table))
 
     for set_name, tables in by_set.items():
-        wide = wide_table(set_name, tables)
+        refs = reference_table(set_name, tables)
+        (stage / "references").mkdir(exist_ok=True)
+        refs.to_csv(stage / "references" / f"{set_name}.csv", index=False, encoding="utf-8")
+        wide = wide_table(refs, tables)
         wide.to_csv(stage / "predictions" / f"{set_name}.csv", index=False, encoding="utf-8")
     return {s: [run for run, _ in tables] for s, tables in sorted(by_set.items())}
 
 
-def wide_table(set_name: str, tables: list[tuple[str, pandas.DataFrame]]) -> pandas.DataFrame:
-    """id, the reference (the most common one if runs disagree), in_clean if known, then one column per run."""
-    ids = sorted(set().union(*(set(t["id"]) for _, t in tables)))
-    refs: dict = collections.defaultdict(collections.Counter)
-    clean: dict = {}
-    for _, t in tables:
-        for i, r in zip(t["id"], t["reference"]):
-            refs[i][r] += 1
-        if "in_clean" in t:
-            clean.update(zip(t["id"], t["in_clean"]))
-    disagree = sum(1 for c in refs.values() if len(c) > 1)
+def reference_table(set_name: str, tables: list[tuple[str, pandas.DataFrame]]) -> pandas.DataFrame:
+    """The reference side of every clip any run has, once. If runs disagree on a clip's reference (a set changed
+    between runs), the most common one is kept, with a warning."""
+    sides = [split_table(t)[0] for _, t in tables]
+    counts: dict = collections.defaultdict(collections.Counter)
+    for side in sides:
+        for i, r in zip(side["id"], side["reference"]):
+            counts[i][r] += 1
+    disagree = sum(1 for c in counts.values() if len(c) > 1)
     if disagree:
-        print(f"Warning: {set_name}: runs disagree on the reference of {disagree} clips; the wide file keeps the "
-              "most common one", file=sys.stderr)
-    wide = pandas.DataFrame({"id": ids, "reference": [refs[i].most_common(1)[0][0] for i in ids]})
-    if clean:
-        wide["in_clean"] = [clean.get(i) for i in ids]
+        print(f"Warning: {set_name}: runs disagree on the reference of {disagree} clips; references/{set_name}.csv "
+              "keeps the most common one", file=sys.stderr)
+    best = {i: c.most_common(1)[0][0] for i, c in counts.items()}
+    rows = {}
+    for side in sides:
+        for row in side.to_dict("records"):
+            if row["id"] not in rows and row["reference"] == best[row["id"]]:
+                rows[row["id"]] = row
+    columns = list(dict.fromkeys(c for side in sides for c in side.columns))
+    return pandas.DataFrame([rows[i] for i in sorted(rows)], columns=columns)
+
+
+def wide_table(refs: pandas.DataFrame, tables: list[tuple[str, pandas.DataFrame]]) -> pandas.DataFrame:
+    """id, the reference, in_clean if known, then one column of output per run."""
+    wide = refs[[c for c in ("id", "reference", "in_clean") if c in refs]].copy()
     for run, t in tables:
         wide[run] = wide["id"].map(dict(zip(t["id"], t["prediction"])))
     return wide
@@ -195,17 +258,21 @@ def stage_results(results_dir: Path, stage: Path) -> dict:
         files = []
         for csv in sorted(run_dir.glob("*.csv")):
             try:
-                pandas.read_csv(csv)
+                pandas.read_csv(csv, nrows=1)
             except Exception as exc:  # noqa: BLE001
                 print(f"Warning: skipping {csv}: {exc}", file=sys.stderr)
                 continue
             out = stage / "raw" / run / csv.name
             out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(csv, out)
+            raw = pandas.read_csv(csv, dtype=str, keep_default_na=False)
+            raw = strip_path_columns(raw.drop(columns=[c for c in raw.columns if raw_text_column(c)]))
+            raw.to_csv(out, index=False, encoding="utf-8")
             files.append(csv.stem)
         if files:
             if (run_dir / "run.json").exists():
-                shutil.copy2(run_dir / "run.json", stage / "raw" / run / "run.json")
+                meta = strip_paths(json.loads((run_dir / "run.json").read_text(encoding="utf-8")))
+                (stage / "raw" / run / "run.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n",
+                                                              encoding="utf-8")
             manifest["runs"][run] = files
             manifest["models"][run] = model_info(run, runs[run])
     manifest["predictions"] = stage_predictions(results_dir, stage, runs)
@@ -214,12 +281,13 @@ def stage_results(results_dir: Path, stage: Path) -> dict:
             shutil.copy2(results_dir / name, stage / name)
     (stage / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (stage / "README.md").write_text(dataset_card(sorted(manifest["predictions"])), encoding="utf-8")
+    check_no_local_paths(stage)
     return manifest
 
 
 def dataset_card(sets: list[str]) -> str:
     configs = "".join(
-        f"- config_name: {s}\n  data_files:\n  - split: test\n    path: predictions/{s}/*.csv\n" for s in sets
+        f"- config_name: {s}\n  data_files:\n  - split: test\n    path: predictions/{s}.csv\n" for s in sets
     )
     return f"""---
 license: cc-by-4.0
@@ -236,27 +304,32 @@ ivrit-ai/hebrew-transcription-leaderboard, now points to the new page.)
 
 ## Files
 
-- `predictions/<set>/<run>.csv` and `.json`: one model on one test set, one row per clip: `id`, `reference`,
-  `prediction`, both texts after normalization, `wer`, `substitutions`, `deletions`, `insertions`, `ref_words` and
-  `audio_duration_s`. WER is recomputed with the benchmark's current normalizer, as on the leaderboard, so it can
-  differ from the `wer` column of the raw files. Sets scored a second way have more columns: `in_clean` (FLEURS and
-  Common Voice: the clips a manual review kept), `reference_polished` (huji_corpus), `reference_hebrew` (reversim) and
-  `reference_numbers` (hanna, numbers as digits; `wer_numbers` counts the fewer errors of the two spellings).
-  The JSON file also names the model, engine and dataset revision.
-- `predictions/<set>.csv`: every model on one set: `id`, `reference`, then one column of output per run.
-- `raw/<run>/<set>.csv` and `run.json`: the files as the harness wrote them, with timings and engine fields.
+Each text is stored once: the references in `references/`, each model's output in `predictions/`, joined on `id`.
+
+- `references/<set>.csv`: one row per clip: `id`, `reference`, `norm_reference` (after the benchmark's normalizer),
+  `ref_words` and `audio_duration_s`. Sets scored a second way have more columns: `in_clean` (FLEURS and Common Voice:
+  the clips a manual review kept), `reference_polished` (huji_corpus), `reference_hebrew` (reversim) and
+  `reference_numbers` (hanna, numbers as digits).
+- `predictions/<set>/<run>.csv`: one model on one set: `id`, `prediction`, `norm_prediction`, `wer`, `substitutions`,
+  `deletions`, `insertions` and `ref_words`, plus `wer_<name>` for each second reference (`wer_numbers` counts the
+  fewer errors of the two spellings). WER is recomputed with the current normalizer, as on the leaderboard, so it can
+  differ from the `wer` column of the raw files; the set's WER is the sum of the errors over the sum of `ref_words`.
+- `predictions/<set>.csv`: every model on one set: `id`, `reference`, `in_clean` where it applies, then one column of
+  output per run.
+- `raw/<run>/<set>.csv` and `run.json`: the harness's own files without their text columns: timings, engine fields,
+  clip metadata, and the model, engine and dataset revision.
 - `summary.json`: the leaderboard numbers (WER with a 95% bootstrap CI per set). `manifest.json` lists each run's
   model, display name, engine and category, and whether it is superseded or archived (no longer on the page).
 - `models.yaml`, `pricing.yaml`: model names and categories, and list prices with their sources.
 
-In the viewer, each set is a config whose rows are the clips of every model on it.
+In the viewer, each set is a config: a row per clip, with every model's output side by side.
 
 ## Credits
 
-The reference texts in `huji_corpus.csv` come from the HUJI Corpus of Spoken Hebrew. For their license see the corpus
+The reference texts in `references/huji_corpus.csv` come from the HUJI Corpus of Spoken Hebrew. For their license see the corpus
 license on the website: https://huji-corpus.huji.ac.il
 
-The reference texts in `reversim.csv` come from the podcast Reversim (https://www.reversim.com), used with permission.
+The reference texts in `references/reversim.csv` come from the podcast Reversim (https://www.reversim.com), used with permission.
 They were transcribed by Ofer Forer.
 """
 

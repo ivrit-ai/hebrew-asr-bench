@@ -367,10 +367,12 @@ vendor's model with the same id isn't mislabelled.
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
 - **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet):
-  `predictions/<set>/<run>.csv|json` (reference, prediction, both normalized, WER and its counts per clip, recomputed
-  with the current normalizer as `summarize.py` does), `predictions/<set>.csv` (every run's output side by side) and the
-  raw run CSVs under `raw/`, for the runs in `summary.json`. It does not upload the `*.responses.jsonl.gz` files, which
-  can hold account details such as upload URLs; they are also gitignored:
+  each text once, for the runs in `summary.json`. `references/<set>.csv` has each clip's reference, normalized, with
+  its word count and second references; `predictions/<set>/<run>.csv` has the prediction, normalized, and WER with its
+  counts, recomputed with the current normalizer as `summarize.py` does; `predictions/<set>.csv` has every run's output
+  side by side; `raw/<run>/` keeps the run CSVs without their text columns, with local paths cut to file names (staging
+  fails if any path is left). About 400 MB. It does not upload the `*.responses.jsonl.gz` files, which can hold account
+  details such as upload URLs; they are also gitignored:
 
 ```bash
 python publish_results.py --stage publish/                                   # stage only
