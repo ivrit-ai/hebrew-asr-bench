@@ -366,7 +366,7 @@ vendor's model with the same id isn't mislabelled.
 - **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
-- **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet):
+- **Per-clip outputs:** in the HF dataset repo [ivrit-ai/hebrew-asr-bench-results](https://huggingface.co/datasets/ivrit-ai/hebrew-asr-bench-results), staged and uploaded by `publish_results.py`:
   each text once, for the runs in `summary.json`. `references/<set>.csv` has each clip's reference, normalized, with
   its word count and second references; `predictions/<set>/<run>.csv` has the prediction, normalized, and WER with its
   counts, recomputed with the current normalizer as `summarize.py` does; `predictions/<set>.csv` has every run's output

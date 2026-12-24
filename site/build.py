@@ -1362,7 +1362,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
 
 
 # Where the per-clip transcriptions are published; the downloads section links there once this is set.
-PREDICTIONS_URL = None
+PREDICTIONS_URL = "https://huggingface.co/datasets/ivrit-ai/hebrew-asr-bench-results"
 
 
 def _csv(header: list[str], lines: list[list]) -> str:
