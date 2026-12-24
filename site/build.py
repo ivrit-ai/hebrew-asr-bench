@@ -8,10 +8,12 @@ Inputs:
     results/summary.json   summarize.py output: WER, CI and timing per run and dataset
     results/models.yaml    read by summarize.py already; not needed here
     results/pricing.yaml   list prices, matched to rows by provider, model id and mode
-    site/datasets.yaml     column order, Hebrew names and status (active / legacy) of each dataset label
+    site/datasets.yaml     column order, Hebrew names, status (active / legacy) of each dataset label
+    site/notes.yaml        remarks on single results, shown under the table
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
 
-Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, the assets, and CNAME if --cname is given.
+Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, results/by-set/<set>.csv|json,
+results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
 The page needs no server: sorting, filtering and the chart run in the browser from data embedded in the page.
 """
 
@@ -19,12 +21,16 @@ import argparse
 import csv
 import datetime as dt
 import difflib
+import hashlib
 import html
 import io
 import json
+import math
 import re
+from urllib.parse import urlparse
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -33,11 +39,13 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 SUPPORTED_SCHEMA = 1
 CATEGORIES = {
-    "open": "קוד פתוח",
-    "commercial": "מסחרי",
-    "audio-llm": "מודל שפה עם אודיו",
+    "open": "מודל פתוח",
+    "commercial": "שירות מסחרי",
+    "audio-llm": "מודל שפה כללי",
 }
 STATUSES = {"active", "legacy"}
+MODES = {"batch": "הקלטות", "realtime": "זמן אמת"}
+PROMPTS = {"empty": "בלי הנחיה", "en": "הנחיה באנגלית", "he": "הנחיה בעברית"}
 # Engine file prefix -> provider name used in pricing.yaml.
 PROVIDERS = {
     "amazon": "aws",
@@ -50,7 +58,33 @@ PROVIDERS = {
     "openai": "openai",
     "soniox": "soniox",
     "speechmatics": "speechmatics",
+    "yoob": "yoob",
 }
+# Where a commercial model links to when results/models.yaml gives it no url: the provider's speech-to-text docs.
+PROVIDER_URLS = {
+    "assemblyai": "https://www.assemblyai.com/docs",
+    "aws": "https://aws.amazon.com/transcribe/",
+    "deepgram": "https://developers.deepgram.com/docs/models-languages-overview",
+    "elevenlabs": "https://elevenlabs.io/speech-to-text",
+    "google-gemini": "https://ai.google.dev/gemini-api/docs/audio",
+    "google-cloud": "https://cloud.google.com/speech-to-text/docs",
+    "openai": "https://developers.openai.com/api/docs/guides/speech-to-text",
+    "soniox": "https://soniox.com/docs",
+    "speechmatics": "https://docs.speechmatics.com/",
+    "yoob": "https://www.yoob.com",
+}
+GITHUB_ICON = (
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 '
+    "3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28"
+    "-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87"
+    ".31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82"
+    ".44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21"
+    '.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>'
+)
+GLOBE_ICON = (
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">'
+    '<circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2.2 2 10.8 0 13M8 1.5c-2 2.2-2 10.8 0 13"/></svg>'
+)
 # WER above this is almost certainly a broken run (wrong language, empty output with many insertions).
 WER_SANITY_MAX = 5.0
 
@@ -77,7 +111,8 @@ def provider_of(engine: str | None) -> str | None:
 def mode_of(category: str, engine: str | None, model: str, timing_seen: bool) -> str:
     if category == "audio-llm":
         return "chat-audio"
-    if timing_seen or (engine and "_rt_" in engine) or (engine == "amazon_transcribe_engine.py" and model == "stream"):
+    # soniox_engine.py runs both modes; CSVs older than the timing columns are recognised by the model id.
+    if timing_seen or (engine and "_rt_" in engine) or model.startswith("stt-rt-") or (engine == "amazon_transcribe_engine.py" and model == "stream"):
         return "realtime"
     return "batch"
 
@@ -103,7 +138,110 @@ def check_wer(value, where: str, errors: list[str]) -> float | None:
     return float(value)
 
 
-def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
+def mean_half_width(row: dict, labels: list[str]) -> float | None:
+    """Approximate half width of the mean's 95% interval, from the per-set intervals (the sets are independent)."""
+    intervals = [row["scores"][label].get("ci95") for label in labels]
+    if not all(intervals):
+        return None
+    return math.sqrt(sum(((hi - lo) / 2) ** 2 for lo, hi in intervals)) / len(intervals)
+
+
+def best_prompt(runs: list[dict], active: list[str]) -> tuple[dict, dict]:
+    """The run of an audio LLM's best prompt, and every prompt's mean WER. One prompt for all the sets, not the best per
+    set: the lowest mean over the active sets, among the prompts that were run on the most of them."""
+
+    def wers(run):
+        return [d["wer"] for label, d in run["datasets"].items() if label in active and d.get("wer") is not None]
+
+    def mean(run):
+        return sum(wers(run)) / len(wers(run)) if wers(run) else None
+
+    ranked = sorted(runs, key=lambda r: (-len(wers(r)), mean(r) if wers(r) else math.inf))
+    return ranked[0], {r["prompt_variant"]: mean(r) for r in runs}
+
+
+# ---------------------------------------------------------------- Elo ratings (Bradley-Terry over set-by-set games)
+
+# A rating of ELO_BASE is a model as strong as the prior's virtual opponent; ELO_SCALE points more means 10:1 odds.
+ELO_BASE, ELO_SCALE = 1000, 400
+
+
+def elo_ratings(rows: list[dict], labels: list[str]) -> dict:
+    """Elo-scale ratings from games between models: on each set, every two models that have it play one game, won by
+    the lower WER (a tie is half a game each). Order does not matter: the ratings are the Bradley-Terry maximum, the
+    fit behind Chatbot Arena's Elo, found by Hunter's MM iterations. Every model also gets one win and one loss against
+    a virtual opponent rated ELO_BASE, a prior that keeps a model that won every game finite and anchors the scale. A
+    model that lacks some sets plays only on the sets it has.
+
+    Returns {"items": [{"row", "elo", "n_sets"}] best first, "n_sets": sets with two models or more}."""
+    k = len(rows)
+    wins = [0.0] * k
+    games = [[0] * k for _ in range(k)]
+    n_sets = [0] * k
+    used = 0
+    for label in labels:
+        have = [i for i in range(k) if label in rows[i]["scores"]]
+        if len(have) < 2:  # one model alone on a set plays no game
+            continue
+        used += 1
+        for i in have:
+            n_sets[i] += 1
+        for a, i in enumerate(have):
+            for j in have[a + 1 :]:
+                wi, wj = rows[i]["scores"][label]["wer"], rows[j]["scores"][label]["wer"]
+                games[i][j] += 1
+                games[j][i] += 1
+                wins[i] += 1.0 if wi < wj else 0.5 if wi == wj else 0.0
+                wins[j] += 1.0 if wj < wi else 0.5 if wi == wj else 0.0
+    strength = [1.0] * k
+    for _ in range(10000):
+        new = []
+        for i in range(k):
+            denom = 2 / (strength[i] + 1) + sum(games[i][j] / (strength[i] + strength[j]) for j in range(k) if games[i][j])
+            new.append((wins[i] + 1) / denom)
+        done = max(abs(math.log(a / b)) for a, b in zip(new, strength)) < 1e-10 if k else True
+        strength = new
+        if done:
+            break
+    items = [
+        {"row": rows[i], "elo": ELO_BASE + ELO_SCALE * math.log10(strength[i]), "n_sets": n_sets[i]}
+        for i in range(k)
+        if n_sets[i]
+    ]
+    items.sort(key=lambda it: (-it["elo"], -it["n_sets"], it["row"]["name"]))
+    return {"items": items, "n_sets": used}
+
+
+def device_kind(run: dict) -> tuple | None:
+    """("cpu" or "cuda", hardware name) of a local real-time run; None for other runs."""
+    device = run.get("device")
+    if not device:
+        return None
+    return (str(device.get("device") or "").split(":")[0], device.get("hardware"))
+
+
+def newer(a: dict, b: dict) -> bool:
+    return (a.get("date") or "", a["run"]) > (b.get("date") or "", b["run"])
+
+
+def device_label(device: dict) -> str:
+    kind = "GPU" if str(device.get("device") or "").startswith("cuda") else "CPU"
+    hardware = device.get("hardware")
+    return f"{kind} · {hardware}" if hardware else kind
+
+
+def device_lines(runs: dict[tuple, dict] | None) -> list[dict] | None:
+    """Latency per device of a local real-time model, GPU first; None unless it ran on more than one device."""
+    if not runs or len(runs) < 2:
+        return None
+    lines = []
+    for kind, run in sorted(runs.items(), key=lambda kv: (kv[0][0] != "cuda", kv[0][1] or "")):
+        timing = {label: d["timing"] for label, d in run.get("datasets", {}).items() if d.get("timing")}
+        lines.append({"label": device_label(run["device"]), "streams": run["device"].get("streams"), "timing": timing})
+    return lines
+
+
+def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None = None) -> dict:
     """Turn summary.json into rows and columns for the page. Raises BuildError listing every problem found."""
     errors: list[str] = []
     if summary.get("schema_version") != SUPPORTED_SCHEMA:
@@ -118,21 +256,48 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
     price_entries = pricing.get("entries") or []
     rows = []
 
-    # Plain runs. Audio-LLM prompt variants are shown once, as their aggregate, below.
+    all_labels = {label for run in summary.get("runs", []) for label in run.get("datasets", {})}
+    # Includes active sets that no run has yet: otherwise the mean would silently cover fewer sets.
+    active = [label for label, cfg in datasets_cfg.items() if (cfg or {}).get("status", "active") == "active"]
+    active += sorted(all_labels - set(datasets_cfg))
+
     latest: dict[tuple, dict] = {}
+    # A local real-time model run on several devices: one row, with the latency of each device's latest run.
+    by_device: dict[tuple, dict[tuple, dict]] = {}
     for run in summary.get("runs", []):
-        if run.get("prompt_variant") is not None:
-            continue
-        key = (run.get("base_model"), run.get("engine"))
-        if key in latest:
+        key = (run.get("base_model"), run.get("engine"), run.get("prompt_variant"))
+        runs = by_device.setdefault(key, {})
+        kind = device_kind(run)
+        if kind and kind not in runs:
+            pass  # a run on another device is expected: it gets its own line in the latency table
+        elif key in latest:
             print(f"Warning: {key[0]} ({key[1]}) has several runs; showing the latest", file=sys.stderr)
+        if kind and (kind not in runs or newer(run, runs[kind])):
+            runs[kind] = run
         if key not in latest or (run.get("date") or "", run["run"]) > (
             latest[key].get("date") or "",
             latest[key]["run"],
         ):
             latest[key] = run
 
-    for run in latest.values():
+    # An audio LLM has one run per prompt and one row, its best prompt's.
+    prompts: dict[tuple, list[dict]] = {}
+    for (model, engine, variant), run in latest.items():
+        if variant is not None:
+            prompts.setdefault((model, engine), []).append(run)
+    chosen = [(run, None) for (_, _, variant), run in latest.items() if variant is None]
+    chosen += [best_prompt(runs, active) for runs in prompts.values()]
+    # An audio LLM's notes may be keyed by any of its prompt runs: the row is whichever prompt wins, which can change.
+    siblings = {run["run"]: runs for runs in prompts.values() for run in runs}
+
+    def notes_of(run: dict) -> dict:
+        merged = {}
+        for r in siblings.get(run["run"], [run]):
+            merged.update((notes or {}).get(r["run"]) or {})
+        merged.update((notes or {}).get(run["run"]) or {})
+        return merged
+
+    for run, prompt_means in chosen:
         category = run.get("category")
         if category not in CATEGORIES:
             errors.append(
@@ -168,44 +333,20 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
                 "model": run["base_model"],
                 "engine": run.get("engine"),
                 "category": category,
+                "superseded": bool(run.get("superseded")),
+                "archived": bool(run.get("archived")),
+                "url": run.get("url"),
                 "mode": mode,
-                "variants": None,
+                "prompt": run.get("prompt_variant"),
+                "prompt_means": prompt_means,
+                "notes": notes_of(run),
                 "date": run.get("date"),
                 "scores": scores,
                 "timing": timing or None,
+                "gpu": run.get("gpu"),
+                "devices": device_lines(by_device.get((run.get("base_model"), run.get("engine"), run.get("prompt_variant")))),
             }
         )
-
-    for agg in summary.get("aggregates", []):
-        category = agg.get("category")
-        if category not in CATEGORIES:
-            errors.append(f"aggregate {agg.get('base_model')}: category {category!r}; add it to results/models.yaml")
-            continue
-        scores = {}
-        for label, d in agg.get("datasets", {}).items():
-            wer = check_wer(d.get("wer_mean"), f"aggregate {agg['base_model']} / {label}", errors)
-            if wer is None:
-                continue
-            scores[label] = {
-                "wer": wer,
-                "range": [d.get("wer_min"), d.get("wer_max")],
-                "n_variants": d.get("n_variants"),
-            }
-        if scores:
-            rows.append(
-                {
-                    "key": "agg:" + agg["base_model"],
-                    "name": agg.get("display_name") or agg["base_model"],
-                    "model": agg["base_model"],
-                    "engine": agg.get("engine"),
-                    "category": category,
-                    "mode": "chat-audio",
-                    "variants": agg.get("variants"),
-                    "date": None,
-                    "scores": scores,
-                    "timing": None,
-                }
-            )
 
     if errors:
         raise BuildError("\n".join(errors))
@@ -221,20 +362,21 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict) -> dict:
                 "label": label,
                 "name": cfg.get("name", label),
                 "hf_id": cfg.get("hf_id"),
+                "url": cfg.get("url"),
                 "status": cfg.get("status", "active"),
                 "hours": cfg.get("hours"),
                 "domain_he": cfg.get("domain_he"),
+                "short_he": cfg.get("short_he"),
+                "credit_he": cfg.get("credit_he"),
+                "timing_default": bool(cfg.get("timing_default")),
                 "replaces": cfg.get("replaces"),
             }
         )
-    # Includes active sets that no run has yet: otherwise the mean would silently cover fewer sets.
-    active = [label for label, cfg in datasets_cfg.items() if (cfg or {}).get("status", "active") == "active"]
-    active += sorted(seen - set(datasets_cfg))
-
     for row in rows:
         have = [row["scores"][label]["wer"] for label in active if label in row["scores"]]
         # A mean over different sets is not comparable, so a row missing an active set gets none.
         row["avg"] = sum(have) / len(have) if active and len(have) == len(active) else None
+        row["avg_half"] = mean_half_width(row, active) if row["avg"] is not None else None
         price = find_price(price_entries, provider_of(row["engine"]), row["model"], row["mode"])
         per_min = price.get("usd_per_audio_minute") if price else None
         row["usd_per_hour"] = round(per_min * 60, 4) if isinstance(per_min, (int, float)) else None
@@ -300,81 +442,375 @@ def word_diff(reference: str, hypothesis: str) -> tuple[str, int]:
             out.append(e(" ".join(hyp[b0:b1])))
         elif op == "insert":
             errors += b1 - b0
-            out.append(f'<ins title="מילה עודפת">{e(" ".join(hyp[b0:b1]))}</ins>')
+            out.append(f'<ins title="מילה שנוספה">{e(" ".join(hyp[b0:b1]))}</ins>')
         elif op == "delete":
             errors += a1 - a0
-            out.append(f'<del title="מילה חסרה">{e(" ".join(ref[a0:a1]))}</del>')
+            out.append(f'<del title="מילה שהושמטה">{e(" ".join(ref[a0:a1]))}</del>')
         else:
             errors += max(a1 - a0, b1 - b0)
             out.append(f'<mark title="במקום: {e(" ".join(ref[a0:a1]))}">{e(" ".join(hyp[b0:b1]))}</mark>')
     return " ".join(out), errors
 
 
-def render_head(columns: list[dict]) -> str:
-    cells = ['<th scope="col" class="rank">#</th>', '<th scope="col" class="name">מודל</th>']
-    for i, col in enumerate(columns):
-        cls = "ds legacy" if col["status"] == "legacy" else "ds"
-        title = col["hf_id"] or col["label"]
-        cells.append(
-            f'<th scope="col" class="{cls}" data-col="{i + 2}"><button type="button" title="{e(title)}">'
-            f'{e(col["name"])}</button></th>'
+def model_url(row: dict) -> str | None:
+    """The model's own page: the url in results/models.yaml, else its Hugging Face repo for an open model with an
+    owner/repo id, else the provider's speech-to-text docs."""
+    if row.get("url"):
+        return row["url"]
+    if row["category"] == "open" and "/" in row["model"]:
+        return "https://huggingface.co/" + "/".join(row["model"].split("/")[:2])
+    return PROVIDER_URLS.get(provider_of(row["engine"]))
+
+
+def model_link(row: dict) -> str:
+    """A small icon link after the model's name: Hugging Face, GitHub, or the website."""
+    url = model_url(row)
+    if not url:
+        return ""
+    host = urlparse(url).netloc
+    if host.endswith("huggingface.co"):
+        icon, label = '<span class="hf" aria-hidden="true">🤗</span>', "דף המודל ב-Hugging Face"
+    elif host.endswith("github.com"):
+        icon, label = GITHUB_ICON, "המודל ב-GitHub"
+    else:
+        icon, label = GLOBE_ICON, "אתר הספק"
+    return f'<a class="model-link" href="{e(url)}" title="{label}" aria-label="{label}: {e(row["name"])}">{icon}</a>'
+
+
+def short_name(name: str) -> str:
+    """Name without the parts the section already says (real-time) or that only matter in the full table."""
+    name = re.sub(r"\s*\((real-time|streaming|requested as [^)]*)\)", "", name)
+    # "(real-time, Hebrew hint)" -> "(Hebrew hint)", "(WhisperLive, real-time)" -> "(WhisperLive)"
+    return re.sub(r"\((?:real-time, )?([^()]*?)(?:, real-time)?\)", r"(\1)", name)
+
+
+def ranking_names(names: list[str]) -> dict[str, str]:
+    """Names for a ranking list: without parenthesised parts (date, base model, author), unless two names would then
+    be the same, as for two releases of one model. The full name is the tooltip."""
+    bare = {n: re.sub(r"\s*\([^)]*\)", "", n).strip() for n in names}
+    seen = Counter(bare.values())
+    return {n: b if seen[b] == 1 else short_name(n) for n, b in bare.items()}
+
+
+def price_text(price: float | None) -> str:
+    return "—" if price is None else f"{price:.2f}"
+
+
+# The ranking lists show this many models; the rest are under "more".
+RANKING_SIZE = 10
+
+
+# The sets whose WER the ranking lists show next to the rating, when they are active.
+RANKING_SETS = ("ivrit_ai_eval_d1", "ivrit_ai_eval_whatsapp", "saspeech", "fleurs_clean")
+
+
+def render_ranking(rows: list[dict], columns: list[dict]) -> str:
+    """Per mode, models ordered by Elo rating over the active sets (see elo_ratings), showing only their WER on
+    RANKING_SETS and a category tag. Models that lack some sets are rated on the sets they have."""
+    current = [r for r in rows if not r["superseded"]]
+    labels = [c["label"] for c in columns]
+    wer_cols = [c for c in columns if c["label"] in RANKING_SETS]
+    parts = []
+    for title, sub, live in (
+        ("תמלול הקלטות", "תמלול של הקלטות קיימות.", False),
+        ("תמלול בזמן אמת", "התמלול מתקבל תוך כדי דיבור.", True),
+    ):
+        rated = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)
+        items = rated["items"]
+        if not items:
+            continue
+        names = ranking_names([it["row"]["name"] for it in items])
+
+        def item(n: int, it: dict) -> str:
+            row = it["row"]
+            wers = "".join(
+                f'<span class="rk-wer">{pct(row["scores"][c["label"]]["wer"]) if c["label"] in row["scores"] else "—"}</span>'
+                for c in wer_cols
+            )
+            return (
+                f'<li class="cat-{row["category"]}" title="{e(row["name"])}">'
+                f'<span class="rk-n">{n + 1}</span>'
+                f'<span class="rk-name"><bdi>{e(names[row["name"]])}</bdi></span>'
+                f'<span class="rk-cat"><span class="rk-tag">{CATEGORIES[row["category"]]}</span></span>{wers}</li>'
+            )
+
+        head = (
+            '<div class="rk-head" aria-hidden="true"><span></span><span>מודל</span><span>סוג המודל</span>'
+            + "".join(f'<span class="rk-wer"><bdi>{e(c["name"])}</bdi></span>' for c in wer_cols)
+            + "</div>"
         )
-    n = len(columns)
-    cells.append(f'<th scope="col" class="ds avg" data-col="{n + 2}"><button type="button">ממוצע</button></th>')
+        body = head + f'<ol class="rk-list">{"".join(item(n, it) for n, it in enumerate(items[:RANKING_SIZE]))}</ol>'
+        if len(items) > RANKING_SIZE:
+            rest = "".join(item(n, it) for n, it in enumerate(items) if n >= RANKING_SIZE)
+            body += (
+                f'<details class="rk-more"><summary>הצגת {len(items) - RANKING_SIZE} מודלים נוספים</summary>'
+                f'<ol class="rk-list" start="{RANKING_SIZE + 1}">{rest}</ol></details>'
+            )
+        note = '<p class="small"><a href="#realtime">השוואת זמני התגובה</a></p>' if live else ""
+        parts.append(
+            f'<div class="rk"><h3>{title}</h3><p class="muted small rk-sub">{sub}</p>'
+            f'<div class="rk-table" style="--wer-cols: {len(wer_cols)}">{body}{note}</div></div>'
+        )
+    if not parts:
+        return '<p class="muted">אין עדיין תוצאות.</p>'
+    return "".join(parts)
+
+
+def render_head(columns: list[dict]) -> str:
+    cells = [
+        '<th scope="col" class="rank">#</th>',
+        '<th scope="col" class="name">מודל</th>',
+        '<th scope="col">סוג המודל</th>',
+        '<th scope="col">אופן התמלול</th>',
+        '<th scope="col" class="ds avg"><button type="button">WER ממוצע</button></th>',
+    ]
+    for col in columns:
+        title = col["hf_id"] or col["url"] or col["label"]
+        sub = f'<span class="th-sub">{e(col["short_he"])}</span>' if col["short_he"] else ""
+        cells.append(
+            f'<th scope="col" class="ds"><button type="button" title="{e(title)}">{e(col["name"])}</button>{sub}</th>'
+        )
     cells.append(
-        f'<th scope="col" class="ds price" data-col="{n + 3}">'
-        '<button type="button" title="מחיר מחירון לשעת אודיו, בדולרים">$ לשעה</button></th>'
+        '<th scope="col" class="ds price"><button type="button" title="מחיר מחירון בדולרים לשעת הקלטה (לא לשעת עיבוד)">$/שעת הקלטה</button></th>'
     )
     return "".join(cells)
 
 
+def tint(wer: float, best: float) -> int:
+    """Cell tint in percent: none for the set's best model, full at three times its WER. Relative to the set, because
+    the sets differ a lot in difficulty."""
+    over = (wer / best - 1) / 2 if best else 1
+    return round(min(max(over, 0), 1) * 45)
+
+
+def mode_key(row: dict) -> str:
+    """What the table and its filter call the mode: a chat model gets a file, so it counts as files."""
+    return "realtime" if row["mode"] == "realtime" else "batch"
+
+
 def render_rows(columns: list[dict], rows: list[dict]) -> str:
+    """Rows of the main table, active sets only: current models, then the ones no longer available, greyed, without a
+    rank or a best-result highlight. The JSON and CSV have the rest."""
+    current = [r for r in rows if not r["superseded"]]
+    rows = current + [r for r in rows if r["superseded"]]
     best = {}
     for col in columns:
-        values = [r["scores"][col["label"]]["wer"] for r in rows if col["label"] in r["scores"]]
+        values = [r["scores"][col["label"]]["wer"] for r in current if col["label"] in r["scores"]]
         best[col["label"]] = min(values) if values else None
-    avgs = [r["avg"] for r in rows if r["avg"] is not None]
-    best_avg = min(avgs) if avgs else None
+    best_avg = min((r["avg"] for r in current if r["avg"] is not None), default=None)
 
     out = []
     for rank, row in enumerate(rows, 1):
-        badges = [f'<span class="badge cat-{row["category"]}">{CATEGORIES[row["category"]]}</span>']
-        if row["mode"] == "realtime":
-            badges.append('<span class="badge rt">זמן אמת</span>')
-        engine = f' title="{e(row["model"])} · {e(row["engine"] or "")}"'
+        gone = row["superseded"]
+        missing = [c["name"] for c in columns if c["label"] not in row["scores"]]
+        mode = mode_key(row)
+        prompt = ""
+        if row["prompt"]:
+            means = " · ".join(f"{PROMPTS.get(k, k)}: {pct(v)}%" for k, v in row["prompt_means"].items())
+            prompt = f'<span class="prompt" title="{e(means)}">{e(PROMPTS.get(row["prompt"], row["prompt"]))}</span>'
+        if row["avg"] is not None:
+            avg = f'<td class="num avg{" best" if row["avg"] == best_avg and not gone else ""}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>'
+        else:
+            why = row["notes"].get("partial")
+            tip = (why + " " if why else "") + "חסר: " + ", ".join(missing)
+            avg = f'<td class="num avg" data-v=""><span class="partial" title="{e(tip)}">תוצאות חלקיות</span></td>'
+        price = row["usd_per_hour"]
         cells = [
-            f'<td class="rank">{rank}</td>',
-            f'<th scope="row" class="name"{engine}><span class="model-name" dir="auto">{e(row["name"])}</span>'
-            f' {"".join(badges)}</th>',
+            f'<td class="rank">{rank if row["avg"] is not None and not gone else ""}</td>',
+            f'<th scope="row" class="name" title="{e(row["model"])} · {e(row["engine"] or "")}">'
+            f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{model_link(row)}{prompt}'
+            + ('<span class="gone-tag">לא זמין עוד</span>' if gone else "")
+            + "</th>",
+            f'<td class="cat cat-{row["category"]}">{CATEGORIES[row["category"]]}</td>',
+            f'<td class="mode">{MODES[mode]}</td>',
+            avg,
         ]
         for col in columns:
             score = row["scores"].get(col["label"])
-            cls = ["num"]
-            if col["status"] == "legacy":
-                cls.append("legacy")
             if not score:
-                cells.append(f'<td class="{" ".join(cls)}" data-v="">—</td>')
+                cells.append('<td class="num" data-v="">—</td>')
                 continue
-            if score["wer"] == best[col["label"]]:
-                cls.append("best")
+            cls = "num best" if score["wer"] == best[col["label"]] and not gone else "num"
+            title, ci = "", ""
             if score.get("ci95"):
                 lo, hi = score["ci95"]
-                note = f"רווח סמך 95%: {pct(lo)}–{pct(hi)} · {score.get('n_utterances') or '?'} קטעים"
-            elif score.get("range"):
-                lo, hi = score["range"]
-                note = f"ממוצע על {score.get('n_variants')} הנחיות; טווח {pct(lo)}–{pct(hi)}"
-            else:
-                note = ""
+                title = f"רווח סמך 95%: {pct(lo)}–{pct(hi)} · {score.get('n_utterances') or '?'} קטעים"
+                ci = f'<span class="ci" dir="ltr">{pct(lo)}–{pct(hi)}</span>'
+            mark = '<a class="note-ref" href="#table-notes" aria-label="הערה">*</a>' if col["label"] in row["notes"] else ""
             cells.append(
-                f'<td class="{" ".join(cls)}" data-v="{num_attr(score["wer"])}" title="{e(note)}">{pct(score["wer"])}</td>'
+                f'<td class="{cls}" style="--tint:{tint(score["wer"], best[col["label"]])}%" '
+                f'data-v="{num_attr(score["wer"])}" title="{e(title)}">{pct(score["wer"])}{mark}{ci}</td>'
             )
-        avg_cls = "num avg best" if row["avg"] is not None and row["avg"] == best_avg else "num avg"
-        cells.append(f'<td class="{avg_cls}" data-v="{num_attr(row["avg"])}">{pct(row["avg"])}</td>')
-        price = row["usd_per_hour"]
-        price_text = "—" if price is None else f"{price:.2f}"
-        cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_text}</td>')
-        out.append(f'<tr data-cat="{row["category"]}" data-mode="{row["mode"]}">' + "".join(cells) + "</tr>")
+        cells.append(f'<td class="num price" data-v="{num_attr(price)}">{price_text(price)}</td>')
+        attrs = ' class="gone" data-gone="1"' if gone else ""
+        out.append(f'<tr data-cat="{row["category"]}" data-mode="{mode}"{attrs}>' + "".join(cells) + "</tr>")
     return "\n".join(out)
+
+
+def render_notes(columns: list[dict], rows: list[dict]) -> str:
+    names = {c["label"]: c["name"] for c in columns}
+    items = [
+        f'<li>* <bdi>{e(row["name"])}</bdi>, {e(names[label])}: {e(text)}</li>'
+        for row in rows
+        for label, text in row["notes"].items()
+        if label in names and label in row["scores"]
+    ]
+    return f'<ul id="table-notes" class="table-notes small">{"".join(items)}</ul>' if items else ""
+
+
+def render_filter(name: str, title: str, options: dict[str, str]) -> str:
+    """A row of buttons of which one is pressed (radio buttons, so the keyboard works)."""
+    buttons = "".join(
+        f'<label><input type="radio" name="{name}" value="{value}"{" checked" if value == "all" else ""}><span>{label}</span></label>'
+        for value, label in {"all": "הכול", **options}.items()
+    )
+    return f'<fieldset class="seg"><legend>{title}</legend><div>{buttons}</div></fieldset>'
+
+
+def timing_sets(columns: list[dict], rows: list[dict]) -> tuple[list[dict], dict | None]:
+    """Columns with latency data for a current real-time model, and the one to show first."""
+    rows = [r for r in rows if r["mode"] == "realtime" and not r["superseded"]]
+    sets = [c for c in columns if any((r["timing"] or {}).get(c["label"]) for r in rows)]
+    return sets, next((c for c in sets if c["timing_default"]), sets[0] if sets else None)
+
+
+def seconds(value: float | None) -> str:
+    return "—" if value is None else f"{value:.2f}" if value < 10 else f"{value:.1f}"
+
+
+def render_realtime(columns: list[dict], rows: list[dict]) -> str:
+    """Latency table: one tbody per test set, since clip length changes these numbers too much to average sets."""
+    sets, default = timing_sets(columns, rows)
+    if not sets:
+        return ""
+    rows = [r for r in rows if r["mode"] == "realtime" and not r["superseded"]]
+
+    bodies = []
+    for col in sets:
+        label, lines = col["label"], []
+        # A model run on more than one device has a line per device, named after the device.
+        entries = [
+            (" · ".join(filter(None, [short_name(r["name"]), d["label"]])), d["timing"], r)
+            for r in rows
+            for d in (r.get("devices") or [{"label": None, "timing": r["timing"]}])
+        ]
+        for name, timing, r in entries:
+            t = (timing or {}).get(label) or {}
+            first, final = t.get("speech_to_first_text_s") or {}, t.get("speech_to_first_final_s") or {}
+            short, long = t.get("finalize_latency_short_s") or {}, t.get("finalize_latency_long_s") or {}
+            end = short if (short.get("n") or 0) >= (long.get("n") or 0) else long
+            note = ""
+            if end.get("n"):
+                note = f'{end["n"]} קטעים {"קצרים מ-10 שניות" if end is short else "של 10 שניות ומעלה"}'
+            cells = [
+                f'<td class="num{" sub" if key == "p90" else ""}" title="{e(title)}">{seconds(stat.get(key))}</td>'
+                for stat, title in (
+                    (first, f'{first["n"]} קטעים של 10 שניות ומעלה' if first.get("n") else ""),
+                    (final, f'{final["n"]} קטעים של 10 שניות ומעלה' if final.get("n") else ""),
+                    (end, note),
+                )
+                for key in ("median", "p90")
+            ]
+            measured = bool(first.get("n") or end.get("n"))
+            order = (not measured, first.get("median") is None, first.get("median") or 0, end.get("median") or 0)
+            lines.append(
+                (
+                    order,
+                    f'<tr><th scope="row" class="name"><bdi>{e(name)}</bdi></th>{"".join(cells)}'
+                    f'<td class="num">{price_text(r["usd_per_hour"])}</td></tr>',
+                )
+            )
+        lines.sort(key=lambda x: x[0])
+        hidden = "" if col is default else " hidden"
+        bodies.append(f'<tbody data-set="{e(label)}"{hidden}>{"".join(line for _, line in lines)}</tbody>')
+
+    options = "".join(
+        f'<option value="{e(c["label"])}"{" selected" if c is default else ""}>{e(c["name"])}'
+        f'{" · " + e(c["short_he"]) if c["short_he"] else ""}</option>'
+        for c in sets
+    )
+    pair = (
+        '<th scope="col" class="ds" title="מחצית מהקטעים תומללו בפרק זמן זה או קצר ממנו">חציון</th>'
+        '<th scope="col" class="ds sub" title="ב-90% מהקטעים זמן התגובה היה קצר מערך זה או שווה לו">אחוזון 90</th>'
+    )
+    return f"""<section id="realtime" class="block wide">
+    <h2>זמני תגובה בזמן אמת</h2>
+    <p class="muted">בשניות, כשההקלטה נשלחת למודל בקצב דיבור רגיל. לכל מערך בנפרד, כי אורך ההקלטות משפיע על הזמנים.</p>
+    <div class="controls"><label>מערך בדיקה <select id="rt-set">{options}</select></label></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="זמני תגובה בזמן אמת"><table id="rt-table">
+      <thead>
+        <tr><th scope="col" rowspan="2" class="name">מודל</th><th scope="colgroup" colspan="2" class="ds">תמלול ראשוני</th>
+        <th scope="colgroup" colspan="2" class="ds">תמלול ראשון שאינו משתנה</th><th scope="colgroup" colspan="2" class="ds">השלמת התמלול</th>
+        <th scope="col" rowspan="2" class="ds">$/שעת הקלטה</th></tr>
+        <tr>{pair * 3}</tr>
+      </thead>
+      {"".join(bodies)}
+    </table></div>
+    <dl class="rt-notes">
+      <div><dt>תמלול ראשוני</dt><dd>מתחילת הדיבור עד הטקסט הראשון, גם אם ישתנה. בקטעים של 10 שניות ומעלה.</dd></div>
+      <div><dt>תמלול ראשון שאינו משתנה</dt><dd>מתחילת הדיבור עד המקטע הראשון שהמודל מסמן כסופי. בקטעים של 10 שניות ומעלה; תלוי באופן שבו כל ספק מחלק את הדיבור.</dd></div>
+      <div><dt>השלמת התמלול</dt><dd>מסוף ההקלטה עד התמלול המלא, בקבוצה הגדולה במערך: קטעים קצרים מ-10 שניות או ארוכים מהן.</dd></div>
+    </dl>
+  </section>"""
+
+
+def speed_text(rtf: float) -> str:
+    """How many times faster than real time, e.g. 227× or 7.6×."""
+    x = 1 / rtf
+    return f"{x:.0f}×" if x >= 10 else f"{x:.1f}×"
+
+
+def hour_text(rtf: float) -> str:
+    """How long an hour of audio takes at this speed."""
+    total = round(rtf * 3600)
+    if total < 60:
+        return f"{max(total, 1)} שניות"
+    return f"{total // 60}:{total % 60:02d} דקות"
+
+
+def render_gpu(rows: list[dict]) -> str:
+    """Speed and memory of the models run on a GPU by scripts/gpu_eval.py, fastest first."""
+    rows = sorted((r for r in rows if r.get("gpu") and not r["superseded"]), key=lambda r: r["gpu"]["rtf"])
+    if not rows:
+        return ""
+    gpus = sorted({r["gpu"]["gpu"] for r in rows})
+    lines = []
+    for r in rows:
+        g = r["gpu"]
+        memory = g.get("peak_gpu_memory_mb")
+        batch = g.get("batch_size")
+        lines.append(
+            f'<tr><th scope="row" class="name"><bdi>{e(r["name"])}</bdi></th>'
+            f'<td class="num"><bdi>{speed_text(g["rtf"])}</bdi></td>'
+            f'<td class="num">{hour_text(g["rtf"])}</td>'
+            f'<td class="num">{"—" if memory is None else f"{memory / 1024:.1f}"}</td>'
+            f'<td class="num">{"—" if batch is None else batch}</td>'
+            + (f'<td class="gpu-name"><bdi>{e(g["gpu"])}</bdi></td>' if len(gpus) > 1 else "")
+            + f'<td class="num">{pct(r["avg"])}</td></tr>'
+        )
+    where = (
+        f"כולם על <bdi>{e(gpus[0])}</bdi> אחד."
+        if len(gpus) == 1
+        else "המודלים נבדקו על כרטיסי מסך שונים, ולכן ההשוואה ביניהם אינה מדויקת."
+    )
+    gpu_head = '<th scope="col" class="ds">כרטיס מסך</th>' if len(gpus) > 1 else ""
+    return f"""<section id="gpu" class="block wide">
+    <h2>מהירות על כרטיס מסך</h2>
+    <p class="muted">מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה. {where}</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="מהירות על כרטיס מסך"><table id="gpu-table">
+      <thead>
+        <tr><th scope="col" class="name">מודל</th><th scope="col" class="ds">מהירות</th>
+        <th scope="col" class="ds">זמן לשעת הקלטה</th><th scope="col" class="ds">זיכרון בשיא (GB)</th>
+        <th scope="col" class="ds">קטעים במקביל</th>{gpu_head}<th scope="col" class="ds">WER ממוצע</th></tr>
+      </thead>
+      <tbody>{"".join(lines)}</tbody>
+    </table></div>
+    <dl class="rt-notes">
+      <div><dt>מהירות</dt><dd>פי כמה התמלול מהיר מאורך ההקלטה: ב-100× שעת הקלטה מתומללת ב-36 שניות, בלי זמן הטעינה.</dd></div>
+      <div><dt>קטעים במקביל</dt><dd>כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.</dd></div>
+      <div><dt>זיכרון בשיא</dt><dd>הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.</dd></div>
+    </dl>
+  </section>"""
 
 
 def render_slices(columns: list[dict], rows: list[dict]) -> str:
@@ -395,7 +831,7 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
                 continue
             cells = "".join(f'<td class="num">{pct(slices[n]["wer"]) if n in slices else "—"}</td>' for n in names)
             body.append(
-                f'<tr data-cat="{row["category"]}" data-mode="{row["mode"]}"><th scope="row" class="name"><span dir="auto">{e(row["name"])}</span></th>{cells}</tr>'
+                f'<tr data-cat="{row["category"]}" data-mode="{mode_key(row)}"><th scope="row" class="name"><span dir="auto">{e(row["name"])}</span></th>{cells}</tr>'
             )
         parts.append(
             f'<h3>{e(col["name"])}</h3><div class="table-wrap"><table class="slices">'
@@ -405,15 +841,67 @@ def render_slices(columns: list[dict], rows: list[dict]) -> str:
         return ""
     return (
         '<section id="slices" class="block"><h2>פילוחים</h2>'
-        '<p class="muted">WER לפי קבוצות בתוך כל סט, כפי ש-summarize.py מחשב אותן.</p>' + "".join(parts) + "</section>"
+        '<p class="muted">שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.</p>' + "".join(parts) + "</section>"
     )
+
+
+def match_outputs(sample: dict, rows: list[dict], order: dict[str, int] | None = None) -> list[tuple[dict, dict]]:
+    """(output, row) for the runs the table shows, in `order` (run key -> place; table order by default). Model ids
+    repeat (batch and real-time, reruns), so an output is matched by its run; by model only if it names no run. Old
+    versions are left out."""
+    by_key = {r["key"]: r for r in rows}
+    by_model = {}
+    for r in rows:
+        by_model.setdefault(r["model"], r)
+    pairs = []
+    for out in sample["outputs"]:
+        if out.get("run") is None:
+            row = by_model.get(out.get("model"))
+        else:  # of an audio LLM's prompts, only the one in the table
+            row = by_key.get(out["run"])
+        if row and not row["superseded"]:
+            pairs.append((out, row))
+    if order is None:
+        order = {r["key"]: i for i, r in enumerate(rows)}
+    end = len(order)
+    return sorted(pairs, key=lambda p: order.get(p[1]["key"], end))
+
+
+def ranking_places(rows: list[dict], labels: list[str]) -> tuple[dict[str, int], dict[str, int]]:
+    """Places in the ranking section's two lists (batch and real-time, each from 0), and in one rating of all the
+    current models: run key -> place. The examples use them, so their labels agree with the ranking."""
+    current = [r for r in rows if not r["superseded"]]
+    by_mode = {}
+    for live in (False, True):
+        items = elo_ratings([r for r in current if (r["mode"] == "realtime") == live], labels)["items"]
+        by_mode.update({it["row"]["key"]: n for n, it in enumerate(items)})
+    overall = {it["row"]["key"]: n for n, it in enumerate(elo_ratings(current, labels)["items"])}
+    return by_mode, overall
+
+
+def featured(pairs: list[tuple[dict, dict]], by_mode: dict[str, int], overall: dict[str, int]) -> dict[int, str]:
+    """Which outputs to show first, by the ranking and not by how they did on the clip: index in pairs -> why."""
+    picks = {}
+    for why, live, test in (
+        ("המודל המסחרי המוביל", False, lambda r: r["category"] == "commercial"),
+        ("המודל הפתוח המוביל", False, lambda r: r["category"] == "open"),
+        ("המוביל בתמלול בזמן אמת", True, lambda r: True),
+    ):
+        fits = [i for i, (_, r) in enumerate(pairs) if r["key"] in by_mode and (r["mode"] == "realtime") == live and test(r)]
+        if fits:
+            picks.setdefault(min(fits, key=lambda i: by_mode[pairs[i][1]["key"]]), why)
+    ranked = sorted((i for i, (_, r) in enumerate(pairs) if r["key"] in overall), key=lambda i: overall[pairs[i][1]["key"]])
+    if ranked:
+        picks.setdefault(ranked[len(ranked) // 2], "אמצע הדירוג")
+        picks.setdefault(ranked[-1], "תחתית הדירוג")
+    return dict(sorted(picks.items()))
 
 
 def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -> str:
     if not samples:
         return ""
     names = {c["label"]: c["name"] for c in columns}
-    order = {row["model"]: i for i, row in enumerate(rows)}
+    by_mode, overall = ranking_places(rows, [c["label"] for c in columns if c["status"] == "active"])
     parts = []
     for sample in samples:
         audio = ""
@@ -421,46 +909,67 @@ def render_samples(samples: list[dict], rows: list[dict], columns: list[dict]) -
             src = sample["audio"] if sample["audio"].startswith("https://") else f"samples/{sample['audio']}"
             audio = (
                 f'<audio controls preload="none" src="{e(src)}"></audio>'
-                f'<p class="muted small">{e(sample["audio_license"])}</p>'
+                f'<p class="muted small credit">{e(sample["audio_license"])}</p>'
             )
         n_ref = max(len(sample["reference"].split()), 1)
-        items = []
-        outputs = sorted(sample["outputs"], key=lambda o: order.get(o.get("model"), len(order)))
-        for out in outputs:
+        pairs = match_outputs(sample, rows, overall)
+        picks = featured(pairs, by_mode, overall)
+
+        def item(i: int, why: str = "") -> str:
+            out, row = pairs[i]
             marked, errors = word_diff(sample["reference"], out.get("text") or "")
-            items.append(
-                f'<li data-cat="{e(out.get("category") or "")}"><div class="out-head"><span dir="auto">{e(out.get("name") or out.get("model"))}</span>'
-                f'<span class="muted small">{errors} שגיאות ב-{n_ref} מילים</span></div>'
-                f'<p class="out-text" dir="rtl">{marked}</p></li>'
+            count = "בלי שגיאות" if not errors else "שגיאה אחת" if errors == 1 else f"{errors} שגיאות"
+            why = f'<span class="why">{why}</span>' if why else ""
+            return (
+                f'<li data-run="{e(row["key"])}" data-name="{e(row["name"])}" data-errors="{errors}" data-order="{i}">'
+                f'<div class="out-head"><span><bdi>{e(row["name"])}</bdi>{why}</span>'
+                f'<span class="muted small">{count}</span></div>'
+                f'<p class="out-text" dir="rtl">{marked or "(לא הוחזר טקסט)"}</p></li>'
             )
+
+        shown = "".join(item(i, why) for i, why in picks.items())
+        rest = [i for i in range(len(pairs)) if i not in picks]
+        if not shown:
+            shown, rest = "".join(item(i) for i in rest), []
+        more = (
+            f'<details class="more"><summary>הצגת {len(rest)} תמלולים נוספים</summary><ol class="outputs">{"".join(item(i) for i in rest)}</ol></details>'
+            if rest
+            else ""
+        )
         parts.append(
             f'<article class="sample"><h3>{e(sample["title"])}</h3>'
             f'<p class="muted small">{e(names.get(sample["dataset"], sample["dataset"]))}'
-            f'{" · קטע " + e(str(sample["clip_id"])) if sample.get("clip_id") is not None else ""}</p>{audio}'
+            f'{" · קטע " + e(str(sample["clip_id"])) if sample.get("clip_id") is not None else ""} · {n_ref} מילים</p>{audio}'
             f'<p class="ref-label">תמלול ידני</p><p class="ref" dir="rtl">{e(sample["reference"])}</p>'
-            f'<ol class="outputs">{"".join(items)}</ol></article>'
+            f'<ol class="outputs">{shown}</ol>{more}</article>'
         )
     return (
-        '<section id="samples" class="block"><h2>דוגמה</h2>'
-        '<p class="muted">מה כל מודל כתב על אותו קטע. <mark>החלפה</mark>, <ins>מילה עודפת</ins> ו<del>מילה חסרה</del> '
-        "מסומנות לעומת התמלול הידני. ההשוואה כאן פשוטה ולא עוברת דרך הנרמול של הבנצ'מרק, "
-        "ולכן מספר השגיאות בה יכול להיות שונה מה-WER בטבלה.</p>" + "".join(parts) + "</section>"
+        '<section id="samples" class="block"><h2>דוגמאות תמלול</h2>'
+        '<p class="muted">האזינו והשוו בין התמלולים. השגיאות מסומנות ביחס לתמלול הידני.</p>'
+        '<p class="muted small diff-key"><mark>מילה שהוחלפה</mark> · <ins>מילה שנוספה</ins> · <del>מילה שהושמטה</del></p>'
+        f'<div id="sample-list">{"".join(parts)}</div>'
+        '<p class="muted small">WER סופר גם הבדלי כתיב שאינם משנים את המשמעות, ולכן אינו מעיד בהכרח על חומרת השגיאות.</p></section>'
     )
+
+
+def duration(hours: float) -> str:
+    """Audio length in words a reader takes in at once: minutes under an hour, hours from there."""
+    if hours < 1:
+        return f"כ-{round(hours * 60)} דקות"
+    return "כשעה" if hours == 1 else f"{hours:g} שעות"
 
 
 def render_sets(columns: list[dict]) -> str:
     items = []
     for col in columns:
-        link = (
-            f'<a href="https://huggingface.co/datasets/{e(col["hf_id"])}" dir="ltr">{e(col["hf_id"])}</a>'
-            if col["hf_id"]
-            else e(col["label"])
-        )
-        hours = f'{col["hours"]:g} שעות' if col["hours"] else ""
-        status = ' <span class="badge">גרסה ישנה</span>' if col["status"] == "legacy" else ""
-        extra = " · ".join(x for x in (col["domain_he"] and e(col["domain_he"]), hours) if x)
+        # url is for a set whose Hugging Face copy is private: readers could not open that link.
+        href, text = (col["url"], "לאתר המקור") if col["url"] else (f'https://huggingface.co/datasets/{col["hf_id"]}', "Hugging Face")
+        link = f'<a href="{e(href)}">{text}</a>' if col["url"] or col["hf_id"] else ""
+        hours = f"משך: {duration(col['hours'])}" if col["hours"] else ""
+        credit = f'מקור: {e(col["credit_he"])}' if col["credit_he"] else ""
+        foot = " · ".join(f'<bdi dir="rtl">{x}</bdi>' for x in (hours, credit, link) if x)
         items.append(
-            f'<li class="{"legacy" if col["status"] == "legacy" else ""}"><strong>{e(col["name"])}</strong>{status} · {link}{" · " + extra if extra else ""}</li>'
+            f'<li><strong>{e(col["name"])}</strong><p>{e(col["domain_he"] or "")}</p><p class="muted small">{foot}</p></li>'
         )
     return "\n".join(items)
 
@@ -477,7 +986,13 @@ def fmt_date(value: str | None) -> str:
 def chart_data(data: dict) -> dict:
     """The fields the chart and the filters need, embedded in the page as JSON."""
     rows = []
+    columns = [c for c in data["columns"] if c["status"] == "active"]
+    # One rating of every current model, batch and real-time together, for the dot plot's default order.
+    rated = elo_ratings([r for r in data["rows"] if not r["superseded"]], [c["label"] for c in columns])
+    elo_of = {it["row"]["key"]: it["elo"] for it in rated["items"]}
     for row in data["rows"]:
+        if row["superseded"]:
+            continue
         timing = {}
         for label, t in (row["timing"] or {}).items():
             timing[label] = {
@@ -488,15 +1003,18 @@ def chart_data(data: dict) -> dict:
             {
                 "name": row["name"],
                 "category": row["category"],
-                "mode": row["mode"],
+                "mode": mode_key(row),
                 "avg": row["avg"],
-                "wer": {label: s["wer"] for label, s in row["scores"].items()},
+                "elo": round(elo_of[row["key"]], 1) if row["key"] in elo_of else None,
+                "wer": {c["label"]: row["scores"][c["label"]]["wer"] for c in columns if c["label"] in row["scores"]},
                 "usd_per_hour": row["usd_per_hour"],
                 "timing": timing,
             }
         )
     return {
-        "columns": [{"label": c["label"], "name": c["name"], "status": c["status"]} for c in data["columns"]],
+        "columns": [{"label": c["label"], "name": c["name"]} for c in columns],
+        "timing_set": (timing_sets(data["columns"], data["rows"])[1] or {}).get("label"),
+        "timing_set_name": (timing_sets(data["columns"], data["rows"])[1] or {}).get("name"),
         "rows": rows,
     }
 
@@ -508,8 +1026,11 @@ def json_for_script(obj) -> str:
 def render_page(
     template: str, data: dict, samples: list[dict], base_url: str, built_at: str, demo: bool = False
 ) -> str:
+    # Archived runs (old checkpoints) are only in the JSON and CSV files.
+    data = {**data, "rows": [r for r in data["rows"] if not r.get("archived")]}
     columns, rows = data["columns"], data["rows"]
-    has_legacy = any(c["status"] == "legacy" for c in columns)
+    shown = [c for c in columns if c["status"] == "active"]
+    categories = {k: v for k, v in CATEGORIES.items() if any(r["category"] == k for r in rows)}
     jsonld = {
         "@context": "https://schema.org",
         "@type": "Dataset",
@@ -530,19 +1051,22 @@ def render_page(
         ],
     }
     replacements = {
-        "{{HEAD_COLS}}": render_head(columns),
-        "{{ROWS}}": render_rows(columns, rows)
-        or f'<tr><td colspan="{len(columns) + 4}" class="empty">אין עדיין תוצאות.</td></tr>',
-        "{{SETS}}": render_sets(columns),
-        "{{SLICES}}": render_slices(columns, rows),
+        "{{RANKING}}": render_ranking(rows, shown),
+        "{{REALTIME}}": render_realtime(columns, rows),
+        "{{GPU}}": render_gpu(rows),
+        "{{HEAD_COLS}}": render_head(shown),
+        "{{ROWS}}": render_rows(shown, rows)
+        or f'<tr><td colspan="{len(shown) + 6}" class="empty">אין עדיין תוצאות.</td></tr>',
+        "{{SETS}}": render_sets(shown),
+        "{{DOWNLOADS}}": render_downloads(columns, rows),
+        "{{NOTES}}": render_notes(shown, rows),
+        "{{SLICES}}": render_slices(shown, [r for r in rows if not r["superseded"]]),
         "{{SAMPLES}}": render_samples(samples, rows, columns),
-        "{{LEGACY_TOGGLE}}": (
-            '<label><input type="checkbox" id="show-legacy"> להציג גרסאות ישנות של סטים</label>' if has_legacy else ""
-        ),
-        "{{N_MODELS}}": str(len(rows)),
-        "{{N_SETS}}": str(sum(1 for c in columns if c["status"] == "active")),
+        "{{CATEGORY_FILTER}}": render_filter("category", "סוג המודל", categories),
+        "{{MODE_FILTER}}": render_filter("mode", "אופן התמלול", MODES),
+        "{{N_MODELS}}": str(sum(1 for r in rows if not r["superseded"])),
+        "{{N_SETS}}": str(len(shown)),
         "{{UPDATED}}": fmt_date(data["summary_generated_at"]),
-        "{{NORMALIZER}}": e(data["normalizer_sha"] or "—"),
         "{{PRICING_DATE}}": fmt_date(data["pricing_retrieved"]),
         "{{BASE_URL}}": e(base_url),
         "{{JSONLD}}": json_for_script(jsonld),
@@ -571,12 +1095,16 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
             "engine": r["engine"],
             "category": r["category"],
             "mode": r["mode"],
-            "prompt_variants": r["variants"],
+            "superseded": r["superseded"],
+            "archived": r.get("archived", False),
+            "prompt": r["prompt"],
+            "wer_mean_by_prompt": r["prompt_means"],
             "wer": {label: s["wer"] for label, s in r["scores"].items()},
             "ci95": {label: s["ci95"] for label, s in r["scores"].items() if s.get("ci95")},
             "wer_mean_over_active_sets": r["avg"],
             "usd_per_audio_hour": r["usd_per_hour"],
             "price_source": r["price_source"],
+            "gpu": r["gpu"],
         }
         for r in rows
     ]
@@ -597,7 +1125,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
-        ["model", "name", "engine", "category", "mode", *[c["label"] for c in columns], "mean", "usd_per_audio_hour"]
+        ["model", "name", "engine", "category", "mode", *[c["label"] for c in columns], "mean", "usd_per_audio_hour", "superseded", "archived"]
     )
     for r in rows:
         writer.writerow(
@@ -606,6 +1134,8 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
             + [
                 f'{r["avg"]:.4f}' if r["avg"] is not None else "",
                 r["usd_per_hour"] if r["usd_per_hour"] is not None else "",
+                str(r["superseded"]).lower(),
+                str(r.get("archived", False)).lower(),
             ]
         )
 
@@ -623,12 +1153,120 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
         "## Ranking by mean WER over " + ", ".join(c["name"] for c in active),
         "",
     ]
-    ranked = [r for r in rows if r["avg"] is not None]
+    ranked = [r for r in rows if r["avg"] is not None and not r["superseded"] and not r.get("archived")]
     for i, r in enumerate(ranked, 1):
         lines.append(f"{i}. {r['name']} ({r['category']}, {r['mode']}): {r['avg'] * 100:.1f}%")
     if not ranked:
         lines.append("No model has results on every active set yet; see the JSON for per-set numbers.")
     return as_json + "\n", buf.getvalue(), "\n".join(lines) + "\n"
+
+
+# Where the per-clip transcriptions are published; the downloads section links there once this is set.
+PREDICTIONS_URL = None
+
+
+def _csv(header: list[str], lines: list[list]) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(header)
+    writer.writerows(lines)
+    return buf.getvalue()
+
+
+def _ci(score: dict) -> tuple:
+    ci = score.get("ci95") or [None, None]
+    return tuple("" if v is None else f"{v:.4f}" for v in ci)
+
+
+def split_files(data: dict) -> dict[str, str]:
+    """results/by-set/<set>.csv|json (every model on one set) and results/by-model/<run>.csv|json (one model on every
+    set), from the same rows as leaderboard.csv. Paths relative to the site root."""
+    columns, rows = data["columns"], data["rows"]
+    files = {}
+    model_fields = ["model", "name", "engine", "category", "mode", "superseded", "archived"]
+    for col in columns:
+        label = col["label"]
+        have = sorted((r for r in rows if label in r["scores"]), key=lambda r: r["scores"][label]["wer"])
+        results = [
+            {
+                **{k: r.get(k, False) for k in model_fields},
+                "wer": r["scores"][label]["wer"],
+                "ci95": r["scores"][label].get("ci95"),
+                "clips": r["scores"][label].get("n_utterances"),
+            }
+            for r in have
+        ]
+        files[f"results/by-set/{label}.json"] = json.dumps(
+            {"dataset": {k: col[k] for k in ("label", "name", "hf_id", "url", "status")}, "metric": "WER (fraction)",
+             "results": results}, ensure_ascii=False, indent=2) + "\n"
+        files[f"results/by-set/{label}.csv"] = _csv(
+            ["model", "name", "engine", "category", "mode", "wer", "ci95_low", "ci95_high", "clips", "superseded", "archived"],
+            [[r["model"], r["name"], r["engine"], r["category"], r["mode"], f'{r["scores"][label]["wer"]:.4f}',
+              *_ci(r["scores"][label]), r["scores"][label].get("n_utterances") or "",
+              str(r["superseded"]).lower(), str(r.get("archived", False)).lower()] for r in have],
+        )
+    names = {c["label"]: c for c in columns}
+    for r in rows:
+        order = [c["label"] for c in columns if c["label"] in r["scores"]]
+        results = [
+            {"dataset": label, "dataset_name": names[label]["name"], "status": names[label]["status"],
+             "wer": r["scores"][label]["wer"], "ci95": r["scores"][label].get("ci95"),
+             "clips": r["scores"][label].get("n_utterances"), "dataset_revision": r["scores"][label].get("revision")}
+            for label in order
+        ]
+        files[f"results/by-model/{r['key']}.json"] = json.dumps(
+            {"model": {k: r.get(k, False) for k in model_fields}, "wer_mean_over_active_sets": r["avg"],
+             "metric": "WER (fraction)", "results": results}, ensure_ascii=False, indent=2) + "\n"
+        files[f"results/by-model/{r['key']}.csv"] = _csv(
+            ["dataset", "dataset_name", "status", "wer", "ci95_low", "ci95_high", "clips", "dataset_revision"],
+            [[label, names[label]["name"], names[label]["status"], f'{r["scores"][label]["wer"]:.4f}',
+              *_ci(r["scores"][label]), r["scores"][label].get("n_utterances") or "",
+              r["scores"][label].get("revision") or ""] for label in order],
+        )
+    return files
+
+
+def render_downloads(columns: list[dict], rows: list[dict]) -> str:
+    """One place with every file: the full table, one file per test set, one per model, and the per-clip outputs."""
+    def pair(path: str) -> str:
+        return f'<a href="{path}.csv" download>CSV</a> · <a href="{path}.json" download>JSON</a>'
+
+    sets = "".join(
+        f'<li><bdi>{e(c["name"])}</bdi>{" (גרסה קודמת)" if c["status"] == "legacy" else ""}: {pair("results/by-set/" + c["label"])}</li>'
+        for c in sorted(columns, key=lambda c: c["status"] != "active")
+    )
+    current = [r for r in rows if not r["superseded"]] + [r for r in rows if r["superseded"]]
+    models = "".join(
+        f'<li><bdi>{e(r["name"])}</bdi>: {pair("results/by-model/" + r["key"])}</li>' for r in current
+    )
+    predictions = (
+        f'<a href="{e(PREDICTIONS_URL)}">ב-Hugging Face</a>, לפי מודל ולפי מערך בדיקה.'
+        if PREDICTIONS_URL
+        else "יפורסמו בקרוב ב-Hugging Face, לפי מודל ולפי מערך בדיקה."
+    )
+    return f"""<section id="downloads" class="block wide">
+    <h2>הורדת התוצאות</h2>
+    <p class="muted">כל הקבצים ב-CSV וב-JSON. שיעור השגיאות בהם הוא שבר: 0.052 הוא 5.2%.</p>
+    <dl class="downloads">
+      <div><dt>כל התוצאות</dt><dd>מודל בכל שורה, מערך בדיקה בכל עמודה, עם ממוצע ומחיר. כולל גרסאות קודמות של מודלים ומערכים, שאינן בממוצע ובדירוג: {pair("leaderboard")}</dd></div>
+      <div><dt>לפי מערך בדיקה</dt><dd>כל המודלים במערך אחד, עם רווח סמך ומספר קטעים.<details><summary>{len(columns)} מערכים</summary><ul>{sets}</ul></details></dd></div>
+      <div><dt>לפי מודל</dt><dd>מודל אחד בכל המערכים, עם רווח סמך ומספר קטעים.<details><summary>{len(current)} מודלים</summary><ul>{models}</ul></details></dd></div>
+      <div><dt>תמלול לכל קטע</dt><dd>התמלול הידני ותמלול המודל לכל הקלטה, עם שיעור השגיאות: {predictions}</dd></div>
+    </dl>
+  </section>"""
+
+
+def versioned_assets(page: str) -> str:
+    """Add ?v=<hash of the file> to every link to a file in assets/, so a browser fetches it again when it changes
+    rather than running a cached copy against the new page."""
+
+    def version(m: re.Match) -> str:
+        path = SITE / m.group(2)
+        if not path.is_file():
+            return m.group(0)
+        return f'{m.group(1)}="{m.group(2)}?v={hashlib.sha256(path.read_bytes()).hexdigest()[:10]}"'
+
+    return re.sub(r'\b(href|src)="(assets/[^"?#]+)"', version, page)
 
 
 def build(
@@ -640,26 +1278,33 @@ def build(
     datasets_path: Path,
     samples_dir: Path,
     demo: bool = False,
+    notes_path: Path = SITE / "notes.yaml",
 ) -> dict:
     if not summary_path.exists():
         raise BuildError(f"{summary_path} not found; run summarize.py first")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    data = collect(summary, load_yaml(datasets_path), load_yaml(pricing_path))
+    data = collect(summary, load_yaml(datasets_path), load_yaml(pricing_path), load_yaml(notes_path))
     samples = load_samples(samples_dir, data["rows"]) if samples_dir.exists() else []
     built_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     base_url = base_url.rstrip("/")
 
     template = (SITE / "template.html").read_text(encoding="utf-8")
-    page = render_page(template, data, samples, base_url, built_at, demo)
+    page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
 
-    if out.exists():
-        shutil.rmtree(out)
-    shutil.copytree(SITE / "assets", out / "assets")
+    # Old files go, their folders stay: in a synced folder (Dropbox on Windows) deleting a folder often fails as "in use".
+    for old in out.rglob("*"):
+        if old.is_file():
+            old.unlink()
+    shutil.copytree(SITE / "assets", out / "assets", dirs_exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
     as_json, as_csv, llms = machine_outputs(data, built_at, base_url)
     (out / "leaderboard.json").write_text(as_json, encoding="utf-8")
     (out / "leaderboard.csv").write_text(as_csv, encoding="utf-8")
     (out / "llms.txt").write_text(llms, encoding="utf-8")
+    for rel, text in split_files(data).items():
+        path = out / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     for sample in samples:
         audio = sample.get("audio")
         if audio and not audio.startswith("https://"):

@@ -5,6 +5,10 @@
 (default @he). Run every variant and report the mean and the range.
 Sampling settings are left at the vendor defaults.
 
+gpt-audio-1.5 returns no text when only text output is requested, so the request asks for text and audio, and the
+transcription is the transcript of the spoken answer. Audio output is most of the cost. The audio itself is dropped
+from the saved response.
+
 Environment: OPENAI_API_KEY.
 """
 
@@ -39,6 +43,20 @@ def clean_llm_output(text: str) -> str:
     if len(text) >= 2 and (text[0], text[-1]) in _QUOTE_PAIRS:
         text = text[1:-1].strip()
     return text
+
+
+def answer_text(message) -> str:
+    """The answer: the transcript of its audio, or the text content if the model sent no audio."""
+    audio = getattr(message, "audio", None)
+    return getattr(audio, "transcript", None) or message.content or ""
+
+
+def drop_audio(response) -> None:
+    """Empty the base64 audio in the response, which would fill the saved responses file."""
+    for choice in response.choices:
+        audio = getattr(choice.message, "audio", None)
+        if audio is not None:
+            audio.data = ""
 
 
 def _as_json(obj):
@@ -89,7 +107,8 @@ def create_app(**kwargs) -> Callable:
         try:
             response = client.chat.completions.create(
                 model=model,
-                modalities=["text"],
+                modalities=["text", "audio"],
+                audio={"voice": "alloy", "format": "mp3"},
                 messages=[{"role": "user", "content": content}],
             )
         except openai.RateLimitError as exc:
@@ -98,14 +117,17 @@ def create_app(**kwargs) -> Callable:
             raise
         transcription_time = time.time() - start_time
 
+        text = answer_text(response.choices[0].message)
+        drop_audio(response)
         extra = {
             "mode": "chat-audio",
             "usage": _as_json(getattr(response, "usage", None)),
             "model_version": getattr(response, "model", None),
-            "raw_chars": len(response.choices[0].message.content or ""),
+            "finish_reason": getattr(response.choices[0], "finish_reason", None),
+            "raw_chars": len(text),
             "raw_response": response,
         }
-        return clean_llm_output(response.choices[0].message.content), transcription_time, extra
+        return clean_llm_output(text), transcription_time, extra
 
     def transcribe(entries):
         if not isinstance(entries, list):

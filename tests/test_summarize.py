@@ -160,6 +160,16 @@ def test_registry_entry_pinned_to_engine(tmp_path):
     assert runs["dg"]["display_name"] == "enhanced" and runs["dg"]["category"] == "unknown"
 
 
+def test_same_as_leaves_the_run_out(tmp_path):
+    (tmp_path / "models.yaml").write_text(
+        "a: {category: commercial}\nb: {category: commercial, engine: x_engine.py, same_as: a}\n", encoding="utf-8"
+    )
+    write_run(tmp_path, "a", "a", "x_engine.py", ROWS)
+    write_run(tmp_path, "b", "b", "x_engine.py", ROWS)
+    write_run(tmp_path, "b-rt", "b", "x_rt_engine.py", ROWS)  # another engine: not covered by the entry
+    assert [r["run"] for r in summarize.build_summary(tmp_path, tmp_path / "models.yaml", resamples=50)["runs"]] == ["a", "b-rt"]
+
+
 def test_bad_csv_is_skipped_not_fatal(results):
     (results / "open" / "broken.csv").write_text("", encoding="utf-8")
     (results / "empty-run").mkdir()
@@ -236,3 +246,131 @@ def test_summary_has_timing_for_real_time_runs_only(results):
     runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
     assert runs["open"]["datasets"]["fleurs"]["timing"]["speech_to_first_text_s"]["n"] == 3
     assert runs["llm-he"]["datasets"]["fleurs"]["timing"] is None
+
+
+def test_second_reference_is_scored_from_the_same_transcripts(results, capsys):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["metadata_text_polished"] = ["אחת שתיים", "ארבע", "שש", "שמונה תשע עשר"]
+    df.to_csv(path, index=False, encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    verbatim, polished = (runs["open"]["datasets"][name] for name in ("fleurs", "fleurs_polished"))
+    assert verbatim["wer"] == pytest.approx(2 / 9) and verbatim["n_ref_words"] == 9
+    assert polished["wer"] == pytest.approx(2 / 7) and polished["n_ref_words"] == 7  # two insertions
+    assert polished["revision"] == "abc123" and polished["timing"] is None
+    assert set(runs["llm-he"]["datasets"]) == {"fleurs"}
+
+
+def test_reference_in_hebrew_letters_is_listed_under_its_own_name(results):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["metadata_text_hebrew"] = df["predicted_text"]
+    df.to_csv(path, index=False, encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(results, results / "models.yaml", resamples=50)["runs"]}
+    datasets = runs["open"]["datasets"]
+    assert set(datasets) == {"fleurs", "fleurs_hebrew"}
+    assert datasets["fleurs"]["wer"] > 0 and datasets["fleurs_hebrew"]["wer"] == 0
+
+
+def test_warns_about_cut_off_transcripts(results, capsys):
+    path = results / "open" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    df["audio_duration"] = [300.0, 300.0, 300.0, 5.0]
+    df["predicted_text"] = ["אחת", "ארבע", "שש", None]  # 1 of 3 words, 1 of 2, all, and a short clip
+    df.to_csv(path, index=False, encoding="utf-8")
+    summarize.build_summary(results, results / "models.yaml", resamples=50)
+    assert "cut off? ids [0]" in capsys.readouterr().err
+
+
+def test_clean_subset_is_scored_on_the_kept_clips_only(tmp_path):
+    rows = [("אחת שתיים", "אחת שתיים"), ("שלוש", "ארבע"), ("חמש שש", "חמש שש")]
+    df = write_run(tmp_path, "r", "m", "x_engine.py", rows)
+    df["metadata_path"] = [r"C:\cache\a.wav", "/root/cache/b.wav", "c.wav"]  # full paths from other machines
+    df.to_csv(tmp_path / "r" / "fleurs.csv", index=False, encoding="utf-8")
+    run = summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0, {"fleurs": {"a.wav", "c.wav"}})
+    assert run["datasets"]["fleurs"]["wer"] == pytest.approx(1 / 5)
+    clean = run["datasets"]["fleurs_clean"]
+    assert clean["wer"] == 0 and clean["n_utterances"] == 2 and clean["n_ref_words"] == 4
+    assert clean["revision"] == "abc123" and clean["timing"] is None
+
+
+def test_no_clean_score_when_a_kept_clip_is_missing(tmp_path, capsys):
+    df = write_run(tmp_path, "r", "m", "x_engine.py", [("אחת", "אחת")])
+    df["metadata_path"] = ["a.wav"]
+    df.to_csv(tmp_path / "r" / "fleurs.csv", index=False, encoding="utf-8")
+    run = summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0, {"fleurs": {"a.wav", "z.wav"}})
+    assert "fleurs_clean" not in run["datasets"]
+    assert "1 of the 2 kept clips are missing" in capsys.readouterr().err
+
+
+def test_hanna_numbers_count_in_words_or_digits(tmp_path, monkeypatch):
+    digits = tmp_path / "digits.tsv"
+    digits.write_text("id\twritten\tdigits\n21.mp3\tעשרים ואחד\t21\n22.mp3\tעשרים ושתיים\t22\n", encoding="utf-8")
+    monkeypatch.setattr(summarize.digit_references, "__defaults__", (digits,))
+    rows = [("עשרים ואחד", "21."), ("עשרים ושתיים", "עשרים ושתיים"), ("שלום", "להתראות")]
+    df = write_run(tmp_path, "r", "m", "x_engine.py", rows)
+    df["metadata_id"] = ["21.mp3", "22.mp3", "a.opus"]
+    df.to_csv(tmp_path / "r" / "hanna.csv", index=False, encoding="utf-8")
+    (tmp_path / "r" / "fleurs.csv").unlink()
+    score = lambda: summarize.summarize_run(tmp_path / "r", {}, evaluate_model.HebrewTextNormalizer(), 50, 0)["datasets"]
+    assert score()["hanna"]["wer"] == pytest.approx(3 / 5)
+    assert score()["hanna_numbers"]["wer"] == pytest.approx(1 / 5) and score()["hanna_numbers"]["n_ref_words"] == 5
+
+    df[:1].to_csv(tmp_path / "r" / "hanna.csv", index=False, encoding="utf-8")  # a listed clip is missing
+    assert set(score()) == {"hanna"}
+
+
+def test_hanna_digits_list_the_number_clips():
+    rows = pandas.read_csv(summarize.HANNA_DIGITS, sep="\t", dtype=str)
+    assert len(rows) == 64 and rows["id"].is_unique
+    numbers = rows[rows["id"].str.endswith(".mp3")]
+    assert list(numbers["digits"] + ".mp3") == list(numbers["id"]) and len(numbers) == 60
+
+
+def test_clean_list_covers_the_suite():
+    kept = summarize.load_clean_clips()
+    assert len(kept["fleurs"]) == 500 and len(kept["common_voice_17"]) == 186
+
+
+def test_gpu_figures_come_from_the_metrics_file(tmp_path):
+    write_run(tmp_path, "gpu-a", "a", "nemo_engine.py", ROWS)
+    write_run(tmp_path, "api", "b", "deepgram_engine.py", ROWS)
+    metrics = {"gpu": "NVIDIA L4", "rtf": 0.0062, "batch_size": 16, "precision": "native", "peak_gpu_memory_mb": 21410,
+               "model_load_time_s": 52.0, "total_audio_s": 60703.1, "datasets": {"fleurs": {}, "saspeech": {}}}
+    (tmp_path / "gpu-a" / "a_metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    runs = {r["run"]: r for r in summarize.build_summary(tmp_path, None, resamples=50)["runs"]}
+    assert runs["api"]["gpu"] is None
+    assert runs["gpu-a"]["gpu"] == {"gpu": "NVIDIA L4", "rtf": 0.0062, "batch_size": 16, "precision": "native",
+                                    "peak_gpu_memory_mb": 21410, "model_load_time_s": 52.0, "audio_s": 60703.1,
+                                    "n_datasets": 2}
+
+
+def test_broken_metrics_file_gives_no_gpu_figures(tmp_path):
+    write_run(tmp_path, "gpu-a", "a", "nemo_engine.py", ROWS)
+    (tmp_path / "gpu-a" / "a_metrics.json").write_text('{"gpu": "NVIDIA L4"}', encoding="utf-8")
+    assert summarize.build_summary(tmp_path, None, resamples=50)["runs"][0]["gpu"] is None
+
+
+def test_local_real_time_run_records_its_device(tmp_path):
+    """sherpa_onnx_rt_engine.py columns: a device block per run and the local latency figures per set."""
+    write_run(tmp_path, "rt-gpu", "zip", "sherpa_onnx_rt_engine.py", ROWS)
+    write_run(tmp_path, "api", "b", "deepgram_engine.py", ROWS)
+    path = tmp_path / "rt-gpu" / "fleurs.csv"
+    df = pandas.read_csv(path)
+    local = pandas.DataFrame({
+        "engine_device": "cuda:0", "engine_hardware": "NVIDIA L4", "engine_num_threads": 2,
+        "engine_token_latency_median_s": [0.8, 0.9, 1.0, 1.1], "engine_token_latency_p90_s": 1.3,
+        "engine_compute_rtf": 0.02, "engine_max_backlog_s": [0.0, 0.01, 0.02, 0.5],
+    })
+    pandas.concat([df, timing_frame().iloc[2:].reset_index(drop=True), local], axis=1).to_csv(path, index=False)
+    meta = json.loads((tmp_path / "rt-gpu" / "run.json").read_text(encoding="utf-8"))
+    meta["datasets"]["fleurs"]["run"] = {"workers": 4}
+    (tmp_path / "rt-gpu" / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    runs = {r["run"]: r for r in summarize.build_summary(tmp_path, None, resamples=50)["runs"]}
+    assert runs["api"]["device"] is None
+    assert runs["rt-gpu"]["device"] == {"device": "cuda:0", "hardware": "NVIDIA L4", "num_threads": 2, "streams": 4}
+    local_stats = runs["rt-gpu"]["datasets"]["fleurs"]["timing"]["local"]
+    assert local_stats["token_latency_median_s"] == {"median": 0.95, "p90": 1.07, "n": 4}
+    assert local_stats["max_backlog_s"]["n"] == 4
+    json.dumps(runs["rt-gpu"])

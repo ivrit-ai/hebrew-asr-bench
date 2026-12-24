@@ -1,0 +1,15 @@
+# Remarks on single results, shown as a * in the table and a line under it: <run directory>: {<dataset label>: <text>}.
+# For a result that is right as measured but needs an explanation. Scores are never changed here.
+# The key `partial` instead explains why a model lacks some sets: it is the tooltip of its "partial results" cell.
+deepgram-nova-3:
+  saspeech: >-
+    בתמלול הקלטות של SASpeech, Deepgram Nova-3 הוסיף ניקוד, הפריד אותיות ברווחים ושגה בכתיב.
+    בחישוב נפרד שבו חוברו האותיות המופרדות, שיעור השגיאות נשאר כ-50%, לעומת 10.5% בתמלול בזמן אמת.
+elevenlabs-scribe_v3:
+  hanna_numbers: >-
+    בקטע 61, ElevenLabs Scribe v3 חזר על המילה "מאוד" 1,016 פעמים. הקטע הזה לבדו מוסיף כ-38 נקודות לשיעור השגיאות
+    במערך.
+openai-gpt-audio-1.5-he:
+  partial: >-
+    נבדק בשני מערכים בלבד. המודל מתמלל רק כשפלט השמע מופעל, וזה מייקר את הבדיקה (כ-260 דולר לכל המערכים וההנחיות),
+    ולעיתים קרובות הוא משיב בשיחה או מסרב במקום לתמלל.

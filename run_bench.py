@@ -14,6 +14,36 @@ from huggingface_hub import HfApi
 from huggingface_hub.errors import GatedRepoError
 
 
+# The suite: (hf_id:split:text_column, HF config, label used for the CSV name)
+DATASETS = [
+    ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
+    ("ivrit-ai/eval-whatsapp:test:text", None, "ivrit_ai_eval_whatsapp"),
+    ("upai-inc/saspeech:test:text", None, "saspeech"),
+    ("google/fleurs:test:transcription", "he_il", "fleurs"),
+    ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
+    # Private copy of the Common Voice 17 test split, which is no longer on the Hub: scripts/build_common_voice.py
+    ("ivrit-ai/common-voice-17-he-test:test:sentence", None, "common_voice_17"),
+    # Private copy of MosheLm/hanna without the clips that can't be scored: scripts/build_hanna.py
+    ("ivrit-ai/hanna-he-test:test:transcript", None, "hanna"),
+    # Phone calls from the HUJI Corpus of Spoken Hebrew, whole conversations: scripts/build_huji_corpus.py
+    ("ivrit-ai/huji-corpus-he-test:test:text", None, "huji_corpus"),
+    # Sections of three Reversim podcast episodes, Hebrew with many English words: scripts/build_reversim.py
+    ("ivrit-ai/reversim-he-test:test:text", None, "reversim"),
+]
+
+
+def select_datasets(labels: str | None) -> list[tuple]:
+    """The DATASETS entries named in a comma-separated list of labels, in its order; all of them for None."""
+    if not labels:
+        return list(DATASETS)
+    by_label = {entry[2]: entry for entry in DATASETS}
+    names = [name.strip() for name in labels.split(",") if name.strip()]
+    unknown = [name for name in names if name not in by_label]
+    if unknown or not names:
+        raise SystemExit(f"Unknown dataset labels {unknown}; known: {', '.join(by_label)}")
+    return [by_label[name] for name in names]
+
+
 def extract_hf_model_path(ds_path: str) -> str:
     return ds_path.split(":")[0]
 
@@ -163,7 +193,10 @@ def main() -> int:
     parser.add_argument("--batch-size", type=str, default="1", help="per transcribe call batch size")
     parser.add_argument("--benchmark-timing", type=int, default=None, metavar="N",
                         help="Run each transcription N times and store all timing results")
+    parser.add_argument("--datasets", default=None, metavar="LABELS",
+                        help="Comma-separated dataset labels to run, in this order (default: all of DATASETS)")
     args = parser.parse_args()
+    datasets = select_datasets(args.datasets)
 
     # Ensure engine script exists
     engine_path = Path(args.engine)
@@ -173,15 +206,6 @@ def main() -> int:
     # Create output directory if it doesn't exist
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # Define dataset configurations as list of tuples
-    datasets = [
-        ("ivrit-ai/eval-d1:test:text", None, "ivrit_ai_eval_d1"),
-        ("ivrit-ai/eval-whatsapp:test:text", None, "ivrit_ai_eval_whatsapp"),
-        ("upai-inc/saspeech:test:text", None, "saspeech"),
-        ("google/fleurs:test:transcription", "he_il", "fleurs"),
-        ("imvladikon/hebrew_speech_kan:validation:sentence", None, "hebrew_speech_kan"),
-    ]
-
     # run.json: what summarize.py needs to build the leaderboard's summary.json
     run_meta_path = os.path.join(args.output_dir, "run.json")
     run_meta = {}

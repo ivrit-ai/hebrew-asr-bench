@@ -14,6 +14,7 @@ requires for correct output are listed in MODEL_SETTINGS and recorded as engine_
 import time
 from typing import Callable
 
+import librosa
 import numpy as np
 import torch
 from transformers import pipeline
@@ -25,6 +26,16 @@ MODEL_SETTINGS = {
     "portal-daf-yomi/whisper-large-v3-turbo": {"chunk_length_s": 10, "return_timestamps": True},
 }
 
+DTYPES = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}
+
+
+def to_rate(audio, target_sr):
+    """Mono float32 at target_sr. The pipeline can resample too, but only with torchaudio installed."""
+    array = np.asarray(audio["array"], dtype=np.float32)
+    if audio["sampling_rate"] != target_sr:
+        array = librosa.resample(array, orig_sr=audio["sampling_rate"], target_sr=target_sr)
+    return array
+
 
 def create_app(**kwargs) -> Callable:
     model_path = kwargs["model_path"]
@@ -32,13 +43,16 @@ def create_app(**kwargs) -> Callable:
     if device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
 
+    # fp16 on GPU unless --precision of scripts/gpu_eval.py says otherwise
+    precision = kwargs.get("precision") or ("fp16" if device.startswith("cuda") else "fp32")
     print(f"Loading transformers ASR pipeline {model_path} on {device}")
     asr = pipeline(
         "automatic-speech-recognition",
         model=model_path,
         device=device,
-        torch_dtype=torch.float16 if device.startswith("cuda") else torch.float32,
+        torch_dtype=DTYPES[precision],
     )
+    target_sr = asr.feature_extractor.sampling_rate
 
     call_kwargs = dict(MODEL_SETTINGS.get(model_path, {}))
     extra = dict(call_kwargs)
@@ -49,10 +63,7 @@ def create_app(**kwargs) -> Callable:
     def transcribe(entries):
         if not isinstance(entries, list):
             entries = [entries]
-        inputs = [
-            {"raw": np.asarray(e["audio"]["array"], dtype=np.float32), "sampling_rate": e["audio"]["sampling_rate"]}
-            for e in entries
-        ]
+        inputs = [{"raw": to_rate(e["audio"], target_sr), "sampling_rate": target_sr} for e in entries]
 
         start_time = time.time()
         outputs = asr(inputs, batch_size=len(inputs), **call_kwargs)

@@ -57,10 +57,17 @@ local = [
     # Real-time engines (*_rt_engine.py) talk to the vendor websockets directly.
     "websockets>=13",
 ]
-nemo = ["nemo_toolkit[asr]"]
+# torch 2.16 removed torch.jit.script, which nemo_toolkit 3.1 uses at import.
+nemo = ["nemo_toolkit[asr]", "torch<2.16"]
 hf-new = ["transformers>=4.57"]
 # kolstream_engine.py (MaorB/embeddinggemma-2-asr-hebrew-english-streaming): the model repo's requirements.txt.
 kolstream = ["torch>=2.5", "transformers>=5.19", "huggingface_hub", "safetensors", "sentencepiece", "soundfile", "soxr", "numpy"]
+# qwen_asr_engine.py: the package pins its own transformers.
+qwen-asr = ["qwen-asr==0.0.6"]
+# gigaam_engine.py: not on PyPI in this version, so pinned to a commit. torchaudio is what the model uses for features.
+gigaam = ["gigaam[torch] @ git+https://github.com/salute-developers/GigaAM.git@323ca6982c2238f9a7dd728e769dce09e1bcb908"]
+# scripts/build_huji_corpus.py: reads the transcripts, which are PDFs.
+huji = [{ include-group = "core" }, "pymupdf"]
 test = [
     { include-group = "core" },
     "pytest",

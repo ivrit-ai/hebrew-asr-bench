@@ -2,36 +2,132 @@
 # Order here is the column order. A label in summary.json that is missing here still gets a column, after these.
 #
 # status: active  - shown
-#         legacy  - hidden unless the reader ticks "show old sets"; use it for a set replaced by a cleaned version
-#                   (add the cleaned set as a new label and point `replaces` at the old one)
+#         legacy  - left out of the page and of the mean, but in leaderboard.json and leaderboard.csv. For a set replaced by
+#                   a cleaned version (add that as a new label and point `replaces` at the old one), a second scoring of
+#                   the same clips, or a new set that few models have been run on: a row missing an active set gets no mean
+# short_he: two or three words under the column name
+# timing_default: the set the real-time table opens with; pick one with many clips of 10 s or more
+# domain_he, credit_he: the description and the source ("מקור:") in the sets section; credit_he names the source first,
+#   then "<role>: <name>" for whoever recorded or transcribed
+# url: where the set links to while its Hugging Face copy is private. Once the copy is public, put it in hf_id instead
 # hours: total audio in the split, shown in the sets section (null if not measured)
 ivrit_ai_eval_d1:
   name: eval-d1
   hf_id: ivrit-ai/eval-d1
   status: active
   hours: 1.4
-  domain_he: פודקאסט שיחתי, שני דוברים
+  domain_he: "17 קטעים בני כחמש דקות מתוך שיחה טבעית בין שני משתתפים בפודקאסט."
+  credit_he: "ivrit.ai"
+  short_he: שיחה בפודקאסט
 ivrit_ai_eval_whatsapp:
   name: eval-whatsapp
   hf_id: ivrit-ai/eval-whatsapp
   status: active
   hours: 1.2
-  domain_he: הקלטות וואטסאפ של מתנדבים
+  domain_he: "54 הודעות קוליות בוואטסאפ, בדיבור חופשי ובתנאי הקלטה יומיומיים."
+  credit_he: "ivrit.ai; הקלטות: מתנדבים"
+  short_he: הודעות קוליות
 saspeech:
   name: SASpeech
   hf_id: upai-inc/saspeech
   status: active
   hours: 3.9
-  domain_he: פודקאסט כלכלה ופוליטיקה
+  domain_he: "2,986 קטעי קריינות של שאול אמסטרדמסקי שהוקלטו באולפן. התמלולים האוטומטיים נבדקו ותוקנו ידנית."
+  credit_he: "SASpeech, Orian Sharoni ואחרים (Interspeech 2023); הקלטות: תאגיד השידור הישראלי"
+  short_he: קריינות באולפן
 fleurs:
-  name: FLEURS
+  name: FLEURS, כל הקטעים
+  hf_id: google/fleurs
+  status: legacy
+  hours: 2.1
+  domain_he: "כל 792 הקטעים בעברית, ללא סינון"
+  short_he: הקראת משפטים
+  timing_default: true
+# The same transcriptions scored on the 500 of 792 clips a manual review kept (scripts/clean_clips.tsv): the others have
+# reading mistakes, weak readers, broken right-to-left text in the reference, or bad audio.
+fleurs_clean:
+  name: FLEURS, מסונן
   hf_id: google/fleurs
   status: active
-  hours: 2.1
-  domain_he: הקראה, התמלולים המקוריים
+  replaces: fleurs
+  hours: 1.3
+  domain_he: "500 משפטים מוקראים מתוך 792 הקטעים בעברית. לאחר האזנה לכל הקטעים הוסרו הקלטות עם טעויות הקראה (135), הקראה חלשה (103), תמלול ידני שכיוון הטקסט בו שבור (51) או שמע פגום (2), ומשפט אחד בלשון מיושנת."
+  credit_he: "Google FLEURS, רישיון CC BY 4.0"
+  short_he: הקראה, מסונן
 hebrew_speech_kan:
   name: כאן
   hf_id: imvladikon/hebrew_speech_kan
   status: active
   hours: 1.7
-  domain_he: תוכן מגוון מערוץ היוטיוב של כאן
+  domain_he: "2,000 קטעים קצרים מסרטוני יוטיוב של כאן, במגוון נושאים ומפי דוברים שונים."
+  credit_he: "imvladikon/hebrew_speech_kan; הקלטות: תאגיד השידור הישראלי"
+  short_he: סרטוני יוטיוב
+# The suite loads a private copy (see README.md), so hf_id is the original, which Mozilla has emptied.
+common_voice_17:
+  name: Common Voice 17, כל הקטעים
+  hf_id: mozilla-foundation/common_voice_17_0
+  status: legacy
+  hours: 0.4
+  domain_he: "כל 260 הקטעים, ללא סינון"
+  short_he: הקראה
+# The 186 of 260 clips a manual review kept (scripts/clean_clips.tsv); most of the others are formal or archaic Hebrew.
+common_voice_17_clean:
+  name: Common Voice 17, מסונן
+  hf_id: mozilla-foundation/common_voice_17_0
+  status: active
+  replaces: common_voice_17
+  hours: 0.3
+  domain_he: "186 מתוך 260 משפטים שהקריאו מתנדבים. לאחר האזנה לכל הקטעים הוסרו 70 משפטים בלשון מיושנת או רשמית מאוד, כדי שהמערך ייצג טוב יותר את העברית של היום, ו-4 משפטים עם טעויות הקראה."
+  credit_he: "Mozilla Common Voice; הקלטות: מתנדבים"
+  short_he: הקראה, מסונן
+# The suite loads a cleaned private copy (see README.md); hf_id is the public source. hours: the cleaned copy.
+hanna:
+  name: חנה ויוסף, מספרים במילים בלבד
+  hf_id: MosheLm/hanna
+  status: legacy
+  hours: 0.5
+  domain_he: "אותן הקלטות, כשמספר נחשב נכון רק אם נכתב במילים"
+  short_he: דיבור ילדים
+# The same transcriptions, where a number is right in words or in digits (scripts/hanna_digits.tsv).
+hanna_numbers:
+  name: חנה ויוסף
+  hf_id: MosheLm/hanna
+  status: active
+  replaces: hanna
+  hours: 0.5
+  domain_he: "91 הודעות קוליות של ילדה בת שש ו-60 הקלטות של ילד בן שש המקריא מספרים. תמלול מספר נחשב נכון הן במילים הן בספרות."
+  credit_he: "MosheLm/hanna, רישיון MIT"
+  short_he: דיבור ילדים
+# One transcription scored against two references, so only one of the two may be active: with both, the same calls would
+# count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
+huji_corpus:
+  name: קורפוס העברית
+  url: https://huji-corpus.huji.ac.il/audio-archive
+  status: active
+  hours: 3.9
+  domain_he: "30 שיחות טלפון בין חברים ובני משפחה, שהוקלטו בשנים 2020–2022 ותומללו מילה במילה, לרבות היסוסים."
+  credit_he: "מיכל מרמורשטיין ואחרים, האוניברסיטה העברית בירושלים"
+  short_he: שיחות טלפון
+huji_corpus_polished:
+  name: קורפוס העברית, בלי היסוסים
+  url: https://huji-corpus.huji.ac.il/audio-archive
+  status: legacy
+  hours: 3.9
+  domain_he: אותן שיחות, בלי היסוסים ומילים קטועות בתמלול
+  short_he: שיחות, תמלול נקי
+# Also one transcription scored against two references: only one of the two may be active.
+reversim:
+  name: רברס עם פלטפורמה
+  url: https://www.reversim.com
+  status: active
+  hours: 1.8
+  domain_he: "24 קטעים מתוך שלושה פרקים (463, 473 ו-475) של פודקאסט העוסק בטכנולוגיה. השיחות כוללות מונחים רבים באנגלית ותומללו ידנית."
+  credit_he: "רברס עם פלטפורמה; תמלול: Ofer Forer"
+  short_he: פודקאסט טכנולוגי
+reversim_hebrew:
+  name: רברס, אנגלית בתעתיק
+  url: https://www.reversim.com
+  status: legacy
+  hours: 1.8
+  domain_he: אותם פרקים, המילים האנגליות בתמלול כתובות באותיות עבריות
+  short_he: אנגלית בתעתיק

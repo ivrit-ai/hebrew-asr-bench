@@ -1,6 +1,13 @@
 # Leaderboard category per model id (the part of --model before any "@variant").
 # category: open | commercial | audio-llm
 # display_name is optional; it defaults to the model id.
+# url (optional): the model's page. Without it the page links an open owner/repo id to Hugging Face and a commercial
+#   model to its provider's docs (PROVIDER_URLS in site/build.py).
+# superseded: true marks a model that can no longer be used (withdrawn, or replaced by a newer version): the page leaves it
+#   out of the rankings and charts, and shows it greyed at the end of the full table.
+# archived: true leaves a run off the page altogether; it stays in leaderboard.json and leaderboard.csv. For old
+#   checkpoints of a model the page already shows.
+# same_as: <model id> leaves a run out of summary.json, because the vendor returned that other model's output.
 # engine (optional) restricts an entry to one engine file: use it for generic ids such as
 # "enhanced" or "fast" that more than one vendor could use.
 # A key "<engine file>::<model id>" wins over the bare id: it lists the same id again for another engine,
@@ -8,16 +15,19 @@
 
 # Commercial ASR APIs
 assemblyai-stt-3-7: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI STT 3.7}
-universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-2}
+# Every universal-2 request of 2026-12-16 was answered by universal-3-5-pro (engine_speech_model in the CSVs).
+universal-2: {category: commercial, engine: assemblyai_engine.py, display_name: AssemblyAI Universal-3.5 Pro}
 enhanced: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Enhanced}
 standard: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Standard}
 melia-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Melia-1}
-oak-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Oak-1 (medical)}
+# In the runs of 2026-12-16/17, oak-1 gave the same words as melia-1 on 6,108 of 6,109 clips, nearly always with identical
+# word times and confidences, though the responses name oak-1. Remove same_as if a later run differs.
+oak-1: {category: commercial, engine: speechmatics_engine.py, display_name: Speechmatics Oak-1 (medical), same_as: melia-1}
 fast: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure fast transcription}
 llm-speech: {category: commercial, engine: azure_fast_transcription_engine.py, display_name: Azure LLM Speech}
 MAI-Transcribe-2.5: {category: commercial}
-chirp_3: {category: commercial, display_name: Google Chirp 3}
-gemini-transcribe-1: {category: commercial, display_name: Gemini Transcribe 1}
+chirp_3: {category: commercial, display_name: Google Chirp 3, url: https://cloud.google.com/speech-to-text/v2/docs/chirp_3-model}
+gemini-transcribe-1: {category: commercial, display_name: Gemini Transcribe 1, url: https://aistudio.google.com/docs/models/gemini-transcribe-1}
 gemini-3.5-transcribe: {category: commercial}
 gpt-transcribe: {category: commercial}
 whisper-1: {category: commercial, display_name: OpenAI whisper-1}
@@ -30,13 +40,14 @@ stt-async-v6: {category: commercial, display_name: Soniox v6}
 
 # Real-time (streaming) APIs: audio sent at real-time pace, latencies in the per-clip results
 stt-rt-v6: {category: commercial, display_name: Soniox v6 (real-time)}
-gpt-live-transcribe: {category: commercial, display_name: OpenAI gpt-live-transcribe (real-time)}
-gpt-realtime-whisper: {category: commercial, display_name: OpenAI gpt-realtime-whisper (real-time)}
+gpt-live-transcribe: {category: commercial, display_name: OpenAI gpt-live-transcribe (real-time), url: https://developers.openai.com/api/docs/guides/realtime-transcription}
+gpt-realtime-whisper: {category: commercial, display_name: OpenAI gpt-realtime-whisper (real-time), url: https://developers.openai.com/api/docs/guides/realtime-transcription}
 scribe_v3_live: {category: commercial, display_name: ElevenLabs Scribe v3 Live (real-time)}
 scribe_v2_realtime: {category: commercial, display_name: ElevenLabs Scribe v2 (real-time)}
-assemblyai-stt-3-7-realtime: {category: commercial, display_name: AssemblyAI STT 3.7 (real-time)}
-assemblyai-stt-3-7-realtime-agent: {category: commercial, display_name: AssemblyAI STT 3.7 agent (real-time)}
-universal-3-6-pro: {category: commercial, engine: assemblyai_rt_engine.py, display_name: AssemblyAI Universal-3.6 Pro (real-time)}
+assemblyai-stt-3-7-realtime: {category: commercial, display_name: AssemblyAI STT 3.7 (real-time), url: https://www.assemblyai.com/docs/speech-to-text/universal-streaming}
+assemblyai-stt-3-7-realtime+he: {category: commercial, display_name: "AssemblyAI STT 3.7 (real-time, Hebrew hint)", url: https://www.assemblyai.com/docs/speech-to-text/universal-streaming}
+assemblyai-stt-3-7-realtime-agent: {category: commercial, display_name: AssemblyAI STT 3.7 agent (real-time), url: https://www.assemblyai.com/docs/speech-to-text/universal-streaming}
+universal-3-6-pro: {category: commercial, engine: assemblyai_rt_engine.py, display_name: AssemblyAI Universal-3.6 Pro (real-time), url: https://www.assemblyai.com/docs/speech-to-text/universal-streaming}
 deepgram_rt_engine.py::nova-3: {category: commercial, display_name: Deepgram Nova-3 (real-time)}
 speechmatics_rt_engine.py::standard: {category: commercial, display_name: Speechmatics Standard (real-time)}
 speechmatics_rt_engine.py::enhanced: {category: commercial, display_name: Speechmatics Enhanced (real-time)}
@@ -45,16 +56,31 @@ speechmatics_rt_engine.py::oak-1: {category: commercial, display_name: Speechmat
 
 # General LLMs that take audio (run with @empty, @en, @he)
 gemini-3.8-flash: {category: audio-llm}
-gpt-audio-1.5: {category: audio-llm}
+gpt-audio-1.5: {category: audio-llm, url: https://developers.openai.com/api/docs/models/gpt-audio-1.5}
 
 # Amazon Transcribe: --model is the mode
 batch: {category: commercial, engine: amazon_transcribe_engine.py, display_name: Amazon Transcribe}
 stream: {category: commercial, engine: amazon_transcribe_engine.py, display_name: Amazon Transcribe (streaming)}
 
 # Open models
-dm15/parakeet-tdt-0.6b-hebrew: {category: open}
+# The bare dm15 id loads the repo's first checkpoint (v1), since NeMo picks <repo name>.nemo; the card recommends v4.
+dm15/parakeet-tdt-0.6b-hebrew: {category: open, display_name: dm15 Parakeet Hebrew v1}
+dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo: {category: open, display_name: dm15 Parakeet Hebrew v4}
+ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, display_name: ivrit-ai Whisper large-v3-turbo}
+ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper large-v3}
 thewh1teagle/parakeet-tdt-0.6b-v3-he: {category: open}
+OzLabs/Caspi-1.7B: {category: open, display_name: Caspi 1.7B (Qwen3-ASR)}
+flowty1/qwen-asr-0.6b-he: {category: open, display_name: Qwen3-ASR 0.6B Hebrew (flowty1)}
+asfberlin/fast-hebrew-asr: {category: open, display_name: GigaAM-He 220M}
+microsoft/VibeVoice-ASR-HF: {category: open, display_name: Microsoft VibeVoice-ASR}
+notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b: {category: open, display_name: Nemotron 3.5 streaming 0.6B Hebrew (notmax123)}
 thewh1teagle/zipformer2-66m-streaming-he: {category: open}
+sherpa_onnx_rt_engine.py::thewh1teagle/zipformer2-66m-streaming-he: {category: open, display_name: zipformer2-66m streaming (real-time)}
+whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (WhisperLive, real-time)}
+whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper large-v3 (WhisperLive, real-time)}
+# The offline reference of the streaming comparison decodes as the leaderboard rows above do: kept out of the summary.
+whisper_reference_engine.py::ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, same_as: ivrit-ai/whisper-large-v3-turbo-ct2}
+whisper_reference_engine.py::ivrit-ai/whisper-large-v3-ct2: {category: open, same_as: ivrit-ai/whisper-large-v3-ct2}
 
 # Hugging Face models added 2026-12 (training-data notes in the README, under "Hugging Face models added 2026-12")
 showf/hebstt-he-v11-ct2: {category: open, display_name: HebSTT he v11 (phone fine-tune of ivrit-ai turbo)}
@@ -62,3 +88,25 @@ Mighty1234/whisper-small-hebrew/ct2: {category: open, display_name: Hebrew Whisp
 portal-daf-yomi/whisper-large-v3-turbo: {category: open, display_name: Portal Daf Yomi Whisper turbo (Talmud)}
 Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching: {category: open, display_name: Hebrish Nemotron 0.6B code-switching}
 MaorB/embeddinggemma-2-asr-hebrew-english-streaming: {category: open, display_name: KolStream (EmbeddingGemma 2 ASR)}
+
+# Models of the first leaderboard, imported from its Hugging Face Space by scripts/import_hf_leaderboard.py
+scribe_v1: {category: commercial, display_name: ElevenLabs Scribe v1, superseded: true}
+gpt-4o-mini-transcribe: {category: commercial}
+google-speech: {category: commercial, display_name: Google Speech-to-Text v1}
+soniox-stt-2026-05: {category: commercial, display_name: Soniox (May 2026), superseded: true}
+yoob-asr-pro-v1: {category: commercial, display_name: Yoob ASR Pro v1, superseded: true}
+yoob-asr-pro-v2: {category: commercial, display_name: Yoob ASR Pro v2}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-04), archived: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-05), archived: true}
+ivrit-ai/whisper-large-v3-turbo-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (2025-02), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250513: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-05), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250403: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-04), archived: true}
+ivrit-ai/whisper-large-v3-ct2-20250209: {category: open, display_name: ivrit-ai Whisper large-v3 (2025-02), archived: true}
+ivrit-ai/faster-whisper-v2-d4: {category: open, display_name: ivrit-ai Whisper v2-d4, archived: true}
+ivrit-ai/faster-whisper-v2-d3-e3: {category: open, display_name: ivrit-ai Whisper v2-d3-e3, archived: true}
+large-v2: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v2, url: https://huggingface.co/openai/whisper-large-v2}
+large-v3: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3, url: https://huggingface.co/openai/whisper-large-v3}
+large-v3-turbo: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3-turbo, url: https://huggingface.co/openai/whisper-large-v3-turbo}
+medium: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper medium, url: https://huggingface.co/openai/whisper-medium}
+small: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper small, url: https://huggingface.co/openai/whisper-small}
+nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}

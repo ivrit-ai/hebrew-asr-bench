@@ -1,6 +1,7 @@
 # hebrew-asr-bench
 
-Evaluation code and results for the [ivrit.ai Hebrew transcription leaderboard](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard).
+Evaluation code and results for the [ivrit.ai Hebrew transcription leaderboard](https://leaderboard.ivrit.ai). It replaces
+the first leaderboard, a [Hugging Face Space](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard).
 
 Moved out of [ivrit-ai/asr-training](https://github.com/ivrit-ai/asr-training) with its history. The text normalizer
 (`HebrewTextNormalizer` in `evaluate_model.py`) is unchanged, so new scores stay comparable with the old ones;
@@ -18,6 +19,8 @@ Dependencies are split into groups (pip >= 25.1 or uv):
 | `nemo` | `nemo_engine.py`; use a separate env |
 | `hf-new` | `transformers_pipeline_engine.py` with models that need a newer transformers; use a separate env |
 | `kolstream` | `kolstream_engine.py` (transformers>=5.19); use a separate env |
+| `qwen-asr` | `qwen_asr_engine.py` (the package pins its own transformers); use a separate env |
+| `gigaam` | `gigaam_engine.py`; use a separate env |
 | `test` | `core` plus pytest |
 
 ```bash
@@ -53,6 +56,11 @@ If a run is interrupted, run the same command again without `--overwrite`: finis
 interrupted one continues from `<dataset>.csv.partial.jsonl`, which holds every clip already transcribed, on the dataset
 revision it began with. This also finishes an interrupted `--overwrite` run; until it is complete, the old CSV stays.
 
+A clip the provider never answers, however often it is sent, counts as a failed transcription: an empty transcript (every
+word an error), with the reason in the `engine_failed` column and no transcription time. Without it the dataset would get
+no CSV, and the model no mean. So far this is two clips, both `chirp_3`: `13701706937244368169.wav` in `fleurs` (a clip the
+manual review rejected, so it is not in `fleurs_clean`) and `HCSH022` in `huji_corpus`. The rows were added by hand.
+
 To try an engine on a few clips first, call `evaluate_model.py` on one dataset:
 
 ```bash
@@ -71,7 +79,7 @@ even with `--batch-size 1`. `tests/test_engines.py` checks this for every engine
 | Engine file | `--model` examples | Credentials |
 | --- | --- | --- |
 | `assemblyai_engine.py` | `assemblyai-stt-3-7`, `universal-2` | `ASSEMBLYAI_API_KEY` |
-| `assemblyai_rt_engine.py` | `assemblyai-stt-3-7-realtime`, `assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro` | `ASSEMBLYAI_API_KEY` |
+| `assemblyai_rt_engine.py` | `assemblyai-stt-3-7-realtime`, `assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro`; `+he` after the id sends a Hebrew hint | `ASSEMBLYAI_API_KEY` |
 | `speechmatics_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
 | `speechmatics_rt_engine.py` | `enhanced`, `standard`, `melia-1`, `oak-1` | `SPEECHMATICS_API_KEY` |
 | `azure_fast_transcription_engine.py` | `fast`, `llm-speech`, `MAI-Transcribe-2.5` | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_ENDPOINT` |
@@ -96,17 +104,40 @@ vendor's websocket and add `ttft_s`, `time_to_first_final_s`, `finalize_latency_
 the API returns them.
 
 For general audio LLMs (Gemini Flash, gpt-audio) the part after `@` picks the prompt: `empty` (audio only), `en` or `he`.
-Run all three and report the mean and the range; sampling settings are left at each vendor's defaults.
+Run all three; the leaderboard shows the prompt with the best mean. Sampling settings are left at each vendor's defaults.
 
 ### Local models
 
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
 - `sherpa_onnx_streaming_engine.py`, `nemotron_asr_engine.py`, `omnilingual_engine.py`: other open models.
-- `nemo_engine.py`: NeMo checkpoints (a Hugging Face id or a local `.nemo` file). Needs the `nemo` group in its own env.
+- `sherpa_onnx_rt_engine.py`: the streaming zipformer2 run live, as ivrit-ai/live-transcribe runs it in the browser:
+  100 ms chunks fed at real-time pace, greedy search, sherpa's endpoint rules. Besides the real-time latency fields it
+  adds `token_latency_*_s` (when each token appeared, minus when its audio was fed), `chunk_compute_*_s`,
+  `compute_rtf`, `max_backlog_s`, `device` and `hardware`. It runs on the CPU, as live-transcribe does. `--device cuda`
+  works with the CUDA build of sherpa-onnx (`scripts/vm_setup_sherpa_rt.sh`) but is not used: onnxruntime runs the
+  int8 operators on the CPU anyway, so on the L4 it was 7× slower than the CPU alone (below). The leaderboard shows
+  one row for it, and a latency line per device if it ever runs on more than one.
+- `whisperlive_rt_engine.py`: a CTranslate2 Whisper model (e.g. `ivrit-ai/whisper-large-v3-turbo-ct2`) run live through
+  collabora/WhisperLive, in-process, with 100 ms frames fed at real-time pace. The harness builds the model and hands it
+  to WhisperLive (float16 on CUDA, Hebrew forced, beam 5), times every inference call, and records each partial and
+  final as an event in the raw response. It adds `n_partials`/`n_finals`/`n_revisions`, `call_compute_*_s`,
+  `compute_rtf`, `max_lag_s` and `dropped_audio_s` (uncommitted audio WhisperLive trimmed from its buffer).
+  `RT_WHISPER_CONFIG` may name a YAML file that changes the settings (`engines/rt_whisper/config.py`). It needs
+  WhisperLive installed from git at a pinned commit, in its own env. It is the first of three frameworks compared in
+  `docs/streaming-whisper-plan.md`.
+- `whisper_reference_engine.py`: the offline reference of that comparison. It decodes as `faster_whisper_engine.py` does
+  (so its WER should match the leaderboard's ivrit-ai Whisper rows), but with the model at a pinned revision, the
+  real-time engines' decode settings and word timestamps, which go into the raw response. `models.yaml` marks it
+  `same_as`, so it never becomes a leaderboard row.
+- `nemo_engine.py`: NeMo checkpoints (a Hugging Face id, `owner/repo/file.nemo` or a local `.nemo` file). Needs the `nemo` group in its own env.
 - `transformers_pipeline_engine.py`: any `automatic-speech-recognition` pipeline model, e.g. TDT or CTC ports, and
   Whisper fine-tunes whose card requires chunked or timestamped decoding (`MODEL_SETTINGS` in the engine).
 - `kolstream_engine.py`: MaorB's EmbeddingGemma 2 transducer. It imports the inference code from the model repo, so
   it runs code downloaded from the Hub; the commit is recorded in `engine_model_revision`. Needs the `kolstream` group.
+
+- `qwen_asr_engine.py`: Qwen3-ASR fine-tunes such as `OzLabs/Caspi-1.7B`. Needs the `qwen-asr` group.
+- `gigaam_engine.py`: `asfberlin/fast-hebrew-asr`. Runs code from the model repo. Needs the `gigaam` group.
+- `vibevoice_engine.py`: `microsoft/VibeVoice-ASR-HF`, about 17 GB of weights. Needs the `hf-new` group.
 
 ### Hugging Face models added 2026-12
 
@@ -117,12 +148,78 @@ account that has been granted access on the model page.
 | --- | --- | --- | --- |
 | `showf/hebstt-he-v11-ct2` | `faster_whisper_engine.py` | `local` | Apache-2.0. Fine-tune of ivrit-ai turbo on ~75 h of private phone audio; run with the same decoding as the other CT2 models (the card suggests `vad_filter=True`, not used here). |
 | `Mighty1234/whisper-small-hebrew/ct2` | `faster_whisper_engine.py` | `local` | The repo's CTranslate2 weights, which its card's scores use (`transformers_engine.py` hears only the first 30 s of a clip). No license on the card. Training data not stated; the card says its evaluation suites were reused during development. |
+| `large-v3`, `large-v3-turbo`, `large-v2`, `medium`, `small` | `faster_whisper_engine.py` | `local` | MIT. OpenAI's own multilingual Whisper weights (the Systran CTranslate2 conversions faster-whisper downloads for these names), the baselines for the Hebrew fine-tunes. List: `scripts/gpu_models_round3.txt`. |
 | `portal-daf-yomi/whisper-large-v3-turbo` | `transformers_pipeline_engine.py` | `hf-new` | Gated, CC-BY-4.0. Talmud fine-tune; 10 s chunks with timestamps, as the card requires. |
 | `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
 | `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
 
 `Ivreet/zpe-hebrew-asr` is not included: its weights are not published (the repo holds only a README), it is used
 through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is not linked from the card.
+
+### Running the GPU models on Google Cloud
+
+`scripts/` runs the local models in `scripts/gpu_models.txt` on one NVIDIA L4 VM and keeps the results in a bucket.
+Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
+
+| Script | Where | What |
+| --- | --- | --- |
+| `upload_to_gcs.sh` | your machine | exports the eval splits (`export_datasets.py`) and uploads them with the code; `--code-only` for code changes |
+| `gcp_create_vm.sh` | your machine | creates the VM, trying several zones; Google stops it after `MAX_RUN_DURATION` (16h) whatever happens |
+| `gcp_copy_token.sh` | your machine | copies only `HF_TOKEN` to the VM |
+| `vm_setup.sh` | VM | one virtualenv per dependency group, and the audio |
+| `run_all_evals.sh` | VM, in tmux | every model in its own process; uploads after each, resumes, then shuts the VM down |
+| `gpu_eval.py` | VM | one model: sorted batches, WER, CER, RTF, peak GPU memory |
+| `result_is_current.py` | VM | used by `run_all_evals.sh`: does a result cover the current datasets? |
+| `aggregate_results.py` | anywhere | comparison table (Markdown and CSV), ranked by the mean WER over all the datasets |
+
+- `run_all_evals.sh` takes `--dry-run` (20 clips per model, in its own folder), `--force`, `--no-shutdown`, `--only a,b`
+  and `--precision`. Non-native precision has its own folder, `<name>-<precision>`.
+- When a dataset is added or changed, run `upload_to_gcs.sh`, then `vm_setup.sh` (it fetches the audio) and
+  `run_all_evals.sh` on the VM: finished models run only on what is new. `--force` runs everything again. It first copies the old result to `results/full-backup/<name>/`, and
+  deletes that copy only once the new result is complete and uploaded.
+- `scripts/gpu_models_round2.txt` is a second group of models; pass it to `vm_setup.sh` and to
+  `run_all_evals.sh --models`. Both groups end up in the same comparison table.
+- Results are in `gs://<bucket>/asr-eval/results/full/<name>/`. `<name>_metrics.json` is uploaded last, so a model counts
+  as done only if its run was complete. The folder has the same CSVs and `run.json` as `run_bench.py` writes: copy it to
+  `results/` to include it in `summarize.py`.
+- Precision is each engine's own unless `--precision` is given. Only the NeMo and transformers pipeline engines batch;
+  faster-whisper's batched mode is a different decoding algorithm, so it is not used.
+- RTF depends on the batch size, so compare it between models with that in mind.
+
+### The real-time zipformer on the VM
+
+Each stream is paced, so a clip takes as long as it lasts. `scripts/zipformer_rt_sweep.py` finds how many streams the
+machine runs at once before latency suffers:
+
+```bash
+scripts/vm_setup_sherpa_rt.sh                     # after vm_setup.sh; the venv (its check also tries the GPU)
+source ~/venvs/sherpa-rt/env.sh
+python scripts/zipformer_rt_sweep.py subset --out ~/asr-eval/rt-subset          # 12 clips of 10-60 s per set
+python scripts/zipformer_rt_sweep.py run --subset ~/asr-eval/rt-subset --device cpu --streams 1,4,8 --out rt-sweep
+# full suite with the stream count the sweep recommends (rt-sweep/recommended_streams.json)
+SHERPA_ONNX_NUM_THREADS=1 python run_bench.py --engine engines/sherpa_onnx_rt_engine.py \
+    --model thewh1teagle/zipformer2-66m-streaming-he --device cpu --workers 8 --output-dir results/zipformer-rt-cpu
+```
+
+Sweep of 2026-12-22 on the L4 VM (g2-standard-8), 53 clips of 10-60 s, in `gs://<bucket>/asr-eval/results/rt-sweep`:
+
+| Device, streams | Token latency, median | Backlog p90 | Compute, share of real time |
+| --- | --- | --- | --- |
+| CPU, 1 (8 threads) | 0.84 s | 0.01 s | 0.05 |
+| CPU, 8 (1 thread each) | 0.85 s | 0.00 s | 0.06 |
+| L4 GPU, 1 | 1.25 s | 0.42 s | 0.39 |
+| L4 GPU, 8 | 13.9 s | 38.6 s | 2.47 |
+
+The token latency is mostly the model's own 1.28 s encoder chunk. On the GPU the int8 graph is split between the CUDA
+and CPU providers, with copies at every boundary; past one stream it cannot keep up, and the backlog grows with the
+clip. The full run is therefore on the CPU only, 8 streams.
+
+- Threads per stream are `SHERPA_ONNX_NUM_THREADS`, by default vCPUs ÷ streams in the sweep and 4 in `run_bench.py`.
+  Set it for the full run to the sweep's figure.
+- onnxruntime's threads spin while they wait, so the CPU % in `resources.json` overstates the work done; `compute_rtf`
+  is the measure of compute.
+- Backlog is never zero: an encoder call holds up the next 100 ms chunk. The sweep picks the most streams whose p90
+  backlog stays within 0.1 s of one stream's and whose median token latency stays within 10%.
 
 ## Datasets in the suite
 
@@ -133,6 +230,108 @@ through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is n
 | saspeech | [upai-inc/saspeech](https://huggingface.co/datasets/upai-inc/saspeech) | test | text | - |
 | fleurs | [google/fleurs](https://huggingface.co/datasets/google/fleurs) | test | transcription | he_il |
 | hebrew_speech_kan | [imvladikon/hebrew_speech_kan](https://huggingface.co/datasets/imvladikon/hebrew_speech_kan) | validation | sentence | - |
+| common_voice_17 | [ivrit-ai/common-voice-17-he-test](https://huggingface.co/datasets/ivrit-ai/common-voice-17-he-test) (private) | test | sentence | - |
+| hanna | [ivrit-ai/hanna-he-test](https://huggingface.co/datasets/ivrit-ai/hanna-he-test) (private) | test | transcript | - |
+| huji_corpus | [ivrit-ai/huji-corpus-he-test](https://huggingface.co/datasets/ivrit-ai/huji-corpus-he-test) (private) | test | text | - |
+| reversim | [ivrit-ai/reversim-he-test](https://huggingface.co/datasets/ivrit-ai/reversim-he-test) (private) | test | text | - |
+
+`common_voice_17` is the 260-clip Hebrew test split of Common Voice 17.0, the one the first leaderboard scored. Mozilla
+removed Common Voice from the Hub in October 2025, so the suite uses a private copy. To rebuild it from a Common Voice
+download (23.0 has all the clips), run `python scripts/build_common_voice.py --corpus <download>/he --push <repo>`. It
+checks every clip against `scripts/common_voice_17_he_test.tsv`; don't use a later release's own `test.tsv`, which holds
+other clips. Only one clip is longer than 10 s, so real-time runs get a WER on this set but no useful first-text time.
+
+`fleurs` and `common_voice_17` are also scored on the clips that a manual review kept, as `fleurs_clean` (500 of 792
+clips) and `common_voice_17_clean` (186 of 260). Every clip was listened to. Clips were left out for reading mistakes, a
+reader with weak reading skills, broken right-to-left text in the reference, very formal or archaic Hebrew, or bad audio.
+`scripts/clean_clips.tsv` lists every clip with its decision and reason, and
+`python scripts/build_clean_lists.py --decisions <decisions.jsonl>` rebuilds it from the review tool's export.
+`summarize.py` scores the kept clips from each run's existing CSV, so nothing is transcribed again. A run whose CSV lacks
+any kept clip gets no clean score.
+
+The leaderboard's mean covers nine sets, the `active` ones in `site/datasets.yaml`: `ivrit_ai_eval_d1`,
+`ivrit_ai_eval_whatsapp`, `saspeech`, `fleurs_clean`, `hebrew_speech_kan`, `common_voice_17_clean`, `hanna_numbers`,
+`huji_corpus` and `reversim`. The other scorings (`fleurs`, `common_voice_17`, `hanna`, `huji_corpus_polished`,
+`reversim_hebrew`) are of the same clips, so they are only in the JSON and CSV files. A model without a result on all nine
+gets no mean and no rank.
+
+`hanna` is child speech: 151 of the 171 clips (29 minutes) of [MosheLm/hanna](https://huggingface.co/datasets/MosheLm/hanna),
+91 family WhatsApp messages of a 6-year-old girl and 60 clips of a 6-year-old boy saying the numbers 1 to 60.
+The references spell the numbers out, so a model that writes "21" for עשרים ואחד gets them wrong. `summarize.py` therefore
+also scores the set as `hanna_numbers`: `scripts/hanna_digits.tsv` has the same numbers as digits (the 60 number clips and 4
+of the messages), each clip counts the fewer errors of the two references, and the words of the original reference stay the
+divisor for every model. `hanna_numbers` replaces `hanna` in the mean.
+`python scripts/build_hanna.py --push <repo>` rebuilds it from a pinned commit of the source.
+`scripts/hanna_excluded.tsv` lists the 20 clips left out and why: no transcript, music, or a transcript with gaps or
+only part of the speech. Four of them were left out by a rule (30 s or longer, under 0.75 words per second), not by
+listening. `scripts/hanna_corrections.tsv` lists the typos and stretched words corrected in the transcripts; some unclear
+wording remains. When reading the scores, note that:
+
+- The boy's references were generated by ivrit-ai Whisper large-v3-turbo and lightly corrected, which favours that
+  model family. They are only about 105 words.
+- Some clips marked `hannah` are a parent replying.
+- The source is public and meant for training, so newer models may have seen it.
+- It is small, with few speakers, so the confidence intervals are wide.
+
+`huji_corpus` is natural conversation: the 30 phone calls (3.9 hours) of the audio archive of the
+[HUJI Corpus of Spoken Hebrew](https://huji-corpus.huji.ac.il), recorded in 2020-2022 and transcribed by linguists at the
+Hebrew University. For the license see the corpus license on the website. Each call is one row of 5 to 15 minutes.
+`python scripts/build_huji_corpus.py --work <folder> --push <repo>` (group `huji`) rebuilds it from the website's audio and
+PDF transcripts. It removes the GAT2 notation (pauses, prosody, overlaps, notes) and fails on notation it doesn't know.
+`scripts/huji_corpus_fixes.tsv` lists the typos corrected in the notation.
+
+Every transcription is scored twice, and `summarize.py` lists both: `huji_corpus` against everything that was said, and
+`huji_corpus_polished` against the same text without hesitations (אה, אמ, ממ), listener sounds (מהמ, אהא) and cut-off words,
+and with drawn-out prefixes attached to their word ("ו:: אני" becomes "ואני"). Only `huji_corpus` is `active`: with both, the calls would count twice in the mean.
+When reading the scores, note that:
+
+- About 18% of the words are on lines with overlapping or unclear speech, and the speakers share one audio channel. The
+  text follows the order of the transcript's lines, so a model that orders an overlap differently gets errors. Compare
+  models with each other, not this WER with that of other sets.
+- The corpus replaced names with pseudonyms in the transcripts and muffled them in the audio, so every model misses them.
+- English words are in Hebrew letters, as the corpus writes them.
+- With 30 rows the confidence intervals are wide, and there are few latency measurements.
+- Engines need to handle 15 minutes: `transformers_engine.py` hears only the first 30 s, `google_chirp3_engine.py` needs
+  `CHIRP3_GCS_BUCKET`, and `google_speech_engine.py` waits only 90 s for the result. `summarize.py` warns about transcripts
+  that look cut off.
+
+`reversim` is technical conversation with many English words: three episodes of the Hebrew software podcast
+[Reversim](https://www.reversim.com) (רברס עם פלטפורמה), 1.8 hours, used with the podcast's permission:
+[463](https://www.reversim.com/2023/07/463-synthetic-data-generation-at.html),
+[473](https://www.reversim.com/2024/07/473-product-thinking-for-devs-with-with.html) and
+[475](https://www.reversim.com/2024/08/475-jamba-with-hofit-from-ai21.html). The transcripts on the site were made by hand
+by Ofer Forer. Each of the 24 rows is one section of an episode, from half a minute to 13 minutes.
+`python scripts/build_reversim.py --work <folder> --push <repo>` rebuilds it from the episode pages. It removes speaker
+names, the transcriber's notes and formatting, and fails on notation it doesn't know. `scripts/reversim_segments.tsv` has the
+exact times of the cuts, and `scripts/reversim_fixes.tsv` the corrections, which are of formatting only.
+
+Every transcription is scored twice, and `summarize.py` lists both: `reversim` against the text as published, with English
+words in Latin letters ("ה-Context"), and `reversim_hebrew` against the same text with them in Hebrew letters ("הקונטקסט"),
+from `scripts/reversim_terms.tsv`. Acronyms (GPU, MVP) stay in Latin letters in both. Only `reversim` is
+`active`: with both, the clips would count twice in the mean.
+
+The Hebrew spellings follow these rules, and the whole list was reviewed by hand before the upload:
+
+- An English word is written as it is said in Hebrew speech, not translated: Violation is ויוליישן, not ויולציה.
+- Hebrew prefixes and suffixes join the word: "ה-Context" is הקונטקסט and "Token-ים" is טוקנים, with final letters
+  corrected. Where a plural is not regular, the list has its own entry, such as Data-אות → דאטות.
+- Acronyms, model codes and numbers with letters stay in Latin letters: GPU, KPIs, R&D, 256K, AI21. A name made of a word
+  and an acronym keeps the acronym: ChatGPT is צ'אט GPT and OpenAI is אופן AI.
+- A word the transcriber misspelled is listed as published (`accurecy`), so the build reads the page unchanged.
+- An English word that is not in the list stops the build, so a new or changed page can't leave Latin letters in
+  `text_hebrew` unnoticed.
+
+The cuts were checked by transcribing the first and last 15 seconds of every row with Soniox: each row begins and ends
+with the words of its text. Some rows have a few extra words at an edge that the transcript leaves out (such as
+"נהדר, יופי" at the start of `473_04`), and `463_10` and `463_11` share 0.17 seconds because their words run together.
+
+When reading the scores, note that:
+
+- The published text is edited: repetitions and hesitations are left out and some sentences are reworded. A model that writes
+  exactly what was said gets errors for it, so compare models with each other, not this WER with that of other sets.
+- A model that writes some English words in Latin and others in Hebrew letters gets errors against both references.
+- With 24 rows and six speakers in all, the confidence intervals are wide.
+- Engines need to handle 13 minutes, with the same limits as for `huji_corpus` above.
 
 ## Results and the leaderboard
 
@@ -152,6 +351,8 @@ python summarize.py            # writes results/summary.json
 `summary.json` has one entry per run (model, engine, category, prompt variant, date, and per dataset: WER, a 95%
 bootstrap CI over utterances, utterance and word counts, and the dataset's Hub revision), plus `aggregates` with the
 mean, min and max over prompt variants for audio LLMs (one run per variant, the latest if a variant was run twice).
+A run of `scripts/gpu_eval.py` also gets a `gpu` block from its `<name>_metrics.json`: GPU name, speed relative to
+real time, peak GPU memory, batch size and precision.
 WER is recomputed from the raw texts with the pinned normalizer; `normalizer_sha` changes if the normalizer source or
 the versions of openai-whisper, hebrew or jiwer change.
 
@@ -164,19 +365,33 @@ vendor's model with the same id isn't mislabelled.
 - **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
-- **Per-clip outputs:** an HF dataset repo, via `publish_results.py`. It does not upload the `*.responses.jsonl.gz` files,
-  which can hold account details such as upload URLs; they are also gitignored:
+- **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet). It does not
+  upload the `*.responses.jsonl.gz` files, which can hold account details such as upload URLs; they are also gitignored:
 
 ```bash
 python publish_results.py --stage publish/                                   # stage only
 python publish_results.py --stage publish/ --push ivrit-ai/hebrew-asr-bench-results
 ```
 
+### A model that returns another model's output
+
+`same_as: <model id>` in `results/models.yaml` leaves a run out of `summary.json`. It is set for Speechmatics `oak-1`,
+which returned the output of `melia-1` on these sets: the same words on 6,108 of 6,109 clips, nearly always with identical
+word times and confidences.
+
 ### The leaderboard page
 
-`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`, and
-`.github/workflows/pages.yml` publishes it to GitHub Pages at leaderboard.ivrit.ai whenever either file, or `site/`,
-changes on `main`. It uses the design tokens, font and logo of www.ivrit.ai (copied into `site/assets`).
+`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`. It uses the design tokens, font and
+logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
+fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
+
+The page is live at https://leaderboard.ivrit.ai, hosted on xhost (also reachable at
+https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual: build (the default `--base-url` is
+https://leaderboard.ivrit.ai), copy the files to the xhost repo and deploy. `--out` deletes every file in its target
+folder, `.git` included, so don't point it at that repo. The page also offers per-set and per-model result files
+(`results/by-set/`, `results/by-model/`) next to `leaderboard.csv` and `leaderboard.json`.
+
+`.github/workflows/pages.yml` only checks that the page builds; it publishes nothing.
 
 ```bash
 python site/build.py                       # results/summary.json -> site/dist/
@@ -184,11 +399,22 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
 ```
 
 - `site/datasets.yaml`: column order, Hebrew names and `status` of each dataset label. When a cleaned version of a set
-  is ready, add it as a new label and set the old one to `legacy`: it is then hidden unless the reader asks for it,
-  and left out of the mean.
-- The table shows one row per model and engine (the latest run), audio LLMs as the mean over prompt variants, and the
-  list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
-- The chart plots WER against price or real-time latency (`timing` in `summary.json`).
+  is ready, add it as a new label and set the old one to `legacy`: it is then left out of the page and the mean,
+  and stays in the JSON and CSV files.
+- The table shows one row per model and engine (the latest run), audio LLMs with their best prompt (one prompt for
+  all the sets: the lowest mean over the active ones), and the list price per audio hour from `pricing.yaml` matched by provider, model id and mode (batch, real-time).
+- `superseded: true` in `results/models.yaml` marks a version that a newer one replaced. It is then only in
+  the JSON and CSV files, not on the page. Rerun `summarize.py` after a change.
+- The page opens with two rankings, batch ("general transcription") above real-time, by Elo rating over the active
+  sets, with each model's WER on eval-d1, eval-whatsapp and FLEURS (clean) beside it (`RANKING_SETS` in `site/build.py`).
+  On each set, every two models that have it play one game, won by the lower WER. The ratings are the Bradley-Terry fit
+  of all the games (as in Chatbot Arena), so their order does not matter, with a prior of one win and one loss for each
+  model against a virtual opponent rated 1000. Models missing some sets play only on the sets they have and are marked
+  with their count. The dot plot uses the same rating, over all current models, as its default order.
+- Links to files in `assets/` get `?v=<hash>` at build time, so browsers fetch a changed file instead of a cached one.
+- `site/notes.yaml`: remarks on single results, shown as a `*` in the table and a line under it.
+- Latency (`timing` in `summary.json`) is shown for one test set at a time, since it depends on clip length. The set
+  marked `timing_default` in `site/datasets.yaml` comes first, and the scatter chart uses it when WER is the mean.
 - `site/samples/*.json`: example clips with every model's output, made with `site/make_sample.py`; see
   `site/samples/README.md`.
 - Slices: if a dataset entry in `summary.json` has `"slices": {"<name>": {"wer": ..., "n_utterances": ...}}`, the
@@ -232,3 +458,8 @@ CTranslate2 needs cuDNN on the library path. The pip-installed copy is usually t
 ```bash
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:`python3 -c 'import os; import nvidia.cublas.lib; import nvidia.cudnn.lib; print(os.path.dirname(nvidia.cublas.lib.__file__) + ":" + os.path.dirname(nvidia.cudnn.lib.__file__))'`
 ```
+
+### `Library libcublas.so.12 is not found` with faster-whisper
+
+CTranslate2 is built for CUDA 12, while a fresh `torch` installs CUDA 13 libraries. `scripts/vm_setup.sh` installs
+`nvidia-cublas-cu12` into a folder of its own and `run_all_evals.sh` puts it on `LD_LIBRARY_PATH`.

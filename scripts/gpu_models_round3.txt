@@ -1,0 +1,15 @@
+# Third group: the original multilingual baselines and the open rows imported from the first leaderboard without the
+# three newer sets (hanna, huji_corpus, reversim). Same columns as gpu_models.txt; batch size 1 for every model, as the
+# uniform re-run of the speed table asks. On the VM:
+#   scripts/vm_setup.sh scripts/gpu_models_round3.txt
+#   scripts/run_all_evals.sh --models scripts/gpu_models_round3.txt --dry-run   # 20 clips each, first
+#   scripts/run_all_evals.sh --models scripts/gpu_models_round3.txt
+# Bare Whisper names are OpenAI's weights as faster-whisper downloads them (Systran CTranslate2 conversions).
+
+whisper-large-v3        local      faster_whisper         large-v3                                    1
+whisper-large-v3-turbo  local      faster_whisper         large-v3-turbo                              1
+whisper-large-v2        local      faster_whisper         large-v2                                    1
+whisper-medium          local      faster_whisper         medium                                      1
+whisper-small           local      faster_whisper         small                                       1
+nemotron-base-0.6b      local      nemotron_asr           nvidia/nemotron-3.5-asr-streaming-0.6b      1
+zipformer-batch         local      sherpa_onnx_streaming  thewh1teagle/zipformer2-66m-streaming-he    1

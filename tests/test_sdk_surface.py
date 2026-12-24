@@ -30,7 +30,7 @@ def test_openai():
     transcribe = params(Transcriptions.create)
     assert {"model", "file", "language"} <= transcribe
     chat = params(Completions.create)
-    assert {"model", "messages", "modalities"} <= chat
+    assert {"model", "messages", "modalities", "audio"} <= chat
 
 
 def test_openai_gpt_transcribe_languages():
@@ -49,10 +49,21 @@ def test_google_genai():
 
     assert hasattr(types.Part, "from_bytes")
     assert {"data", "mime_type"} <= params(types.Part.from_bytes)
-    assert "audio_transcription_config" in model_fields(types.GenerateContentConfig), (
-        "GenerateContentConfig has no audio_transcription_config in this google-genai"
-    )
-    assert "language_codes" in model_fields(types.AudioTranscriptionConfig)
+    # Transcription models: the Interactions API, with transcription_config.language_codes.
+    from google.genai import Client
+    import google.genai.interactions as interactions
+
+    assert hasattr(Client(api_key="x"), "interactions"), "this google-genai has no Interactions API"
+    assert {"uri", "data", "mime_type"} <= set(interactions.AudioContentParam.__annotations__)
+    assert "language_codes" in interactions.TranscriptionConfigParam.__annotations__
+    # Long audio: gemini_engine.py uploads it with the Files API.
+    from google.genai.files import Files
+
+    assert {"file", "config"} <= params(Files.upload)
+    assert "name" in params(Files.get) and "name" in params(Files.delete)
+    assert "mime_type" in model_fields(types.UploadFileConfig)
+    assert {"file_uri", "mime_type"} <= params(types.Part.from_uri)
+    assert {"PROCESSING", "ACTIVE", "FAILED"} <= {state.name for state in types.FileState}
 
 
 def test_assemblyai():
@@ -86,9 +97,11 @@ def test_elevenlabs():
 
 def test_deepgram():
     pytest.importorskip("deepgram")
+    from deepgram.base_client import BaseClient
     from deepgram.listen.v1.media.client import MediaClient
 
     assert {"request", "model", "language"} <= params(MediaClient.transcribe_file)
+    assert "timeout" in params(BaseClient.__init__)  # DeepgramClient passes **kwargs on to it
 
 
 def test_soniox():
@@ -110,3 +123,16 @@ def test_google_cloud_speech_v2():
         cloud_speech.BatchRecognizeRequest
     )
     assert "inline_response_config" in model_fields(cloud_speech.RecognitionOutputConfig)
+
+
+def test_sherpa_onnx_online_recognizer():
+    """sherpa_onnx_rt_engine passes the endpoint rules and decoding settings by name."""
+    sherpa_onnx = pytest.importorskip("sherpa_onnx")
+
+    assert {
+        "tokens", "encoder", "decoder", "joiner", "model_type", "num_threads", "provider", "device", "decoding_method",
+        "enable_endpoint_detection", "rule1_min_trailing_silence", "rule2_min_trailing_silence",
+        "rule3_min_utterance_length",
+    } <= params(sherpa_onnx.OnlineRecognizer.from_transducer)
+    for name in ("create_stream", "is_ready", "decode_stream", "get_result_all", "is_endpoint", "reset"):
+        assert hasattr(sherpa_onnx.OnlineRecognizer, name)

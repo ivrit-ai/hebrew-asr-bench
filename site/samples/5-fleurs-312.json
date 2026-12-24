@@ -1,0 +1,465 @@
+{
+  "title": "הקראת משפט",
+  "dataset": "fleurs",
+  "clip_id": 312,
+  "audio": "fleurs-312.mp3",
+  "reference": "בישקק תוארה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה",
+  "outputs": [
+    {
+      "model": "assemblyai-stt-3-7",
+      "name": "AssemblyAI STT 3.7",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7",
+      "text": "בישקק תוארה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "assemblyai-stt-3-7-realtime",
+      "name": "AssemblyAI STT 3.7 (real-time)",
+      "category": "commercial",
+      "run": "assemblyai-assemblyai-stt-3-7-realtime",
+      "text": "בישקק תוארה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "universal-2",
+      "name": "AssemblyAI Universal-3.5 Pro (requested as universal-2)",
+      "category": "commercial",
+      "run": "assemblyai-universal-2",
+      "text": "בישקע הקטורה כי מידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "deepgram-nova-3",
+      "text": "בישקהקטורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה"
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3 (real-time)",
+      "category": "commercial",
+      "run": "deepgram-nova-3-rt",
+      "text": "בישקה קטורה כמדרדרת של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה"
+    },
+    {
+      "model": "whisper-large",
+      "name": "Deepgram Whisper Large",
+      "category": "commercial",
+      "run": "deepgram-whisper-large",
+      "text": "בישקה קטורקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד כשקנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "scribe_v2",
+      "name": "ElevenLabs Scribe v2",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2",
+      "text": "בישקה הקזאכית מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "scribe_v2_realtime",
+      "name": "ElevenLabs Scribe v2 (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v2_realtime",
+      "text": "בישקה התעוררה כמדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "scribe_v3",
+      "name": "ElevenLabs Scribe v3",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3",
+      "text": "בישקק תוארה כ\"מדרדרת למצב של אנרכיה\" על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "scribe_v3_live",
+      "name": "ElevenLabs Scribe v3 Live (real-time)",
+      "category": "commercial",
+      "run": "elevenlabs-scribe_v3_live",
+      "text": "בישק הקטורה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @empty",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-empty",
+      "text": "בישקק תוארה כמי שמתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @en",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-en",
+      "text": "בישקק תוארה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "name": "gemini-3.8-flash @he",
+      "category": "audio-llm",
+      "run": "gemini-gemini-3.8-flash-he",
+      "text": "בישקק תוארה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "category": "commercial",
+      "run": "gemini-gemini-transcribe-1",
+      "text": "בישקק תוארה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "chirp_3",
+      "name": "Google Chirp 3",
+      "category": "commercial",
+      "run": "google-chirp_3",
+      "text": "בישקהאקטורה הידרדר למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "OzLabs/Caspi-1.7B",
+      "name": "Caspi 1.7B (Qwen3-ASR)",
+      "category": "open",
+      "run": "gpu-caspi-1.7b",
+      "text": "בישקי הקטורת היא מדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "portal-daf-yomi/whisper-large-v3-turbo",
+      "name": "Portal Daf Yomi Whisper turbo (Talmud)",
+      "category": "open",
+      "run": "gpu-daf-yomi-whisper-turbo",
+      "text": "בשקעה טהורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שותתו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "asfberlin/fast-hebrew-asr",
+      "name": "GigaAM-He 220M",
+      "category": "open",
+      "run": "gpu-gigaam-he",
+      "text": "בישק קטורה כ מתדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "showf/hebstt-he-v11-ct2",
+      "name": "HebSTT he v11 (phone fine-tune of ivrit-ai turbo)",
+      "category": "open",
+      "run": "gpu-hebstt-v11",
+      "text": "בישקה הקטהורה כי מדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2",
+      "name": "ivrit-ai Whisper large-v3",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-large-v3",
+      "text": " בישקה תוארה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2",
+      "name": "ivrit-ai Whisper large-v3-turbo",
+      "category": "open",
+      "run": "gpu-ivrit-whisper-turbo",
+      "text": " בישקה הקטאוראקי מידרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "MaorB/embeddinggemma-2-asr-hebrew-english-streaming",
+      "name": "KolStream (EmbeddingGemma 2 ASR)",
+      "category": "open",
+      "run": "gpu-kolstream",
+      "text": "בישק התאורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה"
+    },
+    {
+      "model": "Mighty1234/whisper-small-hebrew/ct2",
+      "name": "Hebrew Whisper Small (Mighty1234)",
+      "category": "open",
+      "run": "gpu-mighty-whisper-small",
+      "text": "בשקה הכתורה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b",
+      "name": "Nemotron 3.5 streaming 0.6B Hebrew (notmax123)",
+      "category": "open",
+      "run": "gpu-nemotron-hebrew",
+      "text": "בשקט אוראקים מדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "dm15/parakeet-tdt-0.6b-hebrew/parakeet-tdt-0.6b-hebrew-v4.nemo",
+      "name": "dm15 Parakeet Hebrew v4",
+      "category": "open",
+      "run": "gpu-parakeet-dm15-v4",
+      "text": "בישק תורה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזיזוך עניות של מוצרי צריכה"
+    },
+    {
+      "model": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "name": "thewh1teagle/parakeet-tdt-0.6b-v3-he",
+      "category": "open",
+      "run": "gpu-parakeet-thewh1teagle",
+      "text": "בישקאקטורה כמדדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "flowty1/qwen-asr-0.6b-he",
+      "name": "Qwen3-ASR 0.6B Hebrew (flowty1)",
+      "category": "open",
+      "run": "gpu-qwen-0.6b-he",
+      "text": "בישק האקטורה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שותיטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "microsoft/VibeVoice-ASR-HF",
+      "name": "Microsoft VibeVoice-ASR",
+      "category": "open",
+      "run": "gpu-vibevoice-asr",
+      "text": "בשקט תורא כי מדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרת שריכה."
+    },
+    {
+      "model": "batch",
+      "name": "Amazon Transcribe",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-batch",
+      "text": "בישקק תורה כ מדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "stream",
+      "name": "Amazon Transcribe (streaming)",
+      "category": "commercial",
+      "run": "legacy-amazon-transcribe-stream",
+      "text": "ויש קקט רק כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "nova-3",
+      "name": "Deepgram Nova-3",
+      "category": "commercial",
+      "run": "legacy-deepgram-20260503",
+      "text": "בשקעקטורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "scribe_v1",
+      "name": "ElevenLabs Scribe v1",
+      "category": "commercial",
+      "run": "legacy-elevenlabs-scribe-v1",
+      "text": "בישקק, טורקיה מידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d3-e3",
+      "name": "ivrit-ai Whisper v2-d3-e3",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d3-e3",
+      "text": "בישקה כתורה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשקנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/faster-whisper-v2-d4",
+      "name": "ivrit-ai Whisper v2-d4",
+      "category": "open",
+      "run": "legacy-faster-whisper-ivrit-ai-v2-d4",
+      "text": " בישקה קטורקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשקנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "large-v2",
+      "name": "OpenAI Whisper large-v2",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v2",
+      "text": " בישקה כתורה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד כשקנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "large-v3",
+      "name": "OpenAI Whisper large-v3",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3",
+      "text": " בישקה אקטוראקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "large-v3-turbo",
+      "name": "OpenAI Whisper large-v3-turbo",
+      "category": "open",
+      "run": "legacy-faster-whisper-large-v3-turbo",
+      "text": " בישקה אקטורקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "google-speech",
+      "name": "Google Speech-to-Text v1",
+      "category": "commercial",
+      "run": "legacy-google-speech",
+      "text": "משקה טורקי מידרדרת למצב של אנרכיה על ידי משגיח אחד קשה כנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3 (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-20250513",
+      "text": " בישקה תוארה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3 (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250209",
+      "text": " בישקה הקטוראקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3 (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-ct2-20250403",
+      "text": " בישקה הקטוראקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250513",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-05)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-20250513",
+      "text": " בישקה הקטאוראקי מידרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250209",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-02)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250209",
+      "text": " בישקה הקטהורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "ivrit-ai/whisper-large-v3-turbo-ct2-20250403",
+      "name": "ivrit-ai Whisper large-v3-turbo (2025-04)",
+      "category": "open",
+      "run": "legacy-ivrit-ai-whisper-large-v3-turbo-ct2-20250403",
+      "text": " בישקה הקטאורקי מתדרדרת למצב של אנרכיה על ידי משקיף אחד,  כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "name": "NVIDIA Nemotron 3.5 streaming 0.6B",
+      "category": "open",
+      "run": "legacy-nemotron-3.5-asr-streaming-0.6b",
+      "text": "בשעה הקטורה כי מדרד למתסף של אנרכיה על ידי משקיף אחד כשקנפיות שוטיטו ברחובות ובזיזו חניות של מוצרית צריכה."
+    },
+    {
+      "model": "gpt-4o-mini-transcribe",
+      "name": "gpt-4o-mini-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-mini-transcribe",
+      "text": "בסקקטורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכתובות שוטטו ברחובות ובזזו חנויות של מוצרת צריכה."
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "legacy-openai-gpt-4o-transcribe",
+      "text": "בישקת אולקים התדרדר למצב של אנרכיה על ידי משקיפים אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "soniox-stt-2026-05",
+      "name": "Soniox (May 2026)",
+      "category": "commercial",
+      "run": "legacy-soniox-20260503",
+      "text": "בשקע אקטואורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-async-v6",
+      "text": "ביש קקטורה כמידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "legacy-soniox-stt-rt-v6",
+      "text": "بشكرك تراكي מדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "yoob-asr-pro-v1",
+      "name": "Yoob ASR Pro v1",
+      "category": "commercial",
+      "run": "legacy-yoob-asr-pro-v1",
+      "text": "בישקק תוארה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "thewh1teagle/zipformer2-66m-streaming-he",
+      "name": "thewh1teagle/zipformer2-66m-streaming-he",
+      "category": "open",
+      "run": "legacy-zipformer2-66m-streaming-he",
+      "text": "בשקה קטורה כי מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה"
+    },
+    {
+      "model": "gpt-4o-transcribe",
+      "name": "gpt-4o-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-4o-transcribe",
+      "text": "ביסקקטורקים מדרדרת למעצר של אנרכיה על ידי משקיפי חא\"ק, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gpt-live-transcribe",
+      "name": "OpenAI gpt-live-transcribe (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-live-transcribe",
+      "text": "Bishkaكتوراکیمی דרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gpt-realtime-whisper",
+      "name": "OpenAI gpt-realtime-whisper (real-time)",
+      "category": "commercial",
+      "run": "openai-gpt-realtime-whisper",
+      "text": "בישקהקטורה כמעטדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "gpt-transcribe",
+      "name": "gpt-transcribe",
+      "category": "commercial",
+      "run": "openai-gpt-transcribe",
+      "text": "בשקטורה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "whisper-1",
+      "name": "OpenAI whisper-1",
+      "category": "commercial",
+      "run": "openai-whisper-1",
+      "text": "בישקה כתורה כמתדרברת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חניות של מוצרי צריכה"
+    },
+    {
+      "model": "stt-async-v6",
+      "name": "Soniox v6",
+      "category": "commercial",
+      "run": "soniox-stt-async-v6",
+      "text": "בשקק תורה כמדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזיזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "stt-rt-v6",
+      "name": "Soniox v6 (real-time)",
+      "category": "commercial",
+      "run": "soniox-stt-rt-v6",
+      "text": "בשקע הקטורה כמתדרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced",
+      "category": "commercial",
+      "run": "speechmatics-enhanced",
+      "text": "בישקק. טורקיה מתדרדרת למצב של אנרכיה. על ידי משקיף אחד וכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "enhanced",
+      "name": "Speechmatics Enhanced (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-enhanced-rt",
+      "text": "בישקק. טורקיה מתדרדרת למצב של אנרכיה. על ידי משקיף אחד וכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1",
+      "category": "commercial",
+      "run": "speechmatics-melia-1",
+      "text": "בישקק תוארה כמדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "melia-1",
+      "name": "Speechmatics Melia-1 (real-time)",
+      "category": "commercial",
+      "run": "speechmatics-melia-1-rt",
+      "text": "בישקק תוארה כי מידרדרת למצב של אנרכיה על ידי משקיף אחד, כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "oak-1",
+      "name": "Speechmatics Oak-1 (medical)",
+      "category": "commercial",
+      "run": "speechmatics-oak-1",
+      "text": "בישקק תוארה כמדרדרת למצב של אנרכיה על ידי משקיף אחד כשכנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    },
+    {
+      "model": "standard",
+      "name": "Speechmatics Standard",
+      "category": "commercial",
+      "run": "speechmatics-standard",
+      "text": "בישקק. טורקיה מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כאשר כנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
+    }
+  ],
+  "audio_license": "מקור: Google FLEURS. רישיון CC BY 4.0. הומר ל-MP3."
+}

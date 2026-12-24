@@ -38,14 +38,15 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     )
     assert run_bench.main() == 1
     summary = capsys.readouterr().out
-    assert "Done: 3 of 5 datasets." in summary
+    assert "Done: 7 of 9 datasets." in summary
     assert "MISSING ivrit_ai_eval_whatsapp: not accessible" in summary
     assert "MISSING saspeech: evaluate_model.py exited with code 1" in summary
 
     meta = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert meta["model"] == "m@he"
     assert meta["engine"] == "x_engine.py"
-    assert set(meta["datasets"]) == {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan"}
+    ran = {"ivrit_ai_eval_d1", "fleurs", "hebrew_speech_kan", "common_voice_17", "hanna", "huji_corpus", "reversim"}
+    assert set(meta["datasets"]) == ran
     details = meta["datasets"]["fleurs"].pop("run")
     assert details["workers"] == 1 and details["batch_size"] == 1 and details["resumed"] is False
     assert details["started_at"] <= details["finished_at"]
@@ -60,7 +61,7 @@ def test_run_json(tmp_path, monkeypatch, capsys):
     }
     assert meta["date"] == run_bench.datetime.date.today().isoformat()
     assert meta["datasets"]["hebrew_speech_kan"]["split"] == "validation"
-    assert len(calls) == 4
+    assert len(calls) == 8
     # Run through the interpreter: Windows cannot execute evaluate_model.py directly.
     assert all(c[0] == sys.executable and Path(c[1]).is_absolute() and Path(c[1]).is_file() for c in calls)
     fleurs_cmd = next(c for c in calls if "google/fleurs:test:transcription" in c)
@@ -125,7 +126,7 @@ def test_env_is_loaded_before_access_checks(tmp_path, monkeypatch):
     monkeypatch.setattr(run_bench.subprocess, "run", lambda cmd, check: None)
     monkeypatch.setattr("sys.argv", ["run_bench.py", "--engine", str(engine), "--model", "m", "--output-dir", str(tmp_path / "r")])
     assert run_bench.main() == 0
-    assert tokens == ["from-dotenv"] * 5
+    assert tokens == ["from-dotenv"] * len(run_bench.DATASETS)
 
 
 def test_code_version_and_packages():
@@ -142,7 +143,7 @@ def test_finished_dataset_needs_no_access(bench, monkeypatch, capsys):
     monkeypatch.setattr(run_bench, "is_dataset_gated", lambda ds: False)
     assert bench("m") == first
     out = capsys.readouterr().out
-    assert "Done: 1 of 5 datasets." in out
+    assert "Done: 1 of 9 datasets." in out
     assert "MISSING fleurs" not in out
 
 
@@ -240,3 +241,21 @@ def test_partial_file_without_clips_of_this_run_is_not_resumed(tmp_path, content
     assert run_bench.interrupted_run(str(output), {"model": "m"}) is None
     (tmp_path / "o.csv.partial.jsonl").write_text(content, encoding="utf-8")
     assert run_bench.interrupted_run(str(output), {"model": "m"}) is None
+
+
+def test_select_datasets_keeps_the_given_order():
+    picked = run_bench.select_datasets("reversim, hanna")
+    assert [entry[2] for entry in picked] == ["reversim", "hanna"]
+    assert run_bench.select_datasets(None) == run_bench.DATASETS
+
+
+@pytest.mark.parametrize("labels", ["nope", "hanna,nope", ","])
+def test_select_datasets_rejects_unknown_labels(labels):
+    with pytest.raises(SystemExit, match="Unknown dataset labels"):
+        run_bench.select_datasets(labels)
+
+
+def test_datasets_option_runs_only_those(bench, monkeypatch):
+    monkeypatch.setattr(run_bench, "check_access", lambda ds: True)
+    meta = bench("m", "--datasets", "fleurs,ivrit_ai_eval_d1")
+    assert list(meta["datasets"]) == ["fleurs", "ivrit_ai_eval_d1"]

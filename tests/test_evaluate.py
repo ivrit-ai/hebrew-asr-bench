@@ -3,6 +3,7 @@
 import hashlib
 import inspect
 import json
+import os
 import queue
 import runpy
 import threading
@@ -400,3 +401,27 @@ def test_response_files_are_gitignored():
 
     ignored = (pathlib.Path(evaluate_model.__file__).parent / ".gitignore").read_text(encoding="utf-8").split()
     assert {"*.responses.jsonl.gz", "*.partial.jsonl"} <= set(ignored)
+
+
+def test_replace_file_waits_for_a_lock(tmp_path, monkeypatch):
+    """Windows refuses to replace a file that Dropbox or a reader has open; the run must not die of that."""
+    source, target = tmp_path / "new", tmp_path / "old"
+    source.write_text("new")
+    target.write_text("old")
+    real, calls = os.replace, []
+
+    def locked_twice(a, b):
+        calls.append(a)
+        if len(calls) < 3:
+            raise PermissionError(5, "Access is denied")
+        return real(a, b)
+
+    monkeypatch.setattr(evaluate_model.os, "replace", locked_twice)
+    monkeypatch.setattr(evaluate_model.time, "sleep", lambda s: None)
+    evaluate_model.replace_file(source, target)
+    assert target.read_text() == "new" and len(calls) == 3
+
+    source.write_text("newer")
+    calls.clear()
+    with pytest.raises(PermissionError):
+        evaluate_model.replace_file(source, target, wait_s=0)
