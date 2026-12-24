@@ -1196,8 +1196,19 @@ def render_page(
     jsonld = {
         "@context": "https://schema.org",
         "@type": "Dataset",
-        "name": "Hebrew ASR leaderboard (ivrit.ai)",
-        "description": "Word error rate of open and commercial Hebrew speech recognition models on public Hebrew test sets.",
+        "name": "Hebrew ASR and speech-to-text (STT) leaderboard (ivrit.ai)",
+        "description": (
+            "Word error rate of open and commercial Hebrew ASR (automatic speech recognition) and speech-to-text (STT)"
+            " models transcribing public Hebrew test sets, with price and latency."
+        ),
+        "keywords": [
+            "Hebrew ASR",
+            "Hebrew speech-to-text",
+            "Hebrew STT",
+            "Hebrew speech recognition",
+            "Hebrew transcription",
+            "word error rate",
+        ],
         "url": page_url,
         "inLanguage": LANG,
         "creator": {"@type": "Organization", "name": "ivrit.ai", "url": "https://www.ivrit.ai/"},
@@ -1339,9 +1350,10 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
 
     active = [c for c in columns if c["status"] == "active"]
     lines = [
-        "# Hebrew ASR leaderboard (ivrit.ai)",
+        "# Hebrew ASR and speech-to-text (STT) leaderboard (ivrit.ai)",
         "",
-        "> Word error rate (WER, lower is better) of Hebrew speech recognition models on public Hebrew test sets.",
+        "> Word error rate (WER, lower is better) of Hebrew ASR and speech-to-text (STT) models transcribing public Hebrew",
+        "> test sets, with price per hour of audio and real-time latency.",
         f"> Results generated {data['summary_generated_at'] or 'n/a'}; normalizer {data['normalizer_sha'] or 'n/a'}.",
         "",
         f"- [Leaderboard page, English]({base_url}/en/)",
