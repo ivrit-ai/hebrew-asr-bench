@@ -398,9 +398,11 @@ logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists
 fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
 
 The page is live at https://leaderboard.ivrit.ai, hosted on xhost (also reachable at
-https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual: build (the default `--base-url` is
-https://leaderboard.ivrit.ai), copy the files to the xhost repo and deploy. `--out` deletes every file in its target
-folder, `.git` included, so don't point it at that repo. The page also offers per-set and per-model result files
+https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual. `scripts/deploy_site.py` builds into a
+temporary folder, lists what changed against a local clone of the xhost repo (`LEADERBOARD_DEPLOY_REPO` in `.env`) and,
+with `--apply`, copies and commits; then push that repo and deploy, and `--check` compares the live files with it.
+`site/build.py --out` deletes every file in its target folder, `.git` included, so don't point it at that repo. The
+whole release order (summary, PR, Hugging Face upload, page) is in `.claude/skills/release/SKILL.md`. The page also offers per-set and per-model result files
 (`results/by-set/`, `results/by-model/`) next to `leaderboard.csv` and `leaderboard.json`.
 
 `.github/workflows/pages.yml` only checks that the page builds; it publishes nothing.
