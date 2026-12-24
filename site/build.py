@@ -12,7 +12,8 @@ Inputs:
     site/notes.yaml        remarks on single results, shown under the table
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
 
-Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, the assets, and CNAME if --cname is given.
+Outputs in --out: index.html, leaderboard.json, leaderboard.csv, llms.txt, results/by-set/<set>.csv|json,
+results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
 The page needs no server: sorting, filtering and the chart run in the browser from data embedded in the page.
 """
 
@@ -286,6 +287,15 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
             prompts.setdefault((model, engine), []).append(run)
     chosen = [(run, None) for (_, _, variant), run in latest.items() if variant is None]
     chosen += [best_prompt(runs, active) for runs in prompts.values()]
+    # An audio LLM's notes may be keyed by any of its prompt runs: the row is whichever prompt wins, which can change.
+    siblings = {run["run"]: runs for runs in prompts.values() for run in runs}
+
+    def notes_of(run: dict) -> dict:
+        merged = {}
+        for r in siblings.get(run["run"], [run]):
+            merged.update((notes or {}).get(r["run"]) or {})
+        merged.update((notes or {}).get(run["run"]) or {})
+        return merged
 
     for run, prompt_means in chosen:
         category = run.get("category")
@@ -329,7 +339,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "mode": mode,
                 "prompt": run.get("prompt_variant"),
                 "prompt_means": prompt_means,
-                "notes": (notes or {}).get(run["run"]) or {},
+                "notes": notes_of(run),
                 "date": run.get("date"),
                 "scores": scores,
                 "timing": timing or None,
@@ -1143,7 +1153,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
         "## Ranking by mean WER over " + ", ".join(c["name"] for c in active),
         "",
     ]
-    ranked = [r for r in rows if r["avg"] is not None and not r["superseded"]]
+    ranked = [r for r in rows if r["avg"] is not None and not r["superseded"] and not r.get("archived")]
     for i, r in enumerate(ranked, 1):
         lines.append(f"{i}. {r['name']} ({r['category']}, {r['mode']}): {r['avg'] * 100:.1f}%")
     if not ranked:

@@ -74,7 +74,6 @@ main { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--gutter); }
 .rk-head .rk-wer { color: var(--muted-ink); line-height: 1.2; }
 .rk-tag { flex: none; font-size: .7rem; font-weight: 500; line-height: 1.5; color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 999px; padding: 0 .45rem; white-space: nowrap; }
 .rk-cat { display: flex; }
-.rk-all { margin-block-start: var(--space-2); }
 /* Models no longer available: at the end of the full table, greyed, without a rank. */
 #lb tr.gone td, #lb tr.gone th.name .model-name { color: var(--muted-ink); }
 #lb tr.gone td.num { background: none; }

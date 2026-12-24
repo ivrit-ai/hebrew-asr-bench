@@ -309,6 +309,19 @@ def test_archived_model_is_only_in_the_data_files(tmp_path):
     assert "<bdi>Soniox v6</bdi>" not in page.split('id="ranking"')[1].split("תמלול בזמן אמת")[0]
     csv_text = (out / "leaderboard.csv").read_text(encoding="utf-8")
     assert "Soniox v6," in csv_text
+    assert "Soniox v6 (commercial" not in (out / "llms.txt").read_text(encoding="utf-8")
+
+
+def test_audio_llm_note_follows_the_winning_prompt(tmp_path):
+    summary = load_summary()
+    llm = [r for r in summary["runs"] if r.get("prompt_variant")]
+    assert len({r["run"] for r in llm}) > 1
+    loser = max(llm, key=lambda r: sum(d["wer"] for d in r["datasets"].values()))
+    notes = tmp_path / "notes.yaml"
+    notes.write_text(f"{loser['run']}: {{saspeech: הערה על המודל}}\n", encoding="utf-8")
+    out, _ = build(tmp_path, summary, notes=notes)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "הערה על המודל" in page.split('id="table-notes"')[1].split("</ul>")[0]
 
 
 def test_ranking_splits_modes_and_rates_partial_models(tmp_path):
