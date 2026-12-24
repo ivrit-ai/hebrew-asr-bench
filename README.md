@@ -118,6 +118,10 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
   works with the CUDA build of sherpa-onnx (`scripts/vm_setup_sherpa_rt.sh`) but is not used: onnxruntime runs the
   int8 operators on the CPU anyway, so on the L4 it was 7× slower than the CPU alone (below). The leaderboard shows
   one row for it, and a latency line per device if it ever runs on more than one.
+  The streaming exports of ttv20/zipformer2-he-personal run as their cards say instead: beam search, no endpoints,
+  1.6 s of silence at the end and, for v6, a Silero speech gate. Model id layouts are in `sherpa_onnx_common.py`.
+- `sherpa_onnx_offline_engine.py`: full-context zipformer2 exports (ttv20/zipformer2-he-personal). Clips over 30 s are
+  cut at the quietest moment of the 15 s before that limit; the cards ask for such a split but give no length.
 - `whisperlive_rt_engine.py`: a CTranslate2 Whisper model (e.g. `ivrit-ai/whisper-large-v3-turbo-ct2`) run live through
   collabora/WhisperLive, in-process, with 100 ms frames fed at real-time pace. The harness builds the model and hands it
   to WhisperLive (float16 on CUDA, Hebrew forced, beam 5), times every inference call, and records each partial and
@@ -153,6 +157,9 @@ account that has been granted access on the model page.
 | `portal-daf-yomi/whisper-large-v3-turbo` | `transformers_pipeline_engine.py` | `hf-new` | Gated, CC-BY-4.0. Talmud fine-tune; 10 s chunks with timestamps, as the card requires. |
 | `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
 | `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
+| `ttv20/zipformer2-he-personal-v4/wise85-offline`, `…/wise90-c64` | `sherpa_onnx_offline_engine.py`, `sherpa_onnx_rt_engine.py` | `local` | CC-BY-4.0. Fine-tune of zipformer2-66m on ~57 h of private dictation, calls and voice messages with automatic transcripts. Beam 4. |
+| `ttv20/zipformer2-he-personal-v5/s1-wise90-offline`, `…/s1-wise85-c64` | same | `local` | CC-BY-4.0. As v4, ~81 h with more speakers. Beam 4. |
+| `ttv20/zipformer2-he-personal-v6/v6-zip-general-e20d90-offline-int8.zip`, `…/v6-zip-live-e20d90-int8.zip` | same | `local` | Non-commercial research (CoSIH terms). ~134 h. The card lists MosheLm/hanna, the source of our `hanna` set, as training data, and its variant was chosen by scores on eval-d1, eval-whatsapp, SASpeech, Kan, Common Voice 17 and FLEURS. Beam 16. |
 
 `Ivreet/zpe-hebrew-asr` is not included: its weights are not published (the repo holds only a README), it is used
 through the IvreetMeet service, and its license, "ivreetmeet-terms-of-use", is not linked from the card.
@@ -178,6 +185,7 @@ Settings (project, zones, bucket) are in `scripts/gcp_env.sh`.
 - When a dataset is added or changed, run `upload_to_gcs.sh`, then `vm_setup.sh` (it fetches the audio) and
   `run_all_evals.sh` on the VM: finished models run only on what is new. `--force` runs everything again. It first copies the old result to `results/full-backup/<name>/`, and
   deletes that copy only once the new result is complete and uploaded.
+- `scripts/gpu_models_round4.txt` (the ttv20 zipformers) runs with `DEVICE=cpu`.
 - `scripts/gpu_models_round2.txt` is a second group of models; pass it to `vm_setup.sh` and to
   `run_all_evals.sh --models`. Both groups end up in the same comparison table.
 - Results are in `gs://<bucket>/asr-eval/results/full/<name>/`. `<name>_metrics.json` is uploaded last, so a model counts

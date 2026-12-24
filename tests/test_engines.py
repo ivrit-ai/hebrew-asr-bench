@@ -912,6 +912,120 @@ def test_sherpa_onnx_rt(tmp_path):
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
 
 
+def write_folder_export(folder, chunk=""):
+    folder.mkdir(parents=True)
+    for part in ("encoder", "decoder", "joiner"):
+        (folder / f"{part}-epoch-1-avg-1{chunk}.int8.onnx").write_bytes(b"x")
+    (folder / "tokens.txt").write_text("a 0")
+    return folder
+
+
+def write_zip_export(path, mode="live", bad=None, **settings):
+    import hashlib
+    import zipfile
+
+    cfg = {"mode": mode, "max_active_paths": 16, "tail_seconds": 1.6, "encoder": "encoder-x.onnx",
+           "decoder": "decoder-x.onnx", "joiner": "joiner-x.onnx", "tokens": "tokens.txt", **settings}
+    files = {cfg[k]: k.encode() for k in ("encoder", "decoder", "joiner", "tokens")}
+    files |= {"settings.json": json.dumps(cfg).encode(), "silero_vad.onnx": b"vad", "stream.py": b"raise SystemExit"}
+    manifest = "".join(f"{hashlib.sha256(b'?' if n == bad else data).hexdigest()}  {n}\n" for n, data in files.items())
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in {**files, "manifest.sha256": manifest.encode()}.items():
+            z.writestr(name, data)
+    return path
+
+
+def sherpa_common():
+    import sys
+
+    sys.path.insert(0, str(ENGINES_DIR))
+    try:
+        import sherpa_onnx_common
+    finally:
+        sys.path.remove(str(ENGINES_DIR))
+    return sherpa_onnx_common
+
+
+def test_sherpa_onnx_offline(tmp_path):
+    """The card's settings, and clips over 30 s cut at the quietest point."""
+    fakes = {**stub_modules("sherpa_onnx", "huggingface_hub"), **fake_librosa()}
+    root = tmp_path / "snapshots" / "abc123"
+    write_folder_export(root / "wise85-offline")
+    fakes["huggingface_hub"].snapshot_download.return_value = str(root)
+    build = fakes["sherpa_onnx"].OfflineRecognizer.from_transducer
+    fed = []
+
+    def create_stream():
+        stream = mock.MagicMock()
+        stream.accept_waveform.side_effect = lambda sr, x: fed.append(x)
+        stream.result.text = " שלום "
+        return stream
+
+    build.return_value.create_stream.side_effect = create_stream
+    _, transcribe = load_engine("sherpa_onnx_offline", fakes, model_path="org/repo/wise85-offline", device="cpu")
+    extras = assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
+    assert extras[0] == {"model_revision": "abc123", "max_active_paths": 4, "tail_seconds": 0.5, "n_pieces": 1}
+    fakes["huggingface_hub"].snapshot_download.assert_called_once_with("org/repo", allow_patterns=["wise85-offline/*"])
+    kw = build.call_args.kwargs
+    assert kw["decoding_method"] == "modified_beam_search" and kw["model_type"] == "transducer"
+    assert kw["encoder"].endswith("encoder-epoch-1-avg-1.int8.onnx") and kw["joiner"].endswith("joiner-epoch-1-avg-1.int8.onnx")
+    assert [len(x) for x in fed] == [16000 + 8000, 8000 + 8000]  # 0.5 s of padding
+
+    fed.clear()
+    long = make_entry(40.0)
+    long["audio"]["array"][20 * 16000 : 21 * 16000] = 0
+    (extra,) = assert_contract(transcribe([long]), 1, ["שלום שלום"])
+    assert extra["n_pieces"] == 2 and sum(len(x) - 8000 for x in fed) == 40 * 16000
+    assert 20 * 16000 <= len(fed[0]) - 8000 <= 21 * 16000
+
+
+def test_sherpa_onnx_rt_card_settings(tmp_path, monkeypatch):
+    """A v6-style zip: beam 16, no endpoints, 1.6 s of silence, and no text until the gate opens."""
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
+    fakes = {**stub_modules("sherpa_onnx", "huggingface_hub", "onnxruntime"), **fake_librosa()}
+    fed, scores = [], [0.0]
+    fakes["onnxruntime"].InferenceSession.return_value.run.side_effect = lambda _, inputs: (
+        np.array([[scores[0]]]), inputs["state"])
+    recognizer = fakes["sherpa_onnx"].OnlineRecognizer.from_transducer.return_value
+    recognizer.is_ready.return_value = False
+    recognizer.create_stream.return_value.accept_waveform.side_effect = lambda sr, x: fed.append(len(x))
+    recognizer.get_result_all.return_value = NS(tokens=[" שלום"], timestamps=[0.0], start_time=0.0)
+    path = write_zip_export(tmp_path / "live.zip")
+    _, transcribe = load_engine("sherpa_onnx_rt", fakes, model_path=str(path), device="cpu")
+    kw = fakes["sherpa_onnx"].OnlineRecognizer.from_transducer.call_args.kwargs
+    assert kw["decoding_method"] == "modified_beam_search" and kw["max_active_paths"] == 16
+    assert kw["enable_endpoint_detection"] is False and "rule1_min_trailing_silence" not in kw
+
+    (extra,) = assert_contract(transcribe([make_entry(0.5)]), 1, [""])  # no speech heard
+    assert extra["ttft_s"] is None and extra["speech_gate"] is True and extra["endpointing"] is False
+    assert fed[-1] == 25600
+    scores[0] = 0.9
+    (extra,) = assert_contract(transcribe([make_entry(0.5)]), 1, ["שלום"])
+    assert extra["ttft_s"] is not None and extra["n_segments"] == 1 and extra["tail_seconds"] == 1.6
+    recognizer.is_endpoint.assert_not_called()
+
+
+def test_sherpa_onnx_common_layouts(tmp_path):
+    common = sherpa_common()
+    folder = write_folder_export(tmp_path / "wise90-c64", "-chunk-64-left-256")
+    model = common.resolve_model(str(folder), "live")
+    assert (model.max_active_paths, model.tail_seconds, model.endpointing, model.vad) == (4, 1.6, False, None)
+    with pytest.raises(ValueError, match="live export"):
+        common.resolve_model(str(folder), "offline")
+
+    cache = str(tmp_path / "cache")
+    target = common.extract_zip(str(write_zip_export(tmp_path / "a.zip")), cache)
+    assert common.extract_zip(str(tmp_path / "a.zip"), cache) == target
+    import os
+
+    assert "stream.py" not in os.listdir(target) and os.listdir(cache) == [os.path.basename(target)]
+    with pytest.raises(ValueError, match="checksum"):
+        common.extract_zip(str(write_zip_export(tmp_path / "b.zip", bad="encoder-x.onnx")), cache)
+    spelled = common.extract_zip(str(write_zip_export(tmp_path / "c.zip", spelling="s.json")), cache)
+    with pytest.raises(ValueError, match="spelling"):
+        common.resolve_model(spelled, "live")
+
+
 class FakeModels:
     made = []
 

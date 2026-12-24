@@ -1,14 +1,17 @@
 """Streaming zipformer2 (sherpa-onnx) run live: audio goes in at real-time pace, the way
 github.com/ivrit-ai/live-transcribe runs the same int8 export in the browser.
 
---model: a Hub id or local dir with sherpa-onnx/{encoder,decoder,joiner}.int8.onnx and tokens.txt
-(default thewh1teagle/zipformer2-66m-streaming-he). --device cuda uses the CUDA execution provider, which needs
-the CUDA build of sherpa-onnx (README); anything else runs on the CPU.
+--model: default thewh1teagle/zipformer2-66m-streaming-he; other layouts in sherpa_onnx_common.py. --device cuda uses
+the CUDA execution provider, which needs the CUDA build of sherpa-onnx (README); anything else runs on the CPU.
 
 Each 100 ms chunk is fed as it is due and decoded at once. Greedy search with sherpa's endpoint rules, set here as
 live-transcribe sets them; on an endpoint the segment is final and the stream is reset, which keeps encoder state.
 An endpoint can fall inside a word: as in live-transcribe, a segment whose first token does not start a word is
 joined to the previous one without a space. Once the audio ends, 1.5 s of silence flushes the last chunk.
+
+The ttv20/zipformer2-he-personal streaming exports run as their cards say instead: beam search, no endpoints, 1.6 s of
+silence at the end and, for v6, no text until Silero VAD hears speech. Without endpoints nothing is final before the
+clip ends, so time_to_first_final_s is about the clip length.
 
 Besides the realtime_common latencies (from the first audio chunk), the local-only figures are:
   token_latency_*_s   for each token, when it first appeared minus when its audio (by sherpa's token timestamp)
@@ -30,24 +33,16 @@ from typing import Callable
 
 import numpy as np
 import sherpa_onnx
-from huggingface_hub import snapshot_download
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import realtime_common as rt  # noqa: E402
+import sherpa_onnx_common as common  # noqa: E402
 
 DEFAULT_MODEL = "thewh1teagle/zipformer2-66m-streaming-he"
 SAMPLE_RATE = 16_000
 CHUNK_MS = 100
-TAIL_PADDING_SECONDS = 1.5
 # sherpa-onnx's defaults, which live-transcribe's asr.js copies.
 ENDPOINT_RULES = {"rule1_min_trailing_silence": 2.4, "rule2_min_trailing_silence": 1.2, "rule3_min_utterance_length": 20.0}
-
-
-def resolve_model_dir(model_path: str) -> str:
-    if not os.path.isdir(model_path):
-        model_path = snapshot_download(model_path, allow_patterns=["sherpa-onnx/*"])
-    sherpa_dir = os.path.join(model_path, "sherpa-onnx")
-    return sherpa_dir if os.path.isdir(sherpa_dir) else model_path
 
 
 def hardware_name(provider: str, gpu: int) -> str:
@@ -96,8 +91,11 @@ def stats(prefix: str, values: list[float]) -> dict:
 class Session:
     """One clip: feeds chunks, tracks segments, token first-seen times and compute."""
 
-    def __init__(self, recognizer, clock: rt.StreamClock):
+    def __init__(self, recognizer, clock: rt.StreamClock, gate: common.SpeechGate | None = None):
         self.recognizer = recognizer
+        self.gate = gate
+        if gate:
+            gate.reset()
         self.stream = recognizer.create_stream()
         self.clock = clock
         self.segments: list[list[str]] = []
@@ -108,6 +106,8 @@ class Session:
     def decode(self, samples: np.ndarray | None = None) -> None:
         start = time.monotonic()
         if samples is not None:
+            if self.gate:
+                self.gate.accept(samples)
             self.stream.accept_waveform(SAMPLE_RATE, samples)
         decoded = False
         while self.recognizer.is_ready(self.stream):
@@ -118,6 +118,8 @@ class Session:
         self.update()
 
     def update(self) -> None:
+        if self.gate and not self.gate.open:
+            return
         result = self.recognizer.get_result_all(self.stream)
         tokens = list(result.tokens)
         if len(tokens) > self.seen:
@@ -130,6 +132,8 @@ class Session:
             self.clock.text(is_final=False)
 
     def end_segment(self) -> None:
+        if self.gate and not self.gate.open:
+            return
         tokens = list(self.recognizer.get_result_all(self.stream).tokens)
         if "".join(tokens).strip():
             self.segments.append(tokens)
@@ -137,13 +141,13 @@ class Session:
         self.seen = 0
 
 
-def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str, num_threads: int):
+def transcribe_one(recognizer, gate, model: common.Model, entry, device: str, hardware: str, provider: str, num_threads: int):
     pcm = rt.to_pcm16(entry, SAMPLE_RATE)
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
     chunk = SAMPLE_RATE * CHUNK_MS // 1000
     n_chunks = -(-len(samples) // chunk)
     clock = rt.StreamClock()
-    session = Session(recognizer, clock)
+    session = Session(recognizer, clock, gate)
     backlog = 0.0
 
     start_time = time.time()
@@ -155,10 +159,12 @@ def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str,
         if n == n_chunks - 1:
             clock.mark("audio_end")  # the last chunk is in; paced_chunks would mark it only after it is decoded
         session.decode(np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768)
-        if recognizer.is_endpoint(session.stream):
+        if model.endpointing and recognizer.is_endpoint(session.stream):
             session.end_segment()
             recognizer.reset(session.stream)
-    session.stream.accept_waveform(SAMPLE_RATE, np.zeros(int(TAIL_PADDING_SECONDS * SAMPLE_RATE), dtype=np.float32))
+    if gate:
+        gate.accept(np.empty(0, dtype=np.float32), final=True)
+    session.stream.accept_waveform(SAMPLE_RATE, np.zeros(round(model.tail_seconds * SAMPLE_RATE), dtype=np.float32))
     session.stream.input_finished()
     session.decode()
     session.end_segment()
@@ -172,6 +178,11 @@ def transcribe_one(recognizer, entry, device: str, hardware: str, provider: str,
         "hardware": hardware,
         "provider": provider,
         "num_threads": num_threads,
+        "model_revision": model.revision,
+        **model.decoding(),
+        "tail_seconds": model.tail_seconds,
+        "endpointing": model.endpointing,
+        "speech_gate": gate is not None,
         **clock.latencies(),
         **stats("token_latency", session.token_latencies),
         **stats("chunk_compute", session.compute),
@@ -188,22 +199,19 @@ def create_app(**kwargs) -> Callable:
     num_threads = int(kwargs.get("num_threads") or os.environ.get("SHERPA_ONNX_NUM_THREADS", 4))
     provider = "cuda" if device.startswith("cuda") else "cpu"
     gpu = int(device.split(":")[1]) if provider == "cuda" and ":" in device else 0
-    model_dir = resolve_model_dir(model_path)
-    print(f"Loading sherpa-onnx zipformer2 for real-time: {model_dir} (provider={provider}, threads={num_threads})")
+    model = common.resolve_model(model_path, "live")
+    print(f"Loading sherpa-onnx zipformer2 for real-time: {model.directory} (provider={provider}, threads={num_threads})")
 
     def build_recognizer():
         return sherpa_onnx.OnlineRecognizer.from_transducer(
-            tokens=os.path.join(model_dir, "tokens.txt"),
-            encoder=os.path.join(model_dir, "encoder.int8.onnx"),
-            decoder=os.path.join(model_dir, "decoder.int8.onnx"),
-            joiner=os.path.join(model_dir, "joiner.int8.onnx"),
+            **model.files(),
             model_type="zipformer2",
             num_threads=num_threads,
             provider=provider,
             device=gpu,
-            decoding_method="greedy_search",
-            enable_endpoint_detection=True,
-            **ENDPOINT_RULES,
+            **model.decoding(),
+            enable_endpoint_detection=model.endpointing,
+            **(ENDPOINT_RULES if model.endpointing else {}),
         )
 
     def warm_up(recognizer):
@@ -214,17 +222,24 @@ def create_app(**kwargs) -> Callable:
             recognizer.decode_stream(stream)
         return recognizer
 
+    def prepare_thread():
+        local.recognizer = warm_up(build_recognizer())
+        local.gate = common.SpeechGate(model.vad) if model.vad else None
+
     # One recognizer per worker thread, so --workers N runs N independent live streams.
     local = threading.local()
-    local.recognizer = warm_up(build_recognizer())  # also fails fast on a bad model path
+    prepare_thread()  # also fails fast on a bad model path
     device_label = f"cuda:{gpu}" if provider == "cuda" else "cpu"
     hardware = hardware_name(provider, gpu)
 
     def transcribe(entries):
         if not hasattr(local, "recognizer"):
-            local.recognizer = warm_up(build_recognizer())
+            prepare_thread()
         if not isinstance(entries, list):
             entries = [entries]
-        return [transcribe_one(local.recognizer, e, device_label, hardware, provider, num_threads) for e in entries]
+        return [
+            transcribe_one(local.recognizer, local.gate, model, e, device_label, hardware, provider, num_threads)
+            for e in entries
+        ]
 
     return transcribe

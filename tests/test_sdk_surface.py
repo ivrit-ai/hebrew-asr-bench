@@ -131,8 +131,19 @@ def test_sherpa_onnx_online_recognizer():
 
     assert {
         "tokens", "encoder", "decoder", "joiner", "model_type", "num_threads", "provider", "device", "decoding_method",
-        "enable_endpoint_detection", "rule1_min_trailing_silence", "rule2_min_trailing_silence",
+        "max_active_paths", "enable_endpoint_detection", "rule1_min_trailing_silence", "rule2_min_trailing_silence",
         "rule3_min_utterance_length",
     } <= params(sherpa_onnx.OnlineRecognizer.from_transducer)
     for name in ("create_stream", "is_ready", "decode_stream", "get_result_all", "is_endpoint", "reset"):
         assert hasattr(sherpa_onnx.OnlineRecognizer, name)
+
+
+def test_sherpa_onnx_offline_recognizer():
+    sherpa_onnx = pytest.importorskip("sherpa_onnx")
+
+    assert {
+        "tokens", "encoder", "decoder", "joiner", "model_type", "num_threads", "provider", "decoding_method",
+        "max_active_paths",
+    } <= params(sherpa_onnx.OfflineRecognizer.from_transducer)
+    for name in ("create_stream", "decode_stream"):
+        assert hasattr(sherpa_onnx.OfflineRecognizer, name)
