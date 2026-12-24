@@ -58,7 +58,7 @@ main { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--gutter); }
 .rk { min-width: 0; margin-block: var(--space-3) var(--space-4); }
 .rk h3 { margin: 0; }
 .rk-sub { margin: 0 0 var(--space-1); }
-.rk-table { max-width: 44rem; overflow-x: auto; }
+.rk-table { max-width: 50rem; overflow-x: auto; }
 .rk-list { list-style: none; margin: 0; padding: 0; }
 .rk-list li, .rk-head { display: grid; grid-template-columns: 1.6rem minmax(10rem, 1fr) 5rem repeat(var(--wer-cols, 3), 4.8rem); gap: 0 .5rem; align-items: center; min-width: 34rem; }
 .rk-list li { position: relative; border-block-start: 1px solid var(--line); font-size: .86rem; line-height: 1.35; min-height: 2rem; }
@@ -78,6 +78,11 @@ main { max-width: var(--page-width); margin: 0 auto; padding: 0 var(--gutter); }
 /* Models no longer available: at the end of the full table, greyed, without a rank. */
 #lb tr.gone td, #lb tr.gone th.name .model-name { color: var(--muted-ink); }
 #lb tr.gone td.num { background: none; }
+/* Pinned to the cell's edge (th.name is sticky, so it holds the absolute box): the icons line up and never wrap. */
+#lb th.name { padding-inline-end: 1.9rem; }
+.model-link { position: absolute; inset-inline-end: .45rem; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--muted-ink); text-decoration: none; opacity: .75; }
+.model-link:hover, .model-link:focus-visible { opacity: 1; color: var(--ink); }
+.model-link .hf { font-size: .8rem; line-height: 1; }
 .gone-tag { display: inline-block; margin-inline-start: .4rem; font-size: .72rem; color: var(--muted-ink); border: 1px solid var(--line); padding: 0 .35em; white-space: nowrap; }
 .rk-more summary { cursor: pointer; border-block-start: 1px solid var(--line); padding-block: .4rem; font-size: .85rem; font-weight: 600; }
 
@@ -218,6 +223,10 @@ figcaption { color: var(--muted-ink); font-size: .85rem; margin-top: var(--space
 #rt-table thead tr + tr th { font-size: .78rem; font-weight: 400; color: var(--muted-ink); }
 #rt-table td.sub { color: var(--muted-ink); }
 #rt-table td:not(.sub) { font-weight: 500; }
+.downloads { display: grid; gap: var(--space-2); margin: 0; }
+.downloads dt { font-weight: 600; }
+.downloads dd { margin: 0; }
+.downloads details ul { columns: 2 18rem; margin: var(--space-1) 0 0; padding-inline-start: 1.2rem; font-size: .9rem; }
 .rt-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2) var(--space-4); font-size: .85rem; }
 .rt-notes dt { font-weight: 600; }
 .rt-notes dd { margin: 0; color: var(--muted-ink); }

@@ -26,6 +26,7 @@ import io
 import json
 import math
 import re
+from urllib.parse import urlparse
 import shutil
 import sys
 from collections import Counter
@@ -56,7 +57,33 @@ PROVIDERS = {
     "openai": "openai",
     "soniox": "soniox",
     "speechmatics": "speechmatics",
+    "yoob": "yoob",
 }
+# Where a commercial model links to when results/models.yaml gives it no url: the provider's speech-to-text docs.
+PROVIDER_URLS = {
+    "assemblyai": "https://www.assemblyai.com/docs",
+    "aws": "https://aws.amazon.com/transcribe/",
+    "deepgram": "https://developers.deepgram.com/docs/models-languages-overview",
+    "elevenlabs": "https://elevenlabs.io/speech-to-text",
+    "google-gemini": "https://ai.google.dev/gemini-api/docs/audio",
+    "google-cloud": "https://cloud.google.com/speech-to-text/docs",
+    "openai": "https://developers.openai.com/api/docs/guides/speech-to-text",
+    "soniox": "https://soniox.com/docs",
+    "speechmatics": "https://docs.speechmatics.com/",
+    "yoob": "https://www.yoob.com",
+}
+GITHUB_ICON = (
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 '
+    "3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28"
+    "-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87"
+    ".31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82"
+    ".44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21"
+    '.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>'
+)
+GLOBE_ICON = (
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">'
+    '<circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2.2 2 10.8 0 13M8 1.5c-2 2.2-2 10.8 0 13"/></svg>'
+)
 # WER above this is almost certainly a broken run (wrong language, empty output with many insertions).
 WER_SANITY_MAX = 5.0
 
@@ -298,6 +325,7 @@ def collect(summary: dict, datasets_cfg: dict, pricing: dict, notes: dict | None
                 "category": category,
                 "superseded": bool(run.get("superseded")),
                 "archived": bool(run.get("archived")),
+                "url": run.get("url"),
                 "mode": mode,
                 "prompt": run.get("prompt_variant"),
                 "prompt_means": prompt_means,
@@ -414,9 +442,36 @@ def word_diff(reference: str, hypothesis: str) -> tuple[str, int]:
     return " ".join(out), errors
 
 
+def model_url(row: dict) -> str | None:
+    """The model's own page: the url in results/models.yaml, else its Hugging Face repo for an open model with an
+    owner/repo id, else the provider's speech-to-text docs."""
+    if row.get("url"):
+        return row["url"]
+    if row["category"] == "open" and "/" in row["model"]:
+        return "https://huggingface.co/" + "/".join(row["model"].split("/")[:2])
+    return PROVIDER_URLS.get(provider_of(row["engine"]))
+
+
+def model_link(row: dict) -> str:
+    """A small icon link after the model's name: Hugging Face, GitHub, or the website."""
+    url = model_url(row)
+    if not url:
+        return ""
+    host = urlparse(url).netloc
+    if host.endswith("huggingface.co"):
+        icon, label = '<span class="hf" aria-hidden="true">🤗</span>', "דף המודל ב-Hugging Face"
+    elif host.endswith("github.com"):
+        icon, label = GITHUB_ICON, "המודל ב-GitHub"
+    else:
+        icon, label = GLOBE_ICON, "אתר הספק"
+    return f'<a class="model-link" href="{e(url)}" title="{label}" aria-label="{label}: {e(row["name"])}">{icon}</a>'
+
+
 def short_name(name: str) -> str:
     """Name without the parts the section already says (real-time) or that only matter in the full table."""
-    return re.sub(r"\s*\((real-time|streaming|requested as [^)]*)\)", "", name)
+    name = re.sub(r"\s*\((real-time|streaming|requested as [^)]*)\)", "", name)
+    # "(real-time, Hebrew hint)" -> "(Hebrew hint)", "(WhisperLive, real-time)" -> "(WhisperLive)"
+    return re.sub(r"\((?:real-time, )?([^()]*?)(?:, real-time)?\)", r"(\1)", name)
 
 
 def ranking_names(names: list[str]) -> dict[str, str]:
@@ -551,7 +606,7 @@ def render_rows(columns: list[dict], rows: list[dict]) -> str:
         cells = [
             f'<td class="rank">{rank if row["avg"] is not None and not gone else ""}</td>',
             f'<th scope="row" class="name" title="{e(row["model"])} · {e(row["engine"] or "")}">'
-            f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{prompt}'
+            f'<span class="model-name" dir="auto">{e(short_name(row["name"]))}</span>{model_link(row)}{prompt}'
             + ('<span class="gone-tag">לא זמין עוד</span>' if gone else "")
             + "</th>",
             f'<td class="cat cat-{row["category"]}">{CATEGORIES[row["category"]]}</td>',
@@ -991,6 +1046,7 @@ def render_page(
         "{{ROWS}}": render_rows(shown, rows)
         or f'<tr><td colspan="{len(shown) + 6}" class="empty">אין עדיין תוצאות.</td></tr>',
         "{{SETS}}": render_sets(shown),
+        "{{DOWNLOADS}}": render_downloads(columns, rows),
         "{{NOTES}}": render_notes(shown, rows),
         "{{SLICES}}": render_slices(shown, [r for r in rows if not r["superseded"]]),
         "{{SAMPLES}}": render_samples(samples, rows, columns),
@@ -1028,6 +1084,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
             "category": r["category"],
             "mode": r["mode"],
             "superseded": r["superseded"],
+            "archived": r.get("archived", False),
             "prompt": r["prompt"],
             "wer_mean_by_prompt": r["prompt_means"],
             "wer": {label: s["wer"] for label, s in r["scores"].items()},
@@ -1056,7 +1113,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
-        ["model", "name", "engine", "category", "mode", *[c["label"] for c in columns], "mean", "usd_per_audio_hour", "superseded"]
+        ["model", "name", "engine", "category", "mode", *[c["label"] for c in columns], "mean", "usd_per_audio_hour", "superseded", "archived"]
     )
     for r in rows:
         writer.writerow(
@@ -1066,6 +1123,7 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
                 f'{r["avg"]:.4f}' if r["avg"] is not None else "",
                 r["usd_per_hour"] if r["usd_per_hour"] is not None else "",
                 str(r["superseded"]).lower(),
+                str(r.get("archived", False)).lower(),
             ]
         )
 
@@ -1089,6 +1147,101 @@ def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str,
     if not ranked:
         lines.append("No model has results on every active set yet; see the JSON for per-set numbers.")
     return as_json + "\n", buf.getvalue(), "\n".join(lines) + "\n"
+
+
+# Where the per-clip transcriptions are published; the downloads section links there once this is set.
+PREDICTIONS_URL = None
+
+
+def _csv(header: list[str], lines: list[list]) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(header)
+    writer.writerows(lines)
+    return buf.getvalue()
+
+
+def _ci(score: dict) -> tuple:
+    ci = score.get("ci95") or [None, None]
+    return tuple("" if v is None else f"{v:.4f}" for v in ci)
+
+
+def split_files(data: dict) -> dict[str, str]:
+    """results/by-set/<set>.csv|json (every model on one set) and results/by-model/<run>.csv|json (one model on every
+    set), from the same rows as leaderboard.csv. Paths relative to the site root."""
+    columns, rows = data["columns"], data["rows"]
+    files = {}
+    model_fields = ["model", "name", "engine", "category", "mode", "superseded", "archived"]
+    for col in columns:
+        label = col["label"]
+        have = sorted((r for r in rows if label in r["scores"]), key=lambda r: r["scores"][label]["wer"])
+        results = [
+            {
+                **{k: r.get(k, False) for k in model_fields},
+                "wer": r["scores"][label]["wer"],
+                "ci95": r["scores"][label].get("ci95"),
+                "clips": r["scores"][label].get("n_utterances"),
+            }
+            for r in have
+        ]
+        files[f"results/by-set/{label}.json"] = json.dumps(
+            {"dataset": {k: col[k] for k in ("label", "name", "hf_id", "url", "status")}, "metric": "WER (fraction)",
+             "results": results}, ensure_ascii=False, indent=2) + "\n"
+        files[f"results/by-set/{label}.csv"] = _csv(
+            ["model", "name", "engine", "category", "mode", "wer", "ci95_low", "ci95_high", "clips", "superseded", "archived"],
+            [[r["model"], r["name"], r["engine"], r["category"], r["mode"], f'{r["scores"][label]["wer"]:.4f}',
+              *_ci(r["scores"][label]), r["scores"][label].get("n_utterances") or "",
+              str(r["superseded"]).lower(), str(r.get("archived", False)).lower()] for r in have],
+        )
+    names = {c["label"]: c for c in columns}
+    for r in rows:
+        order = [c["label"] for c in columns if c["label"] in r["scores"]]
+        results = [
+            {"dataset": label, "dataset_name": names[label]["name"], "status": names[label]["status"],
+             "wer": r["scores"][label]["wer"], "ci95": r["scores"][label].get("ci95"),
+             "clips": r["scores"][label].get("n_utterances"), "dataset_revision": r["scores"][label].get("revision")}
+            for label in order
+        ]
+        files[f"results/by-model/{r['key']}.json"] = json.dumps(
+            {"model": {k: r.get(k, False) for k in model_fields}, "wer_mean_over_active_sets": r["avg"],
+             "metric": "WER (fraction)", "results": results}, ensure_ascii=False, indent=2) + "\n"
+        files[f"results/by-model/{r['key']}.csv"] = _csv(
+            ["dataset", "dataset_name", "status", "wer", "ci95_low", "ci95_high", "clips", "dataset_revision"],
+            [[label, names[label]["name"], names[label]["status"], f'{r["scores"][label]["wer"]:.4f}',
+              *_ci(r["scores"][label]), r["scores"][label].get("n_utterances") or "",
+              r["scores"][label].get("revision") or ""] for label in order],
+        )
+    return files
+
+
+def render_downloads(columns: list[dict], rows: list[dict]) -> str:
+    """One place with every file: the full table, one file per test set, one per model, and the per-clip outputs."""
+    def pair(path: str) -> str:
+        return f'<a href="{path}.csv" download>CSV</a> · <a href="{path}.json" download>JSON</a>'
+
+    sets = "".join(
+        f'<li><bdi>{e(c["name"])}</bdi>{" (גרסה קודמת)" if c["status"] == "legacy" else ""}: {pair("results/by-set/" + c["label"])}</li>'
+        for c in sorted(columns, key=lambda c: c["status"] != "active")
+    )
+    current = [r for r in rows if not r["superseded"]] + [r for r in rows if r["superseded"]]
+    models = "".join(
+        f'<li><bdi>{e(r["name"])}</bdi>: {pair("results/by-model/" + r["key"])}</li>' for r in current
+    )
+    predictions = (
+        f'<a href="{e(PREDICTIONS_URL)}">ב-Hugging Face</a>, לפי מודל ולפי מערך בדיקה.'
+        if PREDICTIONS_URL
+        else "יפורסמו בקרוב ב-Hugging Face, לפי מודל ולפי מערך בדיקה."
+    )
+    return f"""<section id="downloads" class="block wide">
+    <h2>הורדת התוצאות</h2>
+    <p class="muted">כל הקבצים ב-CSV וב-JSON. שיעור השגיאות בהם הוא שבר: 0.052 הוא 5.2%.</p>
+    <dl class="downloads">
+      <div><dt>כל התוצאות</dt><dd>מודל בכל שורה, מערך בדיקה בכל עמודה, עם ממוצע ומחיר. כולל גרסאות קודמות של מודלים ומערכים, שאינן בממוצע ובדירוג: {pair("leaderboard")}</dd></div>
+      <div><dt>לפי מערך בדיקה</dt><dd>כל המודלים במערך אחד, עם רווח סמך ומספר קטעים.<details><summary>{len(columns)} מערכים</summary><ul>{sets}</ul></details></dd></div>
+      <div><dt>לפי מודל</dt><dd>מודל אחד בכל המערכים, עם רווח סמך ומספר קטעים.<details><summary>{len(current)} מודלים</summary><ul>{models}</ul></details></dd></div>
+      <div><dt>תמלול לכל קטע</dt><dd>התמלול הידני ותמלול המודל לכל הקלטה, עם שיעור השגיאות: {predictions}</dd></div>
+    </dl>
+  </section>"""
 
 
 def versioned_assets(page: str) -> str:
@@ -1136,6 +1289,10 @@ def build(
     (out / "leaderboard.json").write_text(as_json, encoding="utf-8")
     (out / "leaderboard.csv").write_text(as_csv, encoding="utf-8")
     (out / "llms.txt").write_text(llms, encoding="utf-8")
+    for rel, text in split_files(data).items():
+        path = out / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     for sample in samples:
         audio = sample.get("audio")
         if audio and not audio.startswith("https://"):

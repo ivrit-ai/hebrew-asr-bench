@@ -7,6 +7,17 @@
   <meta name="description" content="השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.">
   <meta name="theme-color" content="#f7f6f3">
   <link rel="canonical" href="{{BASE_URL}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ivrit.ai">
+  <meta property="og:locale" content="he_IL">
+  <meta property="og:title" content="דירוג מודלים לתמלול בעברית | ivrit.ai">
+  <meta property="og:description" content="השוואת מודלים לתמלול בעברית, פתוחים ומסחריים: שיעור שגיאות, מחיר וזמני תגובה.">
+  <meta property="og:url" content="{{BASE_URL}}/">
+  <meta property="og:image" content="{{BASE_URL}}/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="דירוג מודלים לתמלול בעברית, ivrit.ai">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -32,6 +43,7 @@
       <a href="#realtime">זמני תגובה</a>
       <a href="#gpu">מהירות</a>
       <a href="#method">שיטת הבדיקה</a>
+      <a href="#downloads">הורדות</a>
       <a href="#contribute">תרומה למיזם</a>
       <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="הקוד ב-GitHub" title="הקוד ב-GitHub"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
       <a class="button button-primary" href="https://app.ivrit.ai/">תמלול חופשי</a>
@@ -43,7 +55,7 @@
   <div class="intro">
     <h1>דירוג מודלים לתמלול בעברית</h1>
     <p class="lead">השוואת מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.</p>
-    <p class="meta">{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · הורדת התוצאות: <a href="leaderboard.json">JSON</a> · <a href="leaderboard.csv">CSV</a></p>
+    <p class="meta">{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a></p>
   </div>
 
   <section id="ranking" class="block wide">
@@ -60,7 +72,6 @@
     <ul class="sets">
 {{SETS}}
     </ul>
-    <p class="muted small">קובצי <a href="leaderboard.json">JSON</a> ו-<a href="leaderboard.csv">CSV</a> כוללים גם גרסאות קודמות של מודלים ושל מערכי בדיקה, שאינן בממוצע ובדירוג.</p>
   </section>
 
   <section id="board" class="block wide">
@@ -152,6 +163,8 @@
     <h3>שחזור התוצאות</h3>
     <p>קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
   </section>
+
+  {{DOWNLOADS}}
 
   <section id="contribute" class="block">
     <h2>רוצים לתרום?</h2>

@@ -258,6 +258,45 @@ def test_superseded_model_is_greyed_at_the_end_of_the_full_table(tmp_path):
     assert [m["name"] for m in models if m["superseded"]] == ["Soniox v6"]
 
 
+def test_every_model_in_the_full_table_links_to_its_page(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
+    run["url"] = "https://github.com/example/model"
+    out, _ = build(tmp_path, summary)
+    rows = page_rows((out / "index.html").read_text(encoding="utf-8"))
+    links = {name: re.search(r'class="model-link" href="([^"]+)"', r) for name, r in rows.items()}
+    assert all(links.values()), [n for n, m in links.items() if not m]
+    assert links["Soniox v6"].group(1) == "https://github.com/example/model"
+    assert "<svg" in rows["Soniox v6"].split('class="model-link"')[1].split("</a>")[0]  # the GitHub mark
+    open_rows = [r for r in rows.values() if 'data-cat="open"' in r and "huggingface.co/" in r]
+    assert all("🤗" in r for r in open_rows)
+
+
+def test_downloads_have_one_file_per_set_and_per_model(tmp_path):
+    out, stats = build(tmp_path)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    section = page.split('id="downloads"')[1].split("</section>")[0]
+    links = re.findall(r'href="(results/[^"]+)"', section)
+    assert links and all((out / link).is_file() for link in links)
+    by_model = sorted((out / "results" / "by-model").glob("*.csv"))
+    assert len(by_model) == stats["rows"]
+    assert len(list((out / "results" / "by-set").glob("*.json"))) == stats["columns"]
+    one = json.loads((out / "results" / "by-model" / "soniox-v6.json").read_text(encoding="utf-8"))
+    assert one["model"]["name"] == "Soniox v6" and one["results"] and 0 <= one["results"][0]["wer"] < 1
+    header = (out / "results" / "by-set" / "fleurs.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert header.startswith("model,name,engine,category,mode,wer,ci95_low,ci95_high,clips")
+    assert 'href="#downloads"' in page.split("</header>")[0]
+
+
+def test_page_has_a_link_preview_with_an_absolute_image(tmp_path):
+    out, _ = build(tmp_path)
+    head = (out / "index.html").read_text(encoding="utf-8").split("</head>")[0]
+    image = re.search(r'<meta property="og:image" content="([^"]+)"', head).group(1)
+    assert image.startswith("https://") and image.endswith("/assets/og.png")
+    assert (out / "assets" / "og.png").is_file()
+    assert 'name="twitter:card" content="summary_large_image"' in head
+
+
 def test_archived_model_is_only_in_the_data_files(tmp_path):
     summary = load_summary()
     run = next(r for r in summary["runs"] if r["run"] == "soniox-v6")
