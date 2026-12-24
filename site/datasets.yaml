@@ -6,6 +6,8 @@
 #                   a cleaned version (add that as a new label and point `replaces` at the old one), a second scoring of
 #                   the same clips, or a new set that few models have been run on: a row missing an active set gets no mean
 # short_he: two or three words under the column name
+# name_en, domain_en, credit_en, short_en: the English page's text for name and the *_he fields. Needed for any field
+#   with Hebrew in it: the English build fails without it
 # timing_default: the set the real-time table opens with; pick one with many clips of 10 s or more
 # domain_he, credit_he: the description and the source ("מקור:") in the sets section; credit_he names the source first,
 #   then "<role>: <name>" for whoever recorded or transcribed
@@ -19,6 +21,8 @@ ivrit_ai_eval_d1:
   domain_he: "17 קטעים בני כחמש דקות מתוך שיחה טבעית בין שני משתתפים בפודקאסט."
   credit_he: "ivrit.ai"
   short_he: שיחה בפודקאסט
+  domain_en: "17 clips of about five minutes each from a natural conversation between two people on a podcast."
+  short_en: "Podcast conversation"
 ivrit_ai_eval_whatsapp:
   name: eval-whatsapp
   hf_id: ivrit-ai/eval-whatsapp
@@ -27,6 +31,9 @@ ivrit_ai_eval_whatsapp:
   domain_he: "54 הודעות קוליות בוואטסאפ, בדיבור חופשי ובתנאי הקלטה יומיומיים."
   credit_he: "ivrit.ai; הקלטות: מתנדבים"
   short_he: הודעות קוליות
+  domain_en: "54 WhatsApp voice messages: free speech, recorded in everyday conditions."
+  credit_en: "ivrit.ai; recordings: volunteers"
+  short_en: "Voice messages"
 saspeech:
   name: SASpeech
   hf_id: upai-inc/saspeech
@@ -35,6 +42,9 @@ saspeech:
   domain_he: "2,986 קטעי קריינות של שאול אמסטרדמסקי שהוקלטו באולפן. התמלולים האוטומטיים נבדקו ותוקנו ידנית."
   credit_he: "SASpeech, Orian Sharoni ואחרים (Interspeech 2023); הקלטות: תאגיד השידור הישראלי"
   short_he: קריינות באולפן
+  domain_en: "2,986 clips of narration by Shaul Amsterdamski, recorded in a studio. The automatic transcripts were checked and corrected by hand."
+  credit_en: "SASpeech, Orian Sharoni et al. (Interspeech 2023); recordings: Israeli Public Broadcasting Corporation (Kan)"
+  short_en: "Studio narration"
 fleurs:
   name: FLEURS, כל הקטעים
   hf_id: google/fleurs
@@ -42,6 +52,9 @@ fleurs:
   hours: 2.1
   domain_he: "כל 792 הקטעים בעברית, ללא סינון"
   short_he: הקראת משפטים
+  name_en: "FLEURS, all clips"
+  domain_en: "All 792 Hebrew clips, unfiltered"
+  short_en: "Read sentences"
   timing_default: true
 # The same transcriptions scored on the 500 of 792 clips a manual review kept (scripts/clean_clips.tsv): the others have
 # reading mistakes, weak readers, broken right-to-left text in the reference, or bad audio.
@@ -54,6 +67,10 @@ fleurs_clean:
   domain_he: "500 משפטים מוקראים מתוך 792 הקטעים בעברית. לאחר האזנה לכל הקטעים הוסרו הקלטות עם טעויות הקראה (135), הקראה חלשה (103), תמלול ידני שכיוון הטקסט בו שבור (51) או שמע פגום (2), ומשפט אחד בלשון מיושנת."
   credit_he: "Google FLEURS, רישיון CC BY 4.0"
   short_he: הקראה, מסונן
+  name_en: "FLEURS, filtered"
+  domain_en: "500 read sentences out of the 792 Hebrew clips. After listening to every clip, we removed recordings with reading mistakes (135), weak reading (103), a human transcript with broken text direction (51) or damaged audio (2), and one sentence in archaic Hebrew."
+  credit_en: "Google FLEURS, CC BY 4.0 license"
+  short_en: "Read, filtered"
 hebrew_speech_kan:
   name: כאן
   hf_id: imvladikon/hebrew_speech_kan
@@ -62,6 +79,10 @@ hebrew_speech_kan:
   domain_he: "2,000 קטעים קצרים מסרטוני יוטיוב של כאן, במגוון נושאים ומפי דוברים שונים."
   credit_he: "imvladikon/hebrew_speech_kan; הקלטות: תאגיד השידור הישראלי"
   short_he: סרטוני יוטיוב
+  name_en: "Kan"
+  domain_en: "2,000 short clips from Kan's YouTube videos, on many topics and from many speakers."
+  credit_en: "imvladikon/hebrew_speech_kan; recordings: Israeli Public Broadcasting Corporation (Kan)"
+  short_en: "YouTube videos"
 # The suite loads a private copy (see README.md), so hf_id is the original, which Mozilla has emptied.
 common_voice_17:
   name: Common Voice 17, כל הקטעים
@@ -70,6 +91,9 @@ common_voice_17:
   hours: 0.4
   domain_he: "כל 260 הקטעים, ללא סינון"
   short_he: הקראה
+  name_en: "Common Voice 17, all clips"
+  domain_en: "All 260 clips, unfiltered"
+  short_en: "Read speech"
 # The 186 of 260 clips a manual review kept (scripts/clean_clips.tsv); most of the others are formal or archaic Hebrew.
 common_voice_17_clean:
   name: Common Voice 17, מסונן
@@ -80,6 +104,10 @@ common_voice_17_clean:
   domain_he: "186 מתוך 260 משפטים שהקריאו מתנדבים. לאחר האזנה לכל הקטעים הוסרו 70 משפטים בלשון מיושנת או רשמית מאוד, כדי שהמערך ייצג טוב יותר את העברית של היום, ו-4 משפטים עם טעויות הקראה."
   credit_he: "Mozilla Common Voice; הקלטות: מתנדבים"
   short_he: הקראה, מסונן
+  name_en: "Common Voice 17, filtered"
+  domain_en: "186 of 260 sentences read by volunteers. After listening to every clip, we removed 70 sentences in archaic or very formal Hebrew, so the set better reflects Hebrew as spoken today, and 4 sentences with reading mistakes."
+  credit_en: "Mozilla Common Voice; recordings: volunteers"
+  short_en: "Read, filtered"
 # The suite loads a cleaned private copy (see README.md); hf_id is the public source. hours: the cleaned copy.
 hanna:
   name: חנה ויוסף, מספרים במילים בלבד
@@ -88,6 +116,9 @@ hanna:
   hours: 0.5
   domain_he: "אותן הקלטות, כשמספר נחשב נכון רק אם נכתב במילים"
   short_he: דיבור ילדים
+  name_en: "Hanna and Yosef, numbers in words only"
+  domain_en: "The same recordings, where a number counts as right only if written in words"
+  short_en: "Children's speech"
 # The same transcriptions, where a number is right in words or in digits (scripts/hanna_digits.tsv).
 hanna_numbers:
   name: חנה ויוסף
@@ -98,6 +129,10 @@ hanna_numbers:
   domain_he: "91 הודעות קוליות של ילדה בת שש ו-60 הקלטות של ילד בן שש המקריא מספרים. תמלול מספר נחשב נכון הן במילים הן בספרות."
   credit_he: "MosheLm/hanna, רישיון MIT"
   short_he: דיבור ילדים
+  name_en: "Hanna and Yosef"
+  domain_en: "91 voice messages from a six-year-old girl and 60 recordings of a six-year-old boy reading numbers. A number counts as right in words or in digits."
+  credit_en: "MosheLm/hanna, MIT license"
+  short_en: "Children's speech"
 # One transcription scored against two references, so only one of the two may be active: with both, the same calls would
 # count twice in the mean. Shown with a link to the corpus, as the suite's copy is private.
 huji_corpus:
@@ -108,6 +143,10 @@ huji_corpus:
   domain_he: "30 שיחות טלפון בין חברים ובני משפחה, שהוקלטו בשנים 2020–2022 ותומללו מילה במילה, לרבות היסוסים."
   credit_he: "מיכל מרמורשטיין ואחרים, האוניברסיטה העברית בירושלים"
   short_he: שיחות טלפון
+  name_en: "HUJI Corpus of Spoken Hebrew"
+  domain_en: "30 phone calls between friends and family members, recorded in 2020–2022 and transcribed word for word, hesitations included."
+  credit_en: "Michal Marmorstein et al., the Hebrew University of Jerusalem"
+  short_en: "Phone calls"
 huji_corpus_polished:
   name: קורפוס העברית, בלי היסוסים
   url: https://huji-corpus.huji.ac.il/audio-archive
@@ -115,6 +154,9 @@ huji_corpus_polished:
   hours: 3.9
   domain_he: אותן שיחות, בלי היסוסים ומילים קטועות בתמלול
   short_he: שיחות, תמלול נקי
+  name_en: "HUJI Corpus, without hesitations"
+  domain_en: "The same calls, without hesitations and cut-off words in the transcript"
+  short_en: "Calls, clean transcript"
 # Also one transcription scored against two references: only one of the two may be active.
 reversim:
   name: רברס עם פלטפורמה
@@ -124,6 +166,10 @@ reversim:
   domain_he: "24 קטעים מתוך שלושה פרקים (463, 473 ו-475) של פודקאסט העוסק בטכנולוגיה. השיחות כוללות מונחים רבים באנגלית ותומללו ידנית."
   credit_he: "רברס עם פלטפורמה; תמלול: Ofer Forer"
   short_he: פודקאסט טכנולוגי
+  name_en: "Reversim"
+  domain_en: "24 clips from three episodes (463, 473 and 475) of a podcast about technology. The conversations use many English terms and were transcribed by hand."
+  credit_en: "Reversim podcast; transcription: Ofer Forer"
+  short_en: "Tech podcast"
 reversim_hebrew:
   name: רברס, אנגלית בתעתיק
   url: https://www.reversim.com
@@ -131,3 +177,6 @@ reversim_hebrew:
   hours: 1.8
   domain_he: אותם פרקים, המילים האנגליות בתמלול כתובות באותיות עבריות
   short_he: אנגלית בתעתיק
+  name_en: "Reversim, English in Hebrew letters"
+  domain_en: "The same episodes, with the English words of the transcript written in Hebrew letters"
+  short_en: "English transliterated"

@@ -1,5 +1,6 @@
 {
  "title": "קטע לדוגמה (נתוני בדיקה)",
+ "title_en": "Example clip (test data)",
  "dataset": "ivrit_ai_eval_d1",
  "clip_id": 17,
  "audio": null,

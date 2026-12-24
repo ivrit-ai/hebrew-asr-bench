@@ -1,5 +1,6 @@
 {
   "title": "הודעה קולית: הארון",
+  "title_en": "Voice message: the closet",
   "dataset": "ivrit_ai_eval_whatsapp",
   "clip_id": 39,
   "audio": "ivrit_ai_eval_whatsapp-39.mp3",
@@ -468,5 +469,6 @@
       "text": "אשתו של אהרון שהוא קבוע בארון ולא זז. בית יש את הישן שהוא בעקרון עדיין יכול לעבוד. פשוט קצת לא נוח אבל הוא בעיקרון עובד."
     }
   ],
-  "audio_license": "הקלטת מתנדבים מתוך מאגר eval-whatsapp של ivrit.ai."
+  "audio_license": "הקלטת מתנדבים מתוך מאגר eval-whatsapp של ivrit.ai.",
+  "audio_license_en": "Volunteer recording from ivrit.ai's eval-whatsapp set."
 }

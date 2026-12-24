@@ -1,7 +1,8 @@
 # hebrew-asr-bench
 
 Evaluation code and results for the [ivrit.ai Hebrew transcription leaderboard](https://leaderboard.ivrit.ai). It replaces
-the first leaderboard, a [Hugging Face Space](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard).
+the first leaderboard, a [Hugging Face Space](https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard),
+which now shows a notice pointing here (source and push script: `scripts/hf_space_notice/`).
 
 Moved out of [ivrit-ai/asr-training](https://github.com/ivrit-ai/asr-training) with its history. The text normalizer
 (`HebrewTextNormalizer` in `evaluate_model.py`) is unchanged, so new scores stay comparable with the old ones;
@@ -365,8 +366,11 @@ vendor's model with the same id isn't mislabelled.
 - **Datasets:** the Hugging Face Hub. `run_bench.py` pins each dataset to its current Hub commit, passes it to
   `evaluate_model.py --revision`, and records it in `run.json`, so every score points to exact data.
 - **Summary:** `results/summary.json` and the run metadata in this repo; the leaderboard page reads `summary.json`.
-- **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet). It does not
-  upload the `*.responses.jsonl.gz` files, which can hold account details such as upload URLs; they are also gitignored:
+- **Per-clip outputs:** to be published in an HF dataset repo via `publish_results.py` (not uploaded yet):
+  `predictions/<set>/<run>.csv|json` (reference, prediction, both normalized, WER and its counts per clip, recomputed
+  with the current normalizer as `summarize.py` does), `predictions/<set>.csv` (every run's output side by side) and the
+  raw run CSVs under `raw/`, for the runs in `summary.json`. It does not upload the `*.responses.jsonl.gz` files, which
+  can hold account details such as upload URLs; they are also gitignored:
 
 ```bash
 python publish_results.py --stage publish/                                   # stage only
@@ -381,7 +385,13 @@ word times and confidences.
 
 ### The leaderboard page
 
-`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`. It uses the design tokens, font and
+`site/` builds a static page from `results/summary.json` and `results/pricing.yaml`, in Hebrew (the site root) and
+English (`en/`) in one run. A first visit to the Hebrew page from a browser that asks for no Hebrew goes to `en/`; the
+language switch in the header is remembered. The Hebrew text is the key of its English: `tr("...")` in `site/build.py`
+and `site/assets/leaderboard.js`, `<t>...</t>` in `site/template.html`, with the English in `site/strings.yaml`. Content
+files carry their own: `name_en`/`domain_en`/`credit_en`/`short_en` in `site/datasets.yaml`, `{he:, en:}` notes in
+`site/notes.yaml`, `title_en`/`audio_license_en` in the samples and `unclear_en` in `results/pricing.yaml`. A Hebrew
+text without English fails the build, and a test fails on an entry of `strings.yaml` nothing uses. It uses the design tokens, font and
 logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
 fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
 

@@ -1,5 +1,6 @@
 {
   "title": "הקראת משפט",
+  "title_en": "A read sentence",
   "dataset": "fleurs",
   "clip_id": 312,
   "audio": "fleurs-312.mp3",
@@ -461,5 +462,6 @@
       "text": "בישקק. טורקיה מתדרדרת למצב של אנרכיה על ידי משקיף אחד, כאשר כנופיות שוטטו ברחובות ובזזו חנויות של מוצרי צריכה."
     }
   ],
-  "audio_license": "מקור: Google FLEURS. רישיון CC BY 4.0. הומר ל-MP3."
+  "audio_license": "מקור: Google FLEURS. רישיון CC BY 4.0. הומר ל-MP3.",
+  "audio_license_en": "Source: Google FLEURS. CC BY 4.0 license. Converted to MP3."
 }

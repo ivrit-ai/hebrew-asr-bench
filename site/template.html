@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="he-IL" dir="rtl" data-theme="open-institute">
+<html lang="{{LANG}}" dir="{{DIR}}" data-theme="open-institute">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>דירוג מודלים לתמלול בעברית | ivrit.ai</title>
-  <meta name="description" content="השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.">
+  <title><t>דירוג מודלים לתמלול בעברית | ivrit.ai</t></title>
+  <meta name="description" content="<t>השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.</t>">
   <meta name="theme-color" content="#f7f6f3">
-  <link rel="canonical" href="{{BASE_URL}}/">
+  <link rel="canonical" href="{{PAGE_URL}}">
+  <link rel="alternate" hreflang="he" href="{{BASE_URL}}/">
+  <link rel="alternate" hreflang="en" href="{{BASE_URL}}/en/">
+  <link rel="alternate" hreflang="x-default" href="{{BASE_URL}}/">
+  <script>{{LANG_SCRIPT}}</script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ivrit.ai">
-  <meta property="og:locale" content="he_IL">
-  <meta property="og:title" content="דירוג מודלים לתמלול בעברית | ivrit.ai">
-  <meta property="og:description" content="השוואת מודלים לתמלול בעברית, פתוחים ומסחריים: שיעור שגיאות, מחיר וזמני תגובה.">
-  <meta property="og:url" content="{{BASE_URL}}/">
-  <meta property="og:image" content="{{BASE_URL}}/assets/og.png">
+  <meta property="og:locale" content="{{OG_LOCALE}}">
+  <meta property="og:title" content="<t>דירוג מודלים לתמלול בעברית | ivrit.ai</t>">
+  <meta property="og:description" content="<t>השוואת מודלים לתמלול בעברית, פתוחים ומסחריים: שיעור שגיאות, מחיר וזמני תגובה.</t>">
+  <meta property="og:url" content="{{PAGE_URL}}">
+  <meta property="og:image" content="{{BASE_URL}}/assets/{{OG_IMAGE}}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="דירוג מודלים לתמלול בעברית, ivrit.ai">
+  <meta property="og:image:alt" content="<t>דירוג מודלים לתמלול בעברית, ivrit.ai</t>">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -31,62 +35,63 @@
 </head>
 <body>
 {{DEMO_BANNER}}
-<a class="skip-link" href="#board">דילוג לכל התוצאות</a>
+<a class="skip-link" href="#board"><t>דילוג לכל התוצאות</t></a>
 <header class="site-header">
   <div class="header-inner">
     <a class="site-brand" href="https://www.ivrit.ai/"><img src="assets/mark.svg" alt="" width="42" height="42"><span dir="ltr">ivrit.ai</span></a>
-    <nav class="primary-nav" aria-label="ניווט ראשי">
-      <a href="#ranking">דירוג</a>
-      <a href="#samples">דוגמאות</a>
-      <a href="#sets">מערכי בדיקה</a>
-      <a href="#board">כל התוצאות</a>
-      <a href="#realtime">זמני תגובה</a>
-      <a href="#gpu">מהירות</a>
-      <a href="#method">שיטת הבדיקה</a>
-      <a href="#downloads">הורדות</a>
-      <a href="#contribute">תרומה למיזם</a>
-      <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="הקוד ב-GitHub" title="הקוד ב-GitHub"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-      <a class="button button-primary" href="https://app.ivrit.ai/">תמלול חופשי</a>
+    <nav class="primary-nav" aria-label="<t>ניווט ראשי</t>">
+      <a href="#ranking"><t>דירוג</t></a>
+      <a href="#samples"><t>דוגמאות</t></a>
+      <a href="#sets"><t>מערכי בדיקה</t></a>
+      <a href="#board"><t>כל התוצאות</t></a>
+      <a href="#realtime"><t>זמני תגובה</t></a>
+      <a href="#gpu"><t>מהירות</t></a>
+      <a href="#method"><t>שיטת הבדיקה</t></a>
+      <a href="#downloads"><t>הורדות</t></a>
+      <a href="#contribute"><t>תרומה למיזם</t></a>
+      <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="<t>הקוד ב-GitHub</t>" title="<t>הקוד ב-GitHub</t>"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+      {{LANG_SWITCH}}
+      <a class="button button-primary" href="https://app.ivrit.ai/"><t>תמלול חופשי</t></a>
     </nav>
   </div>
 </header>
 
 <main>
   <div class="intro">
-    <h1>דירוג מודלים לתמלול בעברית</h1>
-    <p class="lead">השוואת מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.</p>
-    <p class="meta">{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a></p>
+    <h1><t>דירוג מודלים לתמלול בעברית</t></h1>
+    <p class="lead"><t>השוואת מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.</t></p>
+    <p class="meta"><t>{{N_MODELS}} מודלים · {{N_SETS}} מערכי בדיקה · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a></t></p>
   </div>
 
   <section id="ranking" class="block wide">
-    <h2>דירוג המודלים</h2>
-    <p class="muted rk-intro">שיעור השגיאות במילים (WER), באחוזים: נמוך יותר הוא מדויק יותר.</p>
+    <h2><t>דירוג המודלים</t></h2>
+    <p class="muted rk-intro"><t>שיעור השגיאות במילים (WER), באחוזים: נמוך יותר הוא מדויק יותר.</t></p>
     {{RANKING}}
-    <p class="muted small">הסדר לפי דירוג Elo על פני כל {{N_SETS}} המערכים; כאן מוצגים 4 מהם. — : לא נבדק. <a href="#method">שיטת הדירוג</a> · <a href="#board">כל התוצאות</a></p>
+    <p class="muted small"><t>הסדר לפי דירוג Elo על פני כל {{N_SETS}} המערכים; כאן מוצגים 4 מהם. — : לא נבדק. <a href="#method">שיטת הדירוג</a> · <a href="#board">כל התוצאות</a></t></p>
   </section>
 
   {{SAMPLES}}
 
   <section id="sets" class="block wide">
-    <h2>מערכי הבדיקה</h2>
+    <h2><t>מערכי הבדיקה</t></h2>
     <ul class="sets">
 {{SETS}}
     </ul>
   </section>
 
   <section id="board" class="block wide">
-    <h2>כל התוצאות</h2>
-    <div class="controls filters" role="group" aria-label="סינון">
+    <h2><t>כל התוצאות</t></h2>
+    <div class="controls filters" role="group" aria-label="<t>סינון</t>">
       {{CATEGORY_FILTER}}
       {{MODE_FILTER}}
-      <label class="search"><span class="screen-reader-text">חיפוש לפי שם המודל</span><input type="search" id="q" placeholder="חיפוש לפי שם המודל" dir="auto"></label>
-      <label class="ci-toggle"><input type="checkbox" id="show-ci" checked> רווחי סמך 95%</label>
+      <label class="search"><span class="screen-reader-text"><t>חיפוש לפי שם המודל</t></span><input type="search" id="q" placeholder="<t>חיפוש לפי שם המודל</t>" dir="auto"></label>
+      <label class="ci-toggle"><input type="checkbox" id="show-ci" checked> <t>רווחי סמך 95%</t></label>
       <span id="shown-count" class="muted small" role="status"></span>
     </div>
-    <p class="scroll-hint muted small">גללו הצידה לצפייה בכל התוצאות.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="כל התוצאות">
+    <p class="scroll-hint muted small"><t>גללו הצידה לצפייה בכל התוצאות.</t></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="<t>כל התוצאות</t>">
       <table id="lb">
-        <caption class="screen-reader-text">שיעור השגיאות במילים (WER, באחוזים) לפי מודל ומערך בדיקה. לחצו על כותרת עמודה כדי למיין לפיה.</caption>
+        <caption class="screen-reader-text"><t>שיעור השגיאות במילים (WER, באחוזים) לפי מודל ומערך בדיקה. לחצו על כותרת עמודה כדי למיין לפיה.</t></caption>
         <thead><tr>{{HEAD_COLS}}</tr></thead>
         <tbody>
 {{ROWS}}
@@ -95,30 +100,30 @@
     </div>
     {{NOTES}}
     <ul class="table-notes muted small">
-      <li>לחצו על כותרת עמודה למיון. מתחת לכל תוצאה: רווח סמך 95%; כשרווחים חופפים, ייתכן שההבדל אינו מובהק. צבע כהה: שגיאות רבות ביחס לטוב במערך.</li>
-      <li>ממוצע רק למודל שנבדק בכל {{N_SETS}} המערכים. — : לא נבדק, או אין מחירון (מחיר חסר אינו אפס). ?: המחיר לא ברור, וההסבר מופיע במעבר עם העכבר. באפור: מודלים שאינם זמינים עוד.</li>
-      <li>מחירים בדולרים לשעת הקלטה, לפי מחירוני הספקים ב-{{PRICING_DATE}}.</li>
+      <li><t>לחצו על כותרת עמודה למיון. מתחת לכל תוצאה: רווח סמך 95%; כשרווחים חופפים, ייתכן שההבדל אינו מובהק. צבע כהה: שגיאות רבות ביחס לטוב במערך.</t></li>
+      <li><t>ממוצע רק למודל שנבדק בכל {{N_SETS}} המערכים. — : לא נבדק, או אין מחירון (מחיר חסר אינו אפס). ?: המחיר לא ברור, וההסבר מופיע במעבר עם העכבר. באפור: מודלים שאינם זמינים עוד.</t></li>
+      <li><t>מחירים בדולרים לשעת הקלטה, לפי מחירוני הספקים ב-{{PRICING_DATE}}.</t></li>
     </ul>
   </section>
 
   <section id="chart" class="block wide">
-    <h2>דיוק ומחיר</h2>
+    <h2><t>דיוק ומחיר</t></h2>
     <p id="chart-question" class="chart-question"></p>
-    <div class="controls chart-controls" role="group" aria-label="הגדרות הגרף">
-      <label>מערך בדיקה <select id="y-axis"></select></label>
-      <label class="open-toggle"><input type="checkbox" id="show-open"> הצגת מודלים פתוחים (עלות 0)</label>
-      <ul id="chart-legend" class="chart-legend" aria-label="מקרא"></ul>
+    <div class="controls chart-controls" role="group" aria-label="<t>הגדרות הגרף</t>">
+      <label><t>מערך בדיקה</t> <select id="y-axis"></select></label>
+      <label class="open-toggle"><input type="checkbox" id="show-open"> <t>הצגת מודלים פתוחים (עלות 0)</t></label>
+      <ul id="chart-legend" class="chart-legend" aria-label="<t>מקרא</t>"></ul>
     </div>
     <figure>
       <div id="scatter" class="scatter" aria-describedby="chart-note"></div>
-      <figcaption id="chart-note" class="muted small">כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר וזול יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</figcaption>
+      <figcaption id="chart-note" class="muted small"><t>כל נקודה היא מודל: נמוך ושמאלי יותר הוא מדויק יותר וזול יותר. הקו המקווקו מחבר את המודלים שאין טובים מהם בשני המדדים. מוצגים המודלים שעוברים את הסינון ב<a href="#board">טבלה</a>.</t></figcaption>
     </figure>
   </section>
 
   <section id="dots" class="block wide">
-    <h2>ביצועי המודלים לפי מערך בדיקה</h2>
-    <div class="controls" role="group" aria-label="הגדרות הגרף">
-      <label>מיון לפי <select id="dots-order"></select></label>
+    <h2><t>ביצועי המודלים לפי מערך בדיקה</t></h2>
+    <div class="controls" role="group" aria-label="<t>הגדרות הגרף</t>">
+      <label><t>מיון לפי</t> <select id="dots-order"></select></label>
     </div>
     <figure>
       <div class="dots-frame">
@@ -126,9 +131,9 @@
         <div id="dots-tip" class="dots-tip" hidden></div>
       </div>
       <figcaption>
-        <p>כל עמודה היא מודל, כל נקודה מערך בדיקה, והקו האופקי הממוצע. במיון לפי מערך, הוא מודגש.</p>
+        <p><t>כל עמודה היא מודל, כל נקודה מערך בדיקה, והקו האופקי הממוצע. במיון לפי מערך, הוא מודגש.</t></p>
         <ul class="table-notes muted small">
-          <li>משולש: מעל 40% (הערך מעליו). אפור: תוצאות חלקיות.</li>
+          <li><t>משולש: מעל 40% (הערך מעליו). אפור: תוצאות חלקיות.</t></li>
         </ul>
       </figcaption>
     </figure>
@@ -139,38 +144,38 @@
   {{SLICES}}
 
   <section id="method" class="block">
-    <h2>שיטת הבדיקה</h2>
-    <h3>מדידת שיעור השגיאות</h3>
-    <p>תמלולי המודלים מושווים לתמלולים הידניים של אותן הקלטות. לפני ההשוואה מוסרים ניקוד, סימני פיסוק ותווים מיוחדים משני התמלולים.</p>
-    <p>שיעור השגיאות במילים (WER) מחושב על ידי חלוקת מספר ההחלפות, ההשמטות והתוספות של מילים במספר המילים בתמלול הידני. שיעור השגיאות עשוי לעלות על 100% כאשר המודל מוסיף לתמלול מילים רבות שלא נאמרו בהקלטה.</p>
-    <p>רווחי הסמך ברמת 95% מחושבים באמצעות דגימה חוזרת של קטעי ההקלטה (Bootstrap).</p>
-    <h3>מה שיעור השגיאות אינו מודד</h3>
-    <p>מדד WER אינו מבחין בין שגיאות המשנות את משמעות הטקסט לבין טעויות כתיב קלות, וסופר גם הבדלי כתיב שלא הוסרו בנרמול. כמו כן, הוא אינו מודד את איכות הפיסוק או את חלוקת הטקסט בין הדוברים.</p>
-    <h3>חישוב הממוצע</h3>
-    <p>הממוצע הוא ממוצע פשוט של שיעורי השגיאות ב-{{N_SETS}} מערכי הבדיקה: לכל מערך משקל שווה, ללא תלות במספר הקטעים או במשך ההקלטות שבו. הממוצע מוצג רק למודלים שנבדקו בכל המערכים, משום שממוצע על מערכים שונים אינו בר השוואה.</p>
-    <h3>קביעת הדירוג</h3>
-    <p>הדירוג בראש העמוד מבוסס על שיטת Elo, כמו בדירוגי שחמט. בכל מערך בדיקה, כל שני מודלים שנבדקו בו נחשבים כמי ששיחקו משחק אחד, והמנצח הוא המודל עם שיעור השגיאות הנמוך יותר (תוצאה שווה נחשבת לחצי ניצחון לכל אחד). מכל המשחקים מחושב דירוג לכל מודל במודל Bradley–Terry, השיטה שמאחורי דירוג Elo של Chatbot Arena. הדירוג מחושב בנפרד לתמלול הקלטות ולתמלול בזמן אמת.</p>
-    <p>מודל שלא נבדק בחלק מהמערכים משחק רק במערכים שבהם נבדק, מול המודלים שנבדקו בהם. כך אפשר לדרג גם אותו, אבל דירוגו מבוסס על פחות השוואות ולכן ודאי פחות. הדירוג מתחשב רק בשאלה איזה מודל טוב יותר בכל מערך, ולא בגודל הפער, ולכן הוא עשוי להיות שונה מהסדר לפי הממוצע.</p>
-    <h3>מודלי שפה כלליים</h3>
-    <p>מודלי השפה הכלליים נבדקו בשלוש הנחיות לתמלול: בלי הנחיה, הנחיה באנגלית והנחיה בעברית. לכל מודל נבחרה הנחיה אחת לכל מערכי הבדיקה: זו שהניבה את הממוצע הנמוך ביותר. הבחירה נעשתה על אותם מערכי בדיקה שעליהם מדווחות התוצאות, ולכן התוצאות של מודלים אלה נוטות מעט לטובתם. הממוצע של כל הנחיה מופיע בחלונית שליד שם ההנחיה בטבלה.</p>
-    <h3>תמלול בזמן אמת</h3>
-    <p>בבדיקת מודלים לתמלול בזמן אמת, ההקלטות נשלחות בקצב דיבור רגיל.</p>
-    <h3>עדכון התוצאות</h3>
-    <p>הדירוג מתעדכן כשנוספים מודלים ומערכי בדיקה, וכשמתוקנים תמלולים ידניים.</p>
-    <h3>שחזור התוצאות</h3>
-    <p>קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</p>
+    <h2><t>שיטת הבדיקה</t></h2>
+    <h3><t>מדידת שיעור השגיאות</t></h3>
+    <p><t>תמלולי המודלים מושווים לתמלולים הידניים של אותן הקלטות. לפני ההשוואה מוסרים ניקוד, סימני פיסוק ותווים מיוחדים משני התמלולים.</t></p>
+    <p><t>שיעור השגיאות במילים (WER) מחושב על ידי חלוקת מספר ההחלפות, ההשמטות והתוספות של מילים במספר המילים בתמלול הידני. שיעור השגיאות עשוי לעלות על 100% כאשר המודל מוסיף לתמלול מילים רבות שלא נאמרו בהקלטה.</t></p>
+    <p><t>רווחי הסמך ברמת 95% מחושבים באמצעות דגימה חוזרת של קטעי ההקלטה (Bootstrap).</t></p>
+    <h3><t>מה שיעור השגיאות אינו מודד</t></h3>
+    <p><t>מדד WER אינו מבחין בין שגיאות המשנות את משמעות הטקסט לבין טעויות כתיב קלות, וסופר גם הבדלי כתיב שלא הוסרו בנרמול. כמו כן, הוא אינו מודד את איכות הפיסוק או את חלוקת הטקסט בין הדוברים.</t></p>
+    <h3><t>חישוב הממוצע</t></h3>
+    <p><t>הממוצע הוא ממוצע פשוט של שיעורי השגיאות ב-{{N_SETS}} מערכי הבדיקה: לכל מערך משקל שווה, ללא תלות במספר הקטעים או במשך ההקלטות שבו. הממוצע מוצג רק למודלים שנבדקו בכל המערכים, משום שממוצע על מערכים שונים אינו בר השוואה.</t></p>
+    <h3><t>קביעת הדירוג</t></h3>
+    <p><t>הדירוג בראש העמוד מבוסס על שיטת Elo, כמו בדירוגי שחמט. בכל מערך בדיקה, כל שני מודלים שנבדקו בו נחשבים כמי ששיחקו משחק אחד, והמנצח הוא המודל עם שיעור השגיאות הנמוך יותר (תוצאה שווה נחשבת לחצי ניצחון לכל אחד). מכל המשחקים מחושב דירוג לכל מודל במודל Bradley–Terry, השיטה שמאחורי דירוג Elo של Chatbot Arena. הדירוג מחושב בנפרד לתמלול הקלטות ולתמלול בזמן אמת.</t></p>
+    <p><t>מודל שלא נבדק בחלק מהמערכים משחק רק במערכים שבהם נבדק, מול המודלים שנבדקו בהם. כך אפשר לדרג גם אותו, אבל דירוגו מבוסס על פחות השוואות ולכן ודאי פחות. הדירוג מתחשב רק בשאלה איזה מודל טוב יותר בכל מערך, ולא בגודל הפער, ולכן הוא עשוי להיות שונה מהסדר לפי הממוצע.</t></p>
+    <h3><t>מודלי שפה כלליים</t></h3>
+    <p><t>מודלי השפה הכלליים נבדקו בשלוש הנחיות לתמלול: בלי הנחיה, הנחיה באנגלית והנחיה בעברית. לכל מודל נבחרה הנחיה אחת לכל מערכי הבדיקה: זו שהניבה את הממוצע הנמוך ביותר. הבחירה נעשתה על אותם מערכי בדיקה שעליהם מדווחות התוצאות, ולכן התוצאות של מודלים אלה נוטות מעט לטובתם. הממוצע של כל הנחיה מופיע בחלונית שליד שם ההנחיה בטבלה.</t></p>
+    <h3><t>תמלול בזמן אמת</t></h3>
+    <p><t>בבדיקת מודלים לתמלול בזמן אמת, ההקלטות נשלחות בקצב דיבור רגיל.</t></p>
+    <h3><t>עדכון התוצאות</t></h3>
+    <p><t>הדירוג מתעדכן כשנוספים מודלים ומערכי בדיקה, וכשמתוקנים תמלולים ידניים.</t></p>
+    <h3><t>שחזור התוצאות</t></h3>
+    <p><t>קוד הבדיקה, הגדרות המודלים והתוצאות זמינים ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench" dir="ltr">ivrit-ai/hebrew-asr-bench</a>.</t></p>
   </section>
 
   {{DOWNLOADS}}
 
   <section id="contribute" class="block">
-    <h2>רוצים לתרום?</h2>
-    <p><span dir="ltr">ivrit.ai</span> הוא מיזם ללא מטרות רווח. אפשר לתמוך בו בתרומה ב-<a href="https://www.patreon.com/ivrit_ai">Patreon</a> או ב-<a href="https://links.payboxapp.com/QzVhOJJAzVb">PayBox</a>.</p>
-    <p>מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.</p>
+    <h2><t>רוצים לתרום?</t></h2>
+    <p><t><span dir="ltr">ivrit.ai</span> הוא מיזם ללא מטרות רווח. אפשר לתמוך בו בתרומה ב-<a href="https://www.patreon.com/ivrit_ai">Patreon</a> או ב-<a href="https://links.payboxapp.com/QzVhOJJAzVb">PayBox</a>.</t></p>
+    <p><t>מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.</t></p>
     <ul>
-      <li>הציעו שינוי ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a></li>
-      <li>כתבו לנו ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></li>
-      <li>הצטרפו ל<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ שלנו</a></li>
+      <li><t>הציעו שינוי ב-<a href="https://github.com/ivrit-ai/hebrew-asr-bench/pulls">GitHub</a></t></li>
+      <li><t>כתבו לנו ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></t></li>
+      <li><t>הצטרפו ל<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ שלנו</a></t></li>
     </ul>
   </section>
 </main>
@@ -179,18 +184,19 @@
   <div class="footer-inner">
     <div class="footer-top">
       <a class="site-brand" href="https://www.ivrit.ai/"><span dir="ltr">ivrit.ai</span></a>
-      <p>מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.</p>
+      <p><t>מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.</t></p>
     </div>
-    <nav class="footer-links" aria-label="קישורים נוספים">
-      <a href="https://www.ivrit.ai/">אתר ivrit.ai</a>
-      <a href="https://app.ivrit.ai/">תמלול חופשי</a>
-      <a href="https://huggingface.co/ivrit-ai">מאגרי נתונים ומודלים</a>
-      <a href="https://github.com/ivrit-ai/hebrew-asr-bench">קוד הבדיקה</a>
+    <nav class="footer-links" aria-label="<t>קישורים נוספים</t>">
+      <a href="https://www.ivrit.ai/"><t>אתר ivrit.ai</t></a>
+      <a href="https://app.ivrit.ai/"><t>תמלול חופשי</t></a>
+      <a href="https://huggingface.co/ivrit-ai"><t>מאגרי נתונים ומודלים</t></a>
+      <a href="https://github.com/ivrit-ai/hebrew-asr-bench"><t>קוד הבדיקה</t></a>
       <a href="llms.txt">llms.txt</a>
     </nav>
     <p class="hosted" dir="ltr">Proudly hosted on <a href="https://xhostd.com">xhostd</a></p>
   </div>
 </footer>
 <script type="application/json" id="lb-data">{{DATA}}</script>
+<script type="application/json" id="lb-strings">{{STRINGS}}</script>
 </body>
 </html>

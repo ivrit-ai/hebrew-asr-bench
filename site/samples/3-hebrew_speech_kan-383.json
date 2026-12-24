@@ -1,5 +1,6 @@
 {
   "title": "סרטון של כאן",
+  "title_en": "A Kan video",
   "dataset": "hebrew_speech_kan",
   "clip_id": 383,
   "audio": "hebrew_speech_kan-383.mp3",
@@ -447,5 +448,6 @@
       "text": "בעיקרון אין חוק שאוסר לדוג פה, אבל אסור לדוג כרישים."
     }
   ],
-  "audio_license": "סרטון של תאגיד השידור הישראלי, מתוך מאגר hebrew_speech_kan."
+  "audio_license": "סרטון של תאגיד השידור הישראלי, מתוך מאגר hebrew_speech_kan.",
+  "audio_license_en": "A video by the Israeli Public Broadcasting Corporation (Kan), from the hebrew_speech_kan set."
 }
