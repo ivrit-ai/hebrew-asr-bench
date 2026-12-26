@@ -597,7 +597,7 @@ def test_gpu_comparison_table_in_both_languages(tmp_path):
     """The real results/gpu_comparison.yaml: six GPUs, fastest first, and why the L4 differs from the table above it."""
     summary = load_summary()
     run = next(r for r in summary["runs"] if r["category"] == "open")
-    run["gpu"] = gpu(0.0508)
+    run["gpu"] = gpu(0.0505)
     run["model"] = run["base_model"] = "ivrit-ai/whisper-large-v3-turbo-ct2"
     out, _ = build(tmp_path, summary)
     for page, differs in (("index.html", "ההבדל מהטבלה שלמעלה"), ("en/index.html", "Why the table above differs")):
@@ -606,12 +606,9 @@ def test_gpu_comparison_table_in_both_languages(tmp_path):
         assert re.findall(r'class="name"><bdi>([^<]+)</bdi>', body) == [
             "NVIDIA RTX 5090", "NVIDIA L40S", "NVIDIA A10", "NVIDIA RTX 2080 Ti", "NVIDIA L4", "NVIDIA T4"
         ]
-        figures = [re.findall(r'<td class="num(?: sub)?">([^<]+)</td>', row) for row in body.split("<tr>")[1:]]
-        assert figures[0] == ["0.016", "0.025", "57%", "77%", "73%", "51%"]
-        assert figures[4] == ["0.032", "0.040", "100%", "100%", "100%", "100%"]  # the GPU the others are compared with
-        assert figures[5] == ["0.041", "0.054", "144%", "138%", "138%", "129%"]
-        notes = section.split("</table>")[1]
-        assert differs in notes and "<bdi>20×</bdi>" in notes and "0.051" in notes and "0.032" in notes
+        l4 = body.split("<tr>")[5]
+        assert re.findall(r">([\d.×]+)<", l4) == ["405", "449", "495", "584", "603", "809", "31.0×", "24.9×"]
+        assert differs in section and "<bdi>20×</bdi>" in section and "<bdi>31.0×</bdi>" in section.split("</table>")[1]
         assert "hebrew-transcription-leaderboard/blob/2472964/timing.csv" in section
 
 

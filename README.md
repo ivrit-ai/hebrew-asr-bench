@@ -398,9 +398,9 @@ text without English fails the build, and a test fails on an entry of `strings.y
 logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
 fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
 Below it, one Whisper model on six GPUs, from `results/gpu_comparison.yaml`: figures measured for the first leaderboard
-(the Hugging Face Space) and copied by hand, with their source. The page shows RTF on recordings of 30 seconds or more,
-and the median time by clip length as a percentage of the L4's. The `gpu` block is one speed over all the clips, so the
-same model on the same GPU has a different speed in the two tables; the page says why.
+(the Hugging Face Space) and copied by hand, with their source. They are percentiles by clip length, while the `gpu`
+block is one speed over all the clips, so the same model on the same GPU has different numbers in the two tables; the
+page says why.
 
 The page is live at https://leaderboard.ivrit.ai, hosted on xhost (also reachable at
 https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual: build (the default `--base-url` is

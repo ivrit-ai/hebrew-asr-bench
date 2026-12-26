@@ -5,15 +5,10 @@
 #
 # Not comparable with the `gpu` block of summary.json, which is one speed over all the clips of a run: these are
 # percentiles over clips, by clip length. Each pair is [median, 90th percentile].
-#
-# The figures are kept as the source gives them. The page shows none of the times: it shows RTF (1 / speedup) from 30
-# seconds, and each median time as a percentage of the relative_to GPU's. RTF on shorter clips can't be derived from
-# these figures, since the clips in a group differ in length; it needs the per-clip files.
 source: https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard/blob/2472964/timing.csv
 published: 2026-02-05  # the date of that commit; the files do not say when the runs were made
 model: ivrit-ai/whisper-large-v3-turbo-ct2
 engine: faster-whisper
-relative_to: NVIDIA L4
 datasets: [fleurs, hebrew_speech_kan, ivrit_ai_eval_d1, ivrit_ai_eval_whatsapp, saspeech]
 # ms_*: milliseconds to transcribe a clip of 0-5, 5-15 and 15-30 seconds. speedup_30: times faster than real time, from 30 seconds.
 gpus:
