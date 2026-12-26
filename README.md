@@ -339,6 +339,7 @@ When reading the scores, note that:
 ```
 results/
   models.yaml              category per model: open | commercial | audio-llm
+  gpu_comparison.yaml      speed of one Whisper model on several GPUs, from the first leaderboard
   <run-name>/              one run_bench.py --output-dir
     <dataset>.csv
     run.json
@@ -396,6 +397,10 @@ files carry their own: `name_en`/`domain_en`/`credit_en`/`short_en` in `site/dat
 text without English fails the build, and a test fails on an entry of `strings.yaml` nothing uses. It uses the design tokens, font and
 logo of www.ivrit.ai (copied into `site/assets`). Its speed-on-GPU section lists the runs that have a `gpu` block,
 fastest first. Each run keeps its own batch size, which changes both speed and peak memory, so the table shows it.
+Below it, one Whisper model on six GPUs, from `results/gpu_comparison.yaml`: figures measured for the first leaderboard
+(the Hugging Face Space) and copied by hand, with their source. They are percentiles by clip length, while the `gpu`
+block is one speed over all the clips, so the same model on the same GPU has different numbers in the two tables; the
+page says why.
 
 The page is live at https://leaderboard.ivrit.ai, hosted on xhost (also reachable at
 https://hebrew-asr-leaderboard-yanirmr.xhostd.app). Updates there are manual: build (the default `--base-url` is

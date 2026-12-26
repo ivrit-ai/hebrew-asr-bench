@@ -8,6 +8,7 @@ Inputs:
     results/summary.json   summarize.py output: WER, CI and timing per run and dataset
     results/models.yaml    read by summarize.py already; not needed here
     results/pricing.yaml   list prices, matched to rows by provider, model id and mode
+    results/gpu_comparison.yaml   speed of one Whisper model on several GPUs
     site/datasets.yaml     column order, Hebrew names, status (active / legacy) of each dataset label
     site/notes.yaml        remarks on single results, shown under the table
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
@@ -923,8 +924,8 @@ def hour_text(rtf: float) -> str:
     return tr("{t} דקות", t=f"{total // 60}:{total % 60:02d}")
 
 
-def render_gpu(rows: list[dict]) -> str:
-    """Speed and memory of the models run on a GPU by scripts/gpu_eval.py, fastest first."""
+def render_gpu(rows: list[dict], comparison: dict | None = None) -> str:
+    """Speed and memory of the models run on a GPU by scripts/gpu_eval.py, fastest first, then one model on several GPUs."""
     rows = sorted((r for r in rows if r.get("gpu") and not r["superseded"]), key=lambda r: r["gpu"]["rtf"])
     if not rows:
         return ""
@@ -965,7 +966,66 @@ def render_gpu(rows: list[dict]) -> str:
       <div><dt><t>קטעים במקביל</t></dt><dd><t>כמה קטעים תומללו יחד. יותר קטעים יחד מהיר יותר, ולכן ההשוואה בין מספרים שונים אינה מדויקת.</t></dd></div>
       <div><dt><t>זיכרון בשיא</t></dt><dd><t>הזיכרון המרבי בכרטיס המסך במהלך הבדיקה. גדל עם מספר הקטעים במקביל, ולכן אינו המינימום הנדרש.</t></dd></div>
     </dl>
+    {render_gpu_comparison(comparison or {}, rows)}
   </section>""")
+
+
+def render_gpu_comparison(comparison: dict, rows: list[dict]) -> str:
+    """One model on several GPUs (results/gpu_comparison.yaml), fastest on long recordings first."""
+    if not comparison.get("gpus"):
+        return ""
+    model = comparison["model"]
+    gpus = sorted(comparison["gpus"], key=lambda g: -g["speedup_30"][0])
+    lines = []
+    for g in gpus:
+        cells = [f"{ms}" for key in ("ms_0_5", "ms_5_15", "ms_15_30") for ms in g[key]]
+        cells += [f"<bdi>{x:.1f}×</bdi>" for x in g["speedup_30"]]
+        lines.append(
+            f'<tr><th scope="row" class="name"><bdi>{e(g["gpu"])}</bdi></th>'
+            + "".join(f'<td class="num{" sub" if i % 2 else ""}">{cell}</td>' for i, cell in enumerate(cells))
+            + "</tr>"
+        )
+    # The table above has the same model on one of these GPUs, at another speed: say why.
+    measured = {r["gpu"]["gpu"]: r["gpu"]["rtf"] for r in rows if r["model"] == model and r.get("gpu")}
+    both = next((g for g in gpus if g["gpu"] in measured), None)
+    differs = ""
+    if both:
+        text = tr(
+            "שם המהירות מחושבת על כל הקטעים יחד, ורובם קצרים. קטע קצר מתומלל לאט יחסית לאורכו, ולכן אותו מודל על {gpu} מגיע שם ל-{all} וכאן, בהקלטות של 30 שניות ומעלה, ל-{long}.",
+            gpu=f'<bdi>{e(both["gpu"])}</bdi>',
+            all=f'<bdi>{speed_text(measured[both["gpu"]])}</bdi>',
+            long=f'<bdi>{both["speedup_30"][0]:.1f}×</bdi>',
+        )
+        differs = f'<div><dt>{tr("ההבדל מהטבלה שלמעלה")}</dt><dd>{text}</dd></div>'
+    name = next((r["name"] for r in rows if r["model"] == model), model)
+    intro = tr(
+        "המהירות של {model} ב-{engine}, לפי אורך הקטע. בקטעים קצרים מ-30 שניות: זמן התמלול באלפיות השנייה. בהקלטות ארוכות יותר: פי כמה התמלול מהיר מאורך ההקלטה.",
+        model=f"<bdi>{e(name)}</bdi>",
+        engine=f'<bdi>{e(comparison["engine"])}</bdi>',
+    )
+    how = tr(
+        'נמדד על {n} מערכי בדיקה עבור הלידרבורד הקודם, ופורסם בו ב-{date}. כל כרטיס היה במחשב אחר, ולכן ייתכן שגם המעבד השפיע על הזמנים. <a href="{url}">הנתונים המקוריים</a>.',
+        date=fmt_date(str(comparison["published"])),
+        n=len(comparison["datasets"]),
+        url=e(comparison["source"]),
+    )
+    pair = f'<th scope="col" class="ds">{tr("חציון")}</th><th scope="col" class="ds sub">{tr("אחוזון 90")}</th>'
+    return translate_template(f"""<h3 id="gpu-compare"><t>אותו מודל על כרטיסי מסך שונים</t></h3>
+    <p class="muted">{intro}</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="<t>אותו מודל על כרטיסי מסך שונים</t>"><table id="gpu-compare-table">
+      <thead>
+        <tr><th scope="col" rowspan="2" class="name"><t>כרטיס מסך</t></th><th scope="colgroup" colspan="2" class="ds"><t>עד 5 שניות</t></th>
+        <th scope="colgroup" colspan="2" class="ds"><t>5 עד 15 שניות</t></th><th scope="colgroup" colspan="2" class="ds"><t>15 עד 30 שניות</t></th>
+        <th scope="colgroup" colspan="2" class="ds"><t>30 שניות ומעלה</t></th></tr>
+        <tr>{pair * 4}</tr>
+      </thead>
+      <tbody>{"".join(lines)}</tbody>
+    </table></div>
+    <dl class="rt-notes">
+      <div><dt><t>אחוזון 90</t></dt><dd><t>ב-90% מהקטעים התמלול היה מהיר לפחות כמו הערך הזה.</t></dd></div>
+      {differs}
+      <div><dt><t>אופן המדידה</t></dt><dd>{how}</dd></div>
+    </dl>""")
 
 
 def render_slices(columns: list[dict], rows: list[dict]) -> str:
@@ -1226,7 +1286,7 @@ def render_page(
     replacements = {
         "{{RANKING}}": render_ranking(rows, shown),
         "{{REALTIME}}": render_realtime(columns, rows),
-        "{{GPU}}": render_gpu(rows),
+        "{{GPU}}": render_gpu(rows, data.get("gpu_comparison")),
         "{{HEAD_COLS}}": render_head(shown),
         "{{ROWS}}": render_rows(shown, rows)
         or f'<tr><td colspan="{len(shown) + 6}" class="empty">{tr("אין עדיין תוצאות.")}</td></tr>',
@@ -1493,11 +1553,13 @@ def build(
     notes_path: Path = SITE / "notes.yaml",
     strings_path: Path = STRINGS_PATH,
     languages: tuple[str, ...] = LANGUAGES,
+    gpu_comparison_path: Path = ROOT / "results" / "gpu_comparison.yaml",
 ) -> dict:
     if not summary_path.exists():
         raise BuildError(f"{summary_path} not found; run summarize.py first")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     data = collect(summary, load_yaml(datasets_path), load_yaml(pricing_path), load_yaml(notes_path))
+    data["gpu_comparison"] = load_yaml(gpu_comparison_path)
     samples = load_samples(samples_dir, data["rows"]) if samples_dir.exists() else []
     built_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     base_url = base_url.rstrip("/")

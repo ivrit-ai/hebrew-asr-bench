@@ -590,7 +590,35 @@ def test_gpu_table_lists_gpu_runs_fastest_first(tmp_path):
 def test_no_gpu_section_without_gpu_runs(tmp_path):
     out, _ = build(tmp_path)
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert 'id="gpu-table"' not in page
+    assert 'id="gpu-table"' not in page and 'id="gpu-compare-table"' not in page
+
+
+def test_gpu_comparison_table_in_both_languages(tmp_path):
+    """The real results/gpu_comparison.yaml: six GPUs, fastest first, and why the L4 differs from the table above it."""
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["category"] == "open")
+    run["gpu"] = gpu(0.0505)
+    run["model"] = run["base_model"] = "ivrit-ai/whisper-large-v3-turbo-ct2"
+    out, _ = build(tmp_path, summary)
+    for page, differs in (("index.html", "ההבדל מהטבלה שלמעלה"), ("en/index.html", "Why the table above differs")):
+        section = (out / page).read_text(encoding="utf-8").split('id="gpu-compare"')[1].split("</section>")[0]
+        body = section.split("<tbody>")[1].split("</tbody>")[0]
+        assert re.findall(r'class="name"><bdi>([^<]+)</bdi>', body) == [
+            "NVIDIA RTX 5090", "NVIDIA L40S", "NVIDIA A10", "NVIDIA RTX 2080 Ti", "NVIDIA L4", "NVIDIA T4"
+        ]
+        l4 = body.split("<tr>")[5]
+        assert re.findall(r">([\d.×]+)<", l4) == ["405", "449", "495", "584", "603", "809", "31.0×", "24.9×"]
+        assert differs in section and "<bdi>20×</bdi>" in section and "<bdi>31.0×</bdi>" in section.split("</table>")[1]
+        assert "hebrew-transcription-leaderboard/blob/2472964/timing.csv" in section
+
+
+def test_gpu_comparison_explains_no_difference_without_the_same_model_above(tmp_path):
+    summary = load_summary()
+    run = next(r for r in summary["runs"] if r["category"] == "open")
+    run["gpu"], run["model"], run["base_model"] = gpu(0.0505), "org/another-model", "org/another-model"
+    out, _ = build(tmp_path, summary)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'id="gpu-compare-table"' in page and "ההבדל מהטבלה שלמעלה" not in page
 
 
 def test_local_real_time_model_has_a_latency_line_per_device(tmp_path):
