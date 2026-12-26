@@ -211,6 +211,34 @@ strings:
   en: Speed on a GPU
 - he: מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה.
   en: How fast the open models transcribe on a GPU, over all the test sets.
+- he: אותו מודל על כרטיסי מסך שונים
+  en: The same model on different GPUs
+- he: המהירות של {model} ב-{engine}. בכל העמודות נמוך יותר עדיף.
+  en: The speed of {model} in {engine}. Lower is better in every column.
+- he: RTF בהקלטות של 30 שניות ומעלה
+  en: RTF on recordings of 30 seconds or more
+- he: זמן התמלול ביחס ל-{gpu}
+  en: Transcription time relative to the {gpu}
+- he: עד 5 שניות
+  en: Under 5 seconds
+- he: 5 עד 15 שניות
+  en: 5 to 15 seconds
+- he: 15 עד 30 שניות
+  en: 15 to 30 seconds
+- he: 30 שניות ומעלה
+  en: 30 seconds or more
+- he: 'זמן התמלול חלקי אורך ההקלטה: ב-RTF של 0.05 התמלול נמשך 5% מאורך ההקלטה. אחוזון 90: ב-90% מההקלטות ה-RTF היה ערך זה או נמוך ממנו.'
+  en: 'Real-time factor, the transcription time divided by the audio''s length: at an RTF of 0.05, transcription takes 5% of the recording''s length. 90th percentile: on 90% of the recordings, the RTF was this or lower.'
+- he: 'זמן התמלול החציוני, באחוזים מהזמן החציוני של {gpu} על קטעים באותו אורך: 50% הוא חצי מהזמן.'
+  en: 'The median transcription time, as a percentage of the {gpu}''s median time on clips of that length: 50% is half the time.'
+- he: ההבדל מהטבלה שלמעלה
+  en: Why the table above differs
+- he: שם המהירות מחושבת על כל הקטעים יחד, ורובם קצרים. קטע קצר מתומלל לאט יחסית לאורכו, ולכן אותו מודל על {gpu} מגיע שם ל-{speed}, שהם RTF של {all}, וכאן, בהקלטות של 30 שניות ומעלה, ל-RTF של {long}.
+  en: Its speed is over all the clips together, and most of them are short. A short clip is slow to transcribe for its length, so the same model on the {gpu} reaches {speed} there, an RTF of {all}, and an RTF of {long} here, on recordings of 30 seconds or more.
+- he: אופן המדידה
+  en: How it was measured
+- he: 'נמדד על {n} מערכי בדיקה עבור הלידרבורד הקודם, ופורסם בו ב-{date}. כל כרטיס היה במחשב אחר, ולכן ייתכן שגם המעבד השפיע על הזמנים. <a href="{url}">הנתונים המקוריים</a>.'
+  en: 'Measured on {n} test sets for the previous leaderboard and published there on {date}. Each GPU was in a different computer, so the CPU may also have affected the times. <a href="{url}">Original data</a>.'
 - he: זמן לשעת הקלטה
   en: Time per audio hour
 - he: זיכרון בשיא (GB)
