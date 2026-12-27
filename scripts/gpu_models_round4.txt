@@ -1,9 +1,7 @@
-# Fourth group: the offline exports of ttv20's zipformer2 fine-tunes, on the CPU (int8, as the zipformer rows before
+# Fourth group: the offline export of ttv20's zipformer2 fine-tune, on the CPU (int8, as the zipformer rows before
 # them). Same columns as gpu_models.txt. On the VM:
 #   DEVICE=cpu scripts/run_all_evals.sh --models scripts/gpu_models_round4.txt --dry-run --no-shutdown
 #   DEVICE=cpu scripts/run_all_evals.sh --models scripts/gpu_models_round4.txt --no-shutdown
-# Their streaming exports run through sherpa_onnx_rt_engine.py (README, "The real-time zipformer on the VM").
+# Its streaming export runs through sherpa_onnx_rt_engine.py (README, "The real-time zipformer on the VM").
 
-zipformer-personal-v4   local      sherpa_onnx_offline    ttv20/zipformer2-he-personal-v4/wise85-offline                              1
-zipformer-personal-v5   local      sherpa_onnx_offline    ttv20/zipformer2-he-personal-v5/s1-wise90-offline                           1
 zipformer-personal-v6   local      sherpa_onnx_offline    ttv20/zipformer2-he-personal-v6/v6-zip-general-e20d90-offline-int8.zip      1

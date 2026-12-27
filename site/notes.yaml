@@ -26,3 +26,19 @@ openai-gpt-audio-1.5-he:
     en: >-
       Tested on two sets only. The model transcribes only with audio output turned on, which makes testing expensive
       (about $260 for all the sets and prompts), and it often replies conversationally or refuses instead of transcribing.
+zipformer-personal-v6:
+  hanna_numbers:
+    he: >-
+      כרטיס המודל מציין את MosheLm/hanna, שממנו נבנה המערך הזה, כחלק מנתוני האימון.
+      לכן סביר שהמודל ראה את ההקלטות האלה באימון, והתוצאה כאן כנראה טובה מכפי שהייתה על הקלטות חדשות.
+    en: >-
+      The model card lists MosheLm/hanna, the source of this set, as training data. The model has therefore probably seen
+      these recordings, and its result here is likely better than it would be on new ones.
+zipformer-personal-v6-rt-cpu:
+  hanna_numbers:
+    he: >-
+      כרטיס המודל מציין את MosheLm/hanna, שממנו נבנה המערך הזה, כחלק מנתוני האימון.
+      לכן סביר שהמודל ראה את ההקלטות האלה באימון, והתוצאה כאן כנראה טובה מכפי שהייתה על הקלטות חדשות.
+    en: >-
+      The model card lists MosheLm/hanna, the source of this set, as training data. The model has therefore probably seen
+      these recordings, and its result here is likely better than it would be on new ones.
