@@ -17,8 +17,8 @@ English: tr("...") in this file, <t>...</t> in template.html and tr("...") in as
 site/strings.yaml. Content files carry their own English (<field>_en in datasets.yaml and the samples, {he:, en:} notes,
 unclear_en in pricing.yaml). Any Hebrew text without English fails the build.
 
-Outputs in --out: index.html, en/index.html, leaderboard.json, leaderboard.csv, llms.txt, results/by-set/<set>.csv|json,
-results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
+Outputs in --out: index.html, en/index.html, leaderboard.json, leaderboard.csv, llms.txt, robots.txt, sitemap.xml,
+results/by-set/<set>.csv|json, results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
 The page needs no server: sorting, filtering and the chart run in the browser from data embedded in the page.
 """
 
@@ -1468,6 +1468,18 @@ def render_downloads(columns: list[dict], rows: list[dict]) -> str:
   </section>""")
 
 
+def crawler_files(base_url: str, languages: tuple[str, ...]) -> dict[str, str]:
+    """robots.txt, which allows everything and points to the sitemap, and sitemap.xml with one address per page."""
+    urls = [f"{base_url}/" if lang == "he" else f"{base_url}/{lang}/" for lang in languages]
+    return {
+        "robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {base_url}/sitemap.xml\n",
+        "sitemap.xml": '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)
+        + "</urlset>\n",
+    }
+
+
 def versioned_assets(page: str) -> str:
     """Add ?v=<hash of the file> to every link to a file in assets/, so a browser fetches it again when it changes
     rather than running a cached copy against the new page."""
@@ -1530,6 +1542,8 @@ def build(
     (out / "leaderboard.json").write_text(as_json, encoding="utf-8")
     (out / "leaderboard.csv").write_text(as_csv, encoding="utf-8")
     (out / "llms.txt").write_text(llms, encoding="utf-8")
+    for name, text in crawler_files(base_url, languages).items():
+        (out / name).write_text(text, encoding="utf-8")
     for rel, text in split_files(data).items():
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)

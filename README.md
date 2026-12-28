@@ -431,8 +431,8 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
   `site/samples/README.md`.
 - Slices: if a dataset entry in `summary.json` has `"slices": {"<name>": {"wer": ..., "n_utterances": ...}}`, the
   page adds a table of WER per slice. `summarize.py` does not write slices yet.
-- The build also writes `leaderboard.json`, `leaderboard.csv` and `llms.txt`, and fails on unknown categories, a
-  negative WER or a WER above 5.
+- The build also writes `leaderboard.json`, `leaderboard.csv`, `llms.txt`, `robots.txt` (allows every crawler) and
+  `sitemap.xml` (the two pages), and fails on unknown categories, a negative WER or a WER above 5.
 
 ### Engine metadata and timing
 
