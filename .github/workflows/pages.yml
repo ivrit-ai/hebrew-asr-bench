@@ -5,9 +5,9 @@ name: leaderboard site
 on:
   push:
     branches: [main]
-    paths: ["results/summary.json", "results/pricing.yaml", "site/**", ".github/workflows/pages.yml"]
+    paths: ["results/summary.json", "results/pricing.yaml", "results/ocr/**", "site/**", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["results/summary.json", "results/pricing.yaml", "site/**", ".github/workflows/pages.yml"]
+    paths: ["results/summary.json", "results/pricing.yaml", "results/ocr/**", "site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

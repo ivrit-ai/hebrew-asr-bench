@@ -1,0 +1,772 @@
+{
+ "schema_version": 1,
+ "harness_commit": "example",
+ "scorer_version": "2",
+ "normalizer_sha": "0824e616b228866c78e0cec5afecf532123630e5f9797950ea479aa39cc91275",
+ "prices_on": "2026-12-30",
+ "test_sets": [
+  {
+   "id": "handwriting-v1",
+   "status": "active",
+   "name_he": "כתב יד בעברית",
+   "name_en": "Hebrew handwriting",
+   "content_sha": "035a00b6bd5043ac4e1a000fb008ebd553966ae192091c00510f25c2caf2f979",
+   "hf_id": "ivrit-ai/hebrew-handwriting-ocr-benchmark",
+   "hf_revision": null,
+   "license": "ivrit.ai",
+   "lines": 225,
+   "pages": 10,
+   "writers": 10
+  }
+ ],
+ "models": [
+  {
+   "key": "claude-opus-5.6",
+   "name": "Claude Opus 5.6",
+   "provider": "Anthropic",
+   "category": "commercial",
+   "url": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+   "license": null,
+   "note_he": null,
+   "note_en": null
+  },
+  {
+   "key": "gpt-5.6-sol",
+   "name": "GPT-5.6 Sol",
+   "provider": "OpenAI",
+   "category": "commercial",
+   "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
+   "license": null,
+   "note_he": null,
+   "note_en": null
+  },
+  {
+   "key": "gpt-5.6-terra",
+   "name": "GPT-5.6 Terra",
+   "provider": "OpenAI",
+   "category": "commercial",
+   "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
+   "license": null,
+   "note_he": null,
+   "note_en": null
+  },
+  {
+   "key": "gemini-3.8-flash",
+   "name": "Gemini 3.8 Flash",
+   "provider": "Google",
+   "category": "commercial",
+   "url": "https://ai.google.dev/gemini-api/docs/models",
+   "license": null,
+   "note_he": null,
+   "note_en": null
+  },
+  {
+   "key": "gemini-3.5-flash-lite",
+   "name": "Gemini 3.5 Flash-Lite",
+   "provider": "Google",
+   "category": "commercial",
+   "url": "https://ai.google.dev/gemini-api/docs/models",
+   "license": null,
+   "note_he": null,
+   "note_en": null
+  },
+  {
+   "key": "mishkefet-v1",
+   "name": "Mishkefet v1",
+   "provider": "Itay Inbar",
+   "category": "open",
+   "url": "https://huggingface.co/itayinbar/Mishkefet-v1",
+   "license": "CC BY-NC-SA 4.0",
+   "note_he": "המשקולות לשימוש לא מסחרי בלבד. לפי המפתח, רכיב חלוקת העמוד לשורות פותח על עמודי המבחן האלה.",
+   "note_en": "The weights are for non-commercial use only. According to its author, the part that splits a page into lines was developed on these test pages."
+  }
+ ],
+ "results": [
+  {
+   "model": "gemini-3.5-flash-lite",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "gemini-3.5-flash-lite",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 225,
+   "scored": 225,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.32269,
+     "ci95": [
+      0.23267,
+      0.38895
+     ]
+    },
+    "word_coverage": {
+     "value": 0.49097,
+     "ci95": [
+      0.40804,
+      0.60157
+     ]
+    },
+    "cer_median": {
+     "value": 0.28
+    }
+   },
+   "vs_best": {
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 337500,
+    "output": 13500,
+    "reasoning": 0
+   },
+   "cost_usd": 0.135,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "thinking_level": "minimal"
+   },
+   "prompt_version": "line-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gemini-3.8-flash",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "gemini-3.8-flash",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 225,
+   "scored": 212,
+   "blank": 13,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.39907,
+     "ci95": [
+      0.28064,
+      0.47851
+     ]
+    },
+    "word_coverage": {
+     "value": 0.52242,
+     "ci95": [
+      0.43186,
+      0.64132
+     ]
+    },
+    "cer_median": {
+     "value": 0.13208
+    }
+   },
+   "vs_best": {
+    "diff": 0.07638,
+    "ci95": [
+     0.00347,
+     0.13263
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 337500,
+    "output": 13500,
+    "reasoning": 0
+   },
+   "cost_usd": 0.3038,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "thinking_level": "low"
+   },
+   "prompt_version": "line-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gpt-5.6-sol",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "gpt-5.6-sol",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 225,
+   "scored": 225,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.41847,
+     "ci95": [
+      0.31614,
+      0.49025
+     ]
+    },
+    "word_coverage": {
+     "value": 0.29586,
+     "ci95": [
+      0.20657,
+      0.42052
+     ]
+    },
+    "cer_median": {
+     "value": 0.44
+    }
+   },
+   "vs_best": {
+    "diff": 0.09578,
+    "ci95": [
+     0.02341,
+     0.16055
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 337500,
+    "output": 13500,
+    "reasoning": 0
+   },
+   "cost_usd": 2.0925,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "reasoning_effort": "none"
+   },
+   "prompt_version": "line-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gpt-5.6-terra",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "gpt-5.6-terra",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 225,
+   "scored": 225,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.5781,
+     "ci95": [
+      0.50205,
+      0.63583
+     ]
+    },
+    "word_coverage": {
+     "value": 0.14502,
+     "ci95": [
+      0.09887,
+      0.21123
+     ]
+    },
+    "cer_median": {
+     "value": 0.58491
+    }
+   },
+   "vs_best": {
+    "diff": 0.2554,
+    "ci95": [
+     0.19054,
+     0.32059
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 337500,
+    "output": 13500,
+    "reasoning": 0
+   },
+   "cost_usd": 0.837,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "reasoning_effort": "none"
+   },
+   "prompt_version": "line-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "mishkefet-v1",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "itayinbar/Mishkefet-v1",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 225,
+   "scored": 225,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.86908,
+     "ci95": [
+      0.84449,
+      0.89766
+     ]
+    },
+    "word_coverage": {
+     "value": 0.03262,
+     "ci95": [
+      0.02519,
+      0.04448
+     ]
+    },
+    "cer_median": {
+     "value": 0.90476
+    }
+   },
+   "vs_best": {
+    "diff": 0.54639,
+    "ci95": [
+     0.47322,
+     0.64874
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 337500,
+    "output": 13500,
+    "reasoning": 0
+   },
+   "cost_usd": null,
+   "price_checked": null,
+   "settings": {
+    "revision": "16380452d62839f369c36f17312c94d5d1af1768",
+    "beam_width": 12,
+    "lm_weight": 0.4,
+    "line": {
+     "tta": 3,
+     "word_weight": 0.0
+    },
+    "page": {
+     "tta": 0,
+     "word_weight": 0.2
+    }
+   },
+   "prompt_version": null,
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "claude-opus-5.6",
+   "test_set": "handwriting-v1",
+   "mode": "line",
+   "requested_version": "claude-opus-5-6",
+   "resolved_version": "example",
+   "status": "incomplete",
+   "expected": 225,
+   "scored": 201,
+   "blank": 0,
+   "errors": 24,
+   "error_kinds": {
+    "api": 24
+   },
+   "truncated": 0,
+   "metrics": null,
+   "vs_best": null,
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 301500,
+    "output": 12060,
+    "reasoning": 0
+   },
+   "cost_usd": null,
+   "price_checked": null,
+   "settings": {
+    "output_config": {
+     "effort": "low"
+    }
+   },
+   "prompt_version": "line-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gpt-5.6-sol",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "gpt-5.6-sol",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.40028,
+     "ci95": [
+      0.25746,
+      0.51224
+     ]
+    },
+    "word_coverage": {
+     "value": 0.42749,
+     "ci95": [
+      0.29647,
+      0.61088
+     ]
+    },
+    "cer_median": {
+     "value": 0.506
+    }
+   },
+   "vs_best": {
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": 0.093,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "reasoning_effort": "none"
+   },
+   "prompt_version": "page-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gemini-3.5-flash-lite",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "gemini-3.5-flash-lite",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.35307,
+     "ci95": [
+      0.25765,
+      0.43684
+     ]
+    },
+    "word_coverage": {
+     "value": 0.41934,
+     "ci95": [
+      0.29217,
+      0.59863
+     ]
+    },
+    "cer_median": {
+     "value": 0.38874
+    }
+   },
+   "vs_best": {
+    "diff": -0.00815,
+    "ci95": [
+     -0.05965,
+     0.03817
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": 0.006,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "thinking_level": "minimal"
+   },
+   "prompt_version": "page-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "claude-opus-5.6",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "claude-opus-5-6",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.53172,
+     "ci95": [
+      0.4314,
+      0.6157
+     ]
+    },
+    "word_coverage": {
+     "value": 0.25393,
+     "ci95": [
+      0.17251,
+      0.37628
+     ]
+    },
+    "cer_median": {
+     "value": 0.52288
+    }
+   },
+   "vs_best": {
+    "diff": -0.17356,
+    "ci95": [
+     -0.24826,
+     -0.11347
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": 0.072,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "output_config": {
+     "effort": "low"
+    }
+   },
+   "prompt_version": "page-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gpt-5.6-terra",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "gpt-5.6-terra",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.59853,
+     "ci95": [
+      0.4512,
+      0.74901
+     ]
+    },
+    "word_coverage": {
+     "value": 0.21258,
+     "ci95": [
+      0.10452,
+      0.34333
+     ]
+    },
+    "cer_median": {
+     "value": 0.55385
+    }
+   },
+   "vs_best": {
+    "diff": -0.21491,
+    "ci95": [
+     -0.2945,
+     -0.16041
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": 0.0372,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "reasoning_effort": "none"
+   },
+   "prompt_version": "page-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "gemini-3.8-flash",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "gemini-3.8-flash",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.74275,
+     "ci95": [
+      0.59087,
+      0.84467
+     ]
+    },
+    "word_coverage": {
+     "value": 0.19453,
+     "ci95": [
+      0.10471,
+      0.33453
+     ]
+    },
+    "cer_median": {
+     "value": 0.83658
+    }
+   },
+   "vs_best": {
+    "diff": -0.23296,
+    "ci95": [
+     -0.37369,
+     -0.09747
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": 0.0135,
+   "price_checked": "2026-12-30",
+   "settings": {
+    "thinking_level": "low"
+   },
+   "prompt_version": "page-1",
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  },
+  {
+   "model": "mishkefet-v1",
+   "test_set": "handwriting-v1",
+   "mode": "page",
+   "requested_version": "itayinbar/Mishkefet-v1",
+   "resolved_version": "example",
+   "status": "complete",
+   "expected": 10,
+   "scored": 10,
+   "blank": 0,
+   "errors": 0,
+   "error_kinds": {},
+   "truncated": 0,
+   "metrics": {
+    "cer": {
+     "value": 0.78919,
+     "ci95": [
+      0.7553,
+      0.82566
+     ]
+    },
+    "word_coverage": {
+     "value": 0.09086,
+     "ci95": [
+      0.06151,
+      0.11746
+     ]
+    },
+    "cer_median": {
+     "value": 0.7899
+    }
+   },
+   "vs_best": {
+    "diff": -0.33663,
+    "ci95": [
+     -0.53579,
+     -0.18896
+    ]
+   },
+   "latency_s": {
+    "median": 3.0,
+    "p90": 5.0
+   },
+   "tokens": {
+    "input": 15000,
+    "output": 600,
+    "reasoning": 0
+   },
+   "cost_usd": null,
+   "price_checked": null,
+   "settings": {
+    "revision": "16380452d62839f369c36f17312c94d5d1af1768",
+    "beam_width": 12,
+    "lm_weight": 0.4,
+    "line": {
+     "tta": 3,
+     "word_weight": 0.0
+    },
+    "page": {
+     "tta": 0,
+     "word_weight": 0.2
+    }
+   },
+   "prompt_version": null,
+   "run_date": "2026-12-30",
+   "run_commit": "example"
+  }
+ ]
+}

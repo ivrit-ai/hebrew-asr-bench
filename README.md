@@ -434,7 +434,20 @@ python site/build.py --summary tests/fixtures/site/summary.json --samples tests/
 - Slices: if a dataset entry in `summary.json` has `"slices": {"<name>": {"wer": ..., "n_utterances": ...}}`, the
   page adds a table of WER per slice. `summarize.py` does not write slices yet.
 - The build also writes `leaderboard.json`, `leaderboard.csv`, `llms.txt`, `robots.txt` (allows every crawler) and
-  `sitemap.xml` (the two pages), and fails on unknown categories, a negative WER or a WER above 5.
+  `sitemap.xml` (every page), and fails on unknown categories, a negative WER or a WER above 5.
+
+### The OCR page
+
+`/ocr/` and `/en/ocr/` rank models that read Hebrew handwriting. The models are run and scored in
+[ivrit-ai/ocr-eval](https://github.com/ivrit-ai/ocr-eval); only its results file is kept here.
+
+1. In ocr-eval: `python scripts/export_summary.py`, then copy `results/ocr_summary.json` to `results/ocr/summary.json` here.
+2. `python site/build.py` checks the file and builds both boards in one run. Without the file the site has only the
+   speech page. To see the page with example data: `python site/build.py --demo --ocr-summary tests/fixtures/site/ocr_summary.json`.
+3. Deploy as usual with `scripts/deploy_site.py`.
+
+The page is `site/ocr.html`, `site/ocr_page.py` and `site/assets/ocr.js`. The header and footer (`site/header.html`,
+`site/footer.html`) and `site/strings.yaml` are shared with the speech page. Example lines: `site/samples/ocr/README.md`.
 
 ### Engine metadata and timing
 

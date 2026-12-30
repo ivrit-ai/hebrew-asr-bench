@@ -272,6 +272,26 @@ del { color: #9b2c2c; text-decoration-thickness: 2px; padding: 0 .1em; }
 .sets a { white-space: nowrap; }
 table.slices { margin-block-end: var(--space-3); }
 
+/* OCR page: values with their interval under them, in the ranking and in one table for both modes */
+.ocr-rk .rk-list li { min-height: 2.6rem; }
+.ocr-rk .ci { display: block; font-size: .68rem; color: var(--muted-ink); }
+.ocr-rk .rk-wer:nth-last-child(2) { font-weight: 600; }
+.ocr-rk .rk-list li, .ocr-rk .rk-head { grid-template-columns: 1.6rem minmax(9rem, 1fr) 6rem repeat(2, 5.6rem); min-width: 30rem; }
+.tie { color: var(--muted-ink); font-weight: 600; cursor: help; }
+.incomplete { border: 1px solid var(--line); padding: .6rem .9rem; margin-block-start: var(--space-2); }
+.incomplete h4 { margin: 0; font-size: .85rem; }
+.incomplete ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; }
+.set-name { margin-block: var(--space-3) var(--space-1); }
+.ocr-table { font-size: .86rem; }
+.ocr-table th, .ocr-table td { padding-inline: .4rem; }
+.ocr-table thead th { white-space: normal; vertical-align: top; line-height: 1.3; }
+.ocr-table .groups th { text-align: center; padding-block: .35rem 0; }
+.ocr-table th:nth-child(8), .ocr-table td:nth-child(8), .ocr-table .groups th + th { border-inline-start: 1px solid var(--line); }
+.ocr-table th.name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--paper); }
+.ocr-table thead th.name { z-index: 2; background: var(--surface); }
+.ocr-table tbody tr:hover th.name { background: var(--highlight); }
+.line-image { display: block; max-width: 100%; height: auto; margin-block: var(--space-2) .3rem; border: 1px solid var(--line); }
+
 @media (max-width: 760px) {
   .header-inner { gap: var(--space-2); padding-block: 1rem; }
   .primary-nav { gap: var(--space-2); }
@@ -291,6 +311,9 @@ table.slices { margin-block-end: var(--space-3); }
   .seg span { padding-inline: .6rem; }
   th.name { overflow-wrap: anywhere; }
   .rt-notes { grid-template-columns: 1fr; }
+  /* Both results fit without scrolling; the model type is in the full table. */
+  .ocr-rk .rk-list li, .ocr-rk .rk-head { grid-template-columns: 1.4rem minmax(0, 1fr) repeat(2, 4.6rem); min-width: 0; }
+  .ocr-rk .rk-cat, .ocr-rk .rk-head > :nth-child(3) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media print {

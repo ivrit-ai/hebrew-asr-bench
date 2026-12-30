@@ -40,6 +40,7 @@ def build(tmp_path, summary=None, **kwargs):
         kwargs.get("datasets", FIXTURE / "datasets.yaml"),
         kwargs.get("samples", FIXTURE / "samples"),
         notes_path=kwargs.get("notes", tmp_path / "no-notes.yaml"),
+        ocr_summary=kwargs.get("ocr", tmp_path / "no-ocr.json"),
     )
     return out, stats
 
@@ -753,7 +754,10 @@ def test_the_script_texts_are_translated(tmp_path):
 def test_every_translation_is_used():
     """An entry of strings.yaml whose Hebrew is no longer in the code or the template is left over from an edit."""
     sources = "".join(
-        (ROOT / "site" / name).read_text(encoding="utf-8") for name in ("build.py", "template.html", "assets/leaderboard.js")
+        (ROOT / "site" / name).read_text(encoding="utf-8") for name in (
+            "build.py", "template.html", "header.html", "footer.html", "nav.html", "assets/leaderboard.js",
+            "ocr_page.py", "ocr.html", "nav_ocr.html",
+        )
     )
     unused = [s["he"] for s in site_build.load_yaml(ROOT / "site" / "strings.yaml")["strings"] if s["he"] not in sources]
     assert unused == []

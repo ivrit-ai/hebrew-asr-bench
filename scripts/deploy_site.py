@@ -41,6 +41,13 @@ CHECKED = {
     "leaderboard.json": "leaderboard.json",
     "llms.txt": "llms.txt",
 }
+# Checked too once the deploy repo has them.
+CHECKED_OCR = {
+    "ocr/": "ocr/index.html",
+    "en/ocr/": "en/ocr/index.html",
+    "ocr/leaderboard.csv": "ocr/leaderboard.csv",
+    "ocr/leaderboard.json": "ocr/leaderboard.json",
+}
 
 
 class DeployError(Exception):
@@ -163,14 +170,16 @@ def check(repo: Path, base: str) -> bool:
     """Does base serve the deploy repo's committed files? Also asks the public address for each page."""
     ok = True
     print(f"Deploy repo HEAD {git(repo, 'rev-parse', '--short', 'HEAD').strip()}; checking {base}")
-    for served, file in CHECKED.items():
+    tracked = set(git(repo, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
+    checked = CHECKED | (CHECKED_OCR if "ocr/index.html" in tracked else {})
+    for served, file in checked.items():
         status, body = fetch(f"{base.rstrip('/')}/{served}")
         expected = git_bytes(repo, "show", f"HEAD:{file}")
         same = status == 200 and body == expected
         ok &= same
         print(f"  {'ok  ' if same else 'DIFF'} /{served} ({status})")
     if base.rstrip("/") != PUBLIC_URL:
-        for served in ("", "en/"):
+        for served in (path for path in checked if path == "" or path.endswith("/")):
             status, _ = fetch(f"{PUBLIC_URL}/{served}")
             ok &= status == 200
             print(f"  {'ok  ' if status == 200 else 'FAIL'} {PUBLIC_URL}/{served} ({status})")

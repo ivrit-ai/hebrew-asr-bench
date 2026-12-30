@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="{{LANG}}" dir="{{DIR}}" data-theme="open-institute">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><t>דירוג מודלים לזיהוי כתב יד בעברית | ivrit.ai</t></title>
+  <meta name="description" content="<t>השוואת מודלים לזיהוי כתב יד בעברית (OCR), פתוחים ומסחריים: דיוק בשורה בודדת ובעמוד שלם, מחיר וזמן עיבוד.</t>">
+  <meta name="theme-color" content="#f7f6f3">
+  <link rel="canonical" href="{{PAGE_URL}}">
+  <link rel="alternate" hreflang="he" href="{{URL_HE}}">
+  <link rel="alternate" hreflang="en" href="{{URL_EN}}">
+  <link rel="alternate" hreflang="x-default" href="{{URL_HE}}">
+  <script>{{LANG_SCRIPT}}</script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ivrit.ai">
+  <meta property="og:locale" content="{{OG_LOCALE}}">
+  <meta property="og:title" content="<t>דירוג מודלים לזיהוי כתב יד בעברית | ivrit.ai</t>">
+  <meta property="og:description" content="<t>השוואת מודלים לזיהוי כתב יד בעברית (OCR), פתוחים ומסחריים: דיוק בשורה בודדת ובעמוד שלם, מחיר וזמן עיבוד.</t>">
+  <meta property="og:url" content="{{PAGE_URL}}">
+  <meta property="og:image" content="{{BASE_URL}}/assets/{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<t>דירוג מודלים לזיהוי כתב יד בעברית, ivrit.ai</t>">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="alternate" type="application/json" href="ocr/leaderboard.json" title="OCR leaderboard (JSON)">
+  <link rel="alternate" type="text/csv" href="ocr/leaderboard.csv" title="OCR leaderboard (CSV)">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/themes.css">
+  <link rel="stylesheet" href="assets/leaderboard.css">
+  <script type="application/ld+json">{{JSONLD}}</script>
+  <script defer src="assets/ocr.js"></script>
+</head>
+<body>
+{{DEMO_BANNER}}
+<a class="skip-link" href="#board"><t>דילוג לכל התוצאות</t></a>
+{{HEADER}}
+
+<main>
+  <div class="intro">
+    <h1><t>דירוג מודלים לזיהוי כתב יד בעברית</t></h1>
+    <p class="lead"><t>השוואת מודלים לזיהוי כתב יד בעברית (OCR), פתוחים ומסחריים. כל המודלים נבדקו על ידינו, על אותן תמונות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.</t></p>
+    <p class="meta"><t>{{N_MODELS}} מודלים · {{N_LINES}} שורות מ-{{N_PAGES}} עמודים · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a></t></p>
+  </div>
+
+  <section id="ranking" class="block wide">
+    <h2><t>דירוג המודלים</t></h2>
+    <p class="muted rk-intro"><t>התוצאות באחוזים. מתחת לכל תוצאה מופיע רווח סמך של 95%. הסימן ≈ מציין מודל שאין הבדל ברור בינו לבין המקום הראשון.</t></p>
+{{RANKING}}
+    <p class="muted small"><t>במבחן {{N_WRITERS}} כותבים בלבד. זה מספיק כדי לזהות פערים גדולים, אך לא כדי להפריד בין מודלים קרובים או לייצג את כל סוגי כתב היד בעברית.</t></p>
+  </section>
+
+{{SAMPLES}}
+  <section id="board" class="block wide">
+    <h2><t>כל התוצאות</t></h2>
+    <p class="scroll-hint muted small"><t>גללו הצידה לצפייה בכל התוצאות.</t></p>
+{{TABLE}}
+    <ul class="table-notes muted small">
+      <li><t>לחצו על כותרת עמודה למיון. — : לא נבדק, הבדיקה לא הושלמה, או שאין מחירון.</t></li>
+      <li><t>ללא תשובה: מספר התמונות שהמודל לא החזיר עבורן טקסט. הן נספרות ככישלון מלא.</t></li>
+      <li><t>מחיר: בדולרים ל-1,000 תמונות כמו אלה שבמבחן, לפי מחירוני הספקים ב-{{PRICING_DATE}}. זמן: חציון לתמונה אחת, כולל זמן התקשורת לשירות. מודל פתוח נמדד על מחשב שלנו, ולכן הזמן שלו אינו בר השוואה.</t></li>
+    </ul>
+{{NOTES}}
+  </section>
+
+  <section id="sets" class="block wide">
+    <h2><t>מערך הבדיקה</t></h2>
+    <ul class="sets">
+{{SETS}}
+    </ul>
+    <p><t>את העמודים כתבו ותרמו מתנדבים. מתנדבים תמללו כל שורה, ואנחנו קבענו את הנוסח הסופי.</t></p>
+    <p><t>המערך קטן, וטקסט המבחן פורסם ברשת. ייתכן שמודלים מסוימים ראו אותו באימון.</t></p>
+  </section>
+
+  <section id="method" class="block">
+    <h2><t>שיטת הבדיקה</t></h2>
+    <h3><t>שורה בודדת: שיעור השגיאות בתווים (CER)</t></h3>
+    <p><t>המודל מקבל תמונה של שורה אחת. המדד מראה כמה מכל 100 תווים בטקסט המודל טעה בהם. סוכמים את ההחלפות, ההשמטות והתוספות בכל השורות ומחלקים במספר התווים בטקסט הנכון. בכל שורה נספרות לכל היותר 100% שגיאות, כדי שתשובה ארוכה במיוחד לא תשפיע יותר מתשובה ריקה.</t></p>
+    <h3><t>עמוד שלם: כיסוי המילים</t></h3>
+    <p><t>המודל מקבל תמונה של עמוד שלם. המדד מראה כמה מכל 100 מילים בעמוד המודל מצא, בלי קשר לסדר שלהן. מילה נספרת רק אם נמצאה בעמוד שלה. לצד הכיסוי מוצג שיעור השגיאות בעמוד, שמושפע גם מסדר הקריאה ומטקסט שהמודל הוסיף.</t></p>
+    <h3><t>תשובות ריקות ותקלות</t></h3>
+    <p><t>תשובה ריקה או סירוב נספרים ככישלון מלא. אם שירות החזיר תקלה, התוצאה אינה שלמה: היא מופיעה בנפרד ואינה מדורגת.</t></p>
+    <h3><t>רווחי הסמך</t></h3>
+    <p><t>רווחי הסמך מחושבים בדגימה חוזרת של הכותבים (Bootstrap). כל מודל מושווה למקום הראשון על אותם כותבים. כשיש מעט כותבים, הרווחים מקורבים וייתכן שהם צרים מדי.</t></p>
+    <h3><t>הגדרות המודלים</t></h3>
+    <p><t>כל מודלי השפה קיבלו אותה הנחיה, ופעלו ברמת החשיבה הנמוכה ביותר שהמודל מאפשר. ברמה גבוהה יותר ייתכן שהתוצאות יהיו טובות יותר, והעלות גבוהה יותר.</t></p>
+    <h3><t>לפני ההשוואה</t></h3>
+    <p><t>תווי פיסוק דומים ורווחים מובאים לצורה אחידה בשני הטקסטים. האותיות, הניקוד וסימני הפיסוק עצמם נספרים.</t></p>
+    <h3><t>שינויים מהדירוג הקודם</t></h3>
+    <p><t>בדירוג שפורסם בספטמבר 2026 ב-Hugging Face תשובות ריקות לא נספרו, והמודלים היו אחרים. לכן אין להשוות בין המספרים שם לבין המספרים כאן.</t></p>
+    <h3><t>שחזור התוצאות</t></h3>
+    <p><t>קוד הבדיקה, ההנחיות והגדרות המודלים זמינים ב-<a href="https://github.com/ivrit-ai/ocr-eval" dir="ltr">ivrit-ai/ocr-eval</a>.</t></p>
+  </section>
+
+  <section id="downloads" class="block wide">
+    <h2><t>הורדת התוצאות</t></h2>
+    <dl class="downloads">
+      <div><dt><t>כל התוצאות</t></dt><dd><t>שורה לכל מודל ואופן בדיקה, עם רווחי סמך, זמן, מחיר וגרסת המודל. השיעורים בקבצים הם שברים: 0.052 הוא 5.2%.</t> <a href="ocr/leaderboard.csv" download>CSV</a> · <a href="ocr/leaderboard.json" download>JSON</a></dd></div>
+    </dl>
+  </section>
+
+  <section id="contribute" class="block">
+    <h2><t>רוצים לתרום?</t></h2>
+    <p><t>מכירים מודל או מערך בדיקה שכדאי להוסיף? מצאתם טעות בתוצאות? נשמח לשמוע מכם.</t></p>
+    <ul>
+      <li><t>הציעו שינוי ב-<a href="https://github.com/ivrit-ai/ocr-eval/pulls">GitHub</a></t></li>
+      <li><t>כתבו לנו ל-<a href="mailto:info@ivrit.ai" dir="ltr">info@ivrit.ai</a></t></li>
+      <li><t>הצטרפו ל<a href="https://chat.whatsapp.com/Bpf5DsndFwh9C3Rclk2Oul">קבוצת הוואטסאפ שלנו</a></t></li>
+    </ul>
+  </section>
+</main>
+
+{{FOOTER}}
+</body>
+</html>

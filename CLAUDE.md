@@ -34,6 +34,7 @@ python scripts/deploy_site.py                     # build to a temp folder, diff
 - `nemo` and `hf-new` groups conflict with the `local` pins: one env each. If the checkout is in a synced folder such as Dropbox, keep the venv outside it.
 - The live leaderboard page is on xhost and is updated by hand (README, "The leaderboard page"); the `release` skill (`.claude/skills/release/`) has the full order from results to deploy. `site/build.py --out` deletes every file in its target, `.git` included: never point it at the deploy repo.
 - New page text goes into `site/strings.yaml` in both languages (Hebrew is the key; README, "The leaderboard page"); the build fails on Hebrew without English.
+- The OCR page (`/ocr/`) is built in the same `site/build.py` run from `results/ocr/summary.json`, which ocr-eval exports; never edit that file by hand (README, "The OCR page").
 - Formatting config is black with line length 120 and isort's black profile; CI runs only pytest.
 
 ## Architecture

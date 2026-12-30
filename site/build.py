@@ -11,11 +11,16 @@ Inputs:
     site/datasets.yaml     column order, Hebrew names, status (active / legacy) of each dataset label
     site/notes.yaml        remarks on single results, shown under the table
     site/samples/*.json    optional example clips with every model's output (see site/samples/README.md)
+    results/ocr/summary.json  optional: results of the OCR page, exported from ivrit-ai/ocr-eval (see site/ocr_page.py)
+    site/samples/ocr/*.json   optional example lines of the OCR page (see site/samples/ocr/README.md)
 
 The page is built twice: Hebrew at the root (index.html) and English in en/index.html. Hebrew text is the key of its
 English: tr("...") in this file, <t>...</t> in template.html and tr("...") in assets/leaderboard.js, with the English in
 site/strings.yaml. Content files carry their own English (<field>_en in datasets.yaml and the samples, {he:, en:} notes,
 unclear_en in pricing.yaml). Any Hebrew text without English fails the build.
+
+With OCR results, the same is done for ocr/index.html and en/ocr/index.html (template ocr.html, texts also in ocr_page.py),
+and every page gets a switch between the two boards. Without them the site has the speech page only.
 
 Outputs in --out: index.html, en/index.html, leaderboard.json, leaderboard.csv, llms.txt, robots.txt, sitemap.xml,
 results/by-set/<set>.csv|json, results/by-model/<run>.csv|json, the assets, and CNAME if --cname is given.
@@ -37,10 +42,15 @@ import shutil
 import sys
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 
 SITE = Path(__file__).resolve().parent
+sys.path.insert(0, str(SITE))  # site/ is not a package
+
+import ocr_page  # noqa: E402
+
 ROOT = SITE.parent
 SUPPORTED_SCHEMA = 1
 CATEGORIES = {
@@ -103,6 +113,7 @@ class BuildError(Exception):
 LANGUAGES = ("he", "en")
 HEBREW = re.compile(r"[\u0590-\u05FF]")
 STRINGS_PATH = SITE / "strings.yaml"
+OCR_SUMMARY = ROOT / "results" / "ocr" / "summary.json"
 # The language being rendered, its translations (Hebrew -> English) and the texts that had none. Set by set_lang.
 LANG = "he"
 TRANSLATIONS: dict[str, str] = {}
@@ -1315,6 +1326,17 @@ def render_page(
     return fill(template, replacements)
 
 
+def render_ocr(data: dict, samples: list[dict], base_url: str, demo: bool, sections: tuple[str, ...]) -> str:
+    ui = SimpleNamespace(
+        lang=LANG, tr=tr, loc=loc, e=e, pct=pct, fmt_date=fmt_date, word_diff=word_diff, fill=fill,
+        json_for_script=json_for_script, translate_template=translate_template,
+    )
+    template = (SITE / "ocr.html").read_text(encoding="utf-8")
+    nav = (SITE / "nav_ocr.html").read_text(encoding="utf-8")
+    return ocr_page.render(ui, template, nav, data, samples, base_url,
+                           lambda nav, code_url: page_frame("ocr/", sections, base_url, nav, code_url, demo))
+
+
 def lang_script(section: str = "") -> str:
     """A chosen language sticks (the switch saves it). On the Hebrew page, a first visit from a browser that asks for
     no Hebrew goes to the English page; crawlers stay, since both pages list each other as alternates."""
@@ -1552,6 +1574,7 @@ def build(
     notes_path: Path = SITE / "notes.yaml",
     strings_path: Path = STRINGS_PATH,
     languages: tuple[str, ...] = LANGUAGES,
+    ocr_summary: Path = OCR_SUMMARY,
 ) -> dict:
     if not summary_path.exists():
         raise BuildError(f"{summary_path} not found; run summarize.py first")
@@ -1561,18 +1584,25 @@ def build(
     built_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     base_url = base_url.rstrip("/")
 
+    ocr = ocr_page.load(ocr_summary, BuildError) if ocr_summary.exists() else None
+    ocr_samples = ocr_page.load_samples(samples_dir / "ocr", ocr, BuildError) if ocr else []
+    sections = ("", "ocr/") if ocr else ("",)
+
     template = (SITE / "template.html").read_text(encoding="utf-8")
     translations = load_strings(strings_path)
     pages = {}
     for lang in languages:
         set_lang(lang, translations)
-        page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
-        page = under(page, page_path("", lang))
+        rendered = {"": render_page(template, data, samples, base_url, built_at, demo, sections)}
+        if ocr:
+            rendered["ocr/"] = render_ocr(ocr, ocr_samples, base_url, demo, sections)
         if MISSING:
             missing = list(dict.fromkeys(MISSING))
             set_lang("he")
             raise BuildError(f"{len(missing)} texts have no {lang} version:\n" + "\n".join(missing))
-        pages[page_path("", lang)] = page
+        for section, page in rendered.items():
+            folder = page_path(section, lang)
+            pages[folder] = under(versioned_assets(page), folder)
     set_lang("he")
 
     # Old files go, their folders stay: in a synced folder (Dropbox on Windows) deleting a folder often fails as "in use".
@@ -1587,8 +1617,16 @@ def build(
     as_json, as_csv, llms = machine_outputs(data, built_at, base_url)
     (out / "leaderboard.json").write_text(as_json, encoding="utf-8")
     (out / "leaderboard.csv").write_text(as_csv, encoding="utf-8")
+    if ocr:
+        (out / "ocr" / "samples").mkdir(parents=True, exist_ok=True)
+        ocr_json, ocr_csv = ocr_page.machine_outputs(ocr)
+        (out / "ocr" / "leaderboard.json").write_text(ocr_json, encoding="utf-8")
+        (out / "ocr" / "leaderboard.csv").write_text(ocr_csv, encoding="utf-8")
+        for sample in ocr_samples:
+            shutil.copy2(samples_dir / "ocr" / sample["image"], out / "ocr" / "samples" / sample["image"])
+        llms += ocr_page.llms_section(ocr, base_url)
     (out / "llms.txt").write_text(llms, encoding="utf-8")
-    for name, text in crawler_files(base_url, languages).items():
+    for name, text in crawler_files(base_url, languages, sections).items():
         (out / name).write_text(text, encoding="utf-8")
     for rel, text in split_files(data).items():
         path = out / rel
@@ -1610,6 +1648,7 @@ def main():
     parser.add_argument("--pricing", default=str(ROOT / "results" / "pricing.yaml"))
     parser.add_argument("--datasets", default=str(SITE / "datasets.yaml"))
     parser.add_argument("--samples", default=str(SITE / "samples"))
+    parser.add_argument("--ocr-summary", default=str(OCR_SUMMARY))
     parser.add_argument("--out", default=str(SITE / "dist"))
     parser.add_argument("--base-url", default="https://leaderboard.ivrit.ai")
     parser.add_argument(
@@ -1627,6 +1666,7 @@ def main():
             Path(args.datasets),
             Path(args.samples),
             args.demo,
+            ocr_summary=Path(args.ocr_summary),
         )
     except BuildError as exc:
         print(f"Build failed:\n{exc}", file=sys.stderr)

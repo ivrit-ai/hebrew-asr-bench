@@ -399,3 +399,108 @@ strings:
   en: Breakdowns
 - he: שיעור השגיאות לפי קבוצות בתוך כל מערך בדיקה.
   en: Error rate by group within each test set.
+# The OCR page (ocr.html, ocr_page.py)
+- he: דירוג מודלים לזיהוי כתב יד בעברית | ivrit.ai
+  en: Hebrew handwriting OCR leaderboard | ivrit.ai
+- he: 'השוואת מודלים לזיהוי כתב יד בעברית (OCR), פתוחים ומסחריים: דיוק בשורה בודדת ובעמוד שלם, מחיר וזמן עיבוד.'
+  en: 'How open and commercial models compare at reading Hebrew handwriting (OCR): accuracy on single lines and whole pages, price and processing time.'
+- he: דירוג מודלים לזיהוי כתב יד בעברית, ivrit.ai
+  en: Hebrew handwriting OCR leaderboard, ivrit.ai
+- he: דירוג מודלים לזיהוי כתב יד בעברית
+  en: Hebrew handwriting OCR leaderboard
+- he: השוואת מודלים לזיהוי כתב יד בעברית (OCR), פתוחים ומסחריים. כל המודלים נבדקו על ידינו, על אותן תמונות. מתפרסם ומתעדכן על ידי <a href="https://www.ivrit.ai/">ivrit.ai</a>, מיזם ללא מטרות רווח.
+  en: Open and commercial models compared at reading Hebrew handwriting (OCR). We ran every model ourselves, on the same images. Published and updated by <a href="https://www.ivrit.ai/">ivrit.ai</a>, a nonprofit project.
+- he: '{{N_MODELS}} מודלים · {{N_LINES}} שורות מ-{{N_PAGES}} עמודים · עדכון אחרון: {{UPDATED}} · <a href="#downloads">הורדת התוצאות</a>'
+  en: '{{N_MODELS}} models · {{N_LINES}} lines from {{N_PAGES}} pages · Last updated: {{UPDATED}} · <a href="#downloads">Download the results</a>'
+- he: התוצאות באחוזים. מתחת לכל תוצאה מופיע רווח סמך של 95%. הסימן ≈ מציין מודל שאין הבדל ברור בינו לבין המקום הראשון.
+  en: Results are percentages, with a 95% confidence interval under each. The sign ≈ marks a model with no clear difference from first place.
+- he: במבחן {{N_WRITERS}} כותבים בלבד. זה מספיק כדי לזהות פערים גדולים, אך לא כדי להפריד בין מודלים קרובים או לייצג את כל סוגי כתב היד בעברית.
+  en: The test has only {{N_WRITERS}} writers. That is enough to see large gaps, but not to separate close models or to represent all Hebrew handwriting.
+- he: 'לחצו על כותרת עמודה למיון. — : לא נבדק, הבדיקה לא הושלמה, או שאין מחירון.'
+  en: 'Click a column header to sort. — : not tested, not completed, or no list price.'
+- he: 'ללא תשובה: מספר התמונות שהמודל לא החזיר עבורן טקסט. הן נספרות ככישלון מלא.'
+  en: 'No answer: images for which the model returned no text. They count as complete failures.'
+- he: 'מחיר: בדולרים ל-1,000 תמונות כמו אלה שבמבחן, לפי מחירוני הספקים ב-{{PRICING_DATE}}. זמן: חציון לתמונה אחת, כולל זמן התקשורת לשירות. מודל פתוח נמדד על מחשב שלנו, ולכן הזמן שלו אינו בר השוואה.'
+  en: 'Price: US dollars per 1,000 images like the ones in the test, at the providers'' list prices on {{PRICING_DATE}}. Time: median for one image, including the network. Open models ran on our own computer, so their times can''t be compared with the others.'
+- he: מערך הבדיקה
+  en: Test set
+- he: את העמודים כתבו ותרמו מתנדבים. מתנדבים תמללו כל שורה, ואנחנו קבענו את הנוסח הסופי.
+  en: Volunteers wrote and donated the pages. Volunteers transcribed every line, and we settled the final text.
+- he: המערך קטן, וטקסט המבחן פורסם ברשת. ייתכן שמודלים מסוימים ראו אותו באימון.
+  en: The set is small, and its text is public. Some models may have seen it in training.
+- he: 'שורה בודדת: שיעור השגיאות בתווים (CER)'
+  en: 'Single line: character error rate (CER)'
+- he: המודל מקבל תמונה של שורה אחת. המדד מראה כמה מכל 100 תווים בטקסט המודל טעה בהם. סוכמים את ההחלפות, ההשמטות והתוספות בכל השורות ומחלקים במספר התווים בטקסט הנכון. בכל שורה נספרות לכל היותר 100% שגיאות, כדי שתשובה ארוכה במיוחד לא תשפיע יותר מתשובה ריקה.
+  en: The model gets an image of one line. The measure shows how many of every 100 characters it got wrong. Substitutions, deletions and insertions are summed over all lines and divided by the number of characters in the correct text. Each line counts for at most 100% errors, so a runaway answer weighs no more than an empty one.
+- he: 'עמוד שלם: כיסוי המילים'
+  en: 'Whole page: word coverage'
+- he: המודל מקבל תמונה של עמוד שלם. המדד מראה כמה מכל 100 מילים בעמוד המודל מצא, בלי קשר לסדר שלהן. מילה נספרת רק אם נמצאה בעמוד שלה. לצד הכיסוי מוצג שיעור השגיאות בעמוד, שמושפע גם מסדר הקריאה ומטקסט שהמודל הוסיף.
+  en: The model gets an image of a whole page. The measure shows how many of every 100 words on the page it found, in any order. A word counts only if it was found on its own page. The page's character error rate is shown beside it; it also reflects reading order and text the model added.
+- he: תשובות ריקות ותקלות
+  en: Empty answers and failures
+- he: 'תשובה ריקה או סירוב נספרים ככישלון מלא. אם שירות החזיר תקלה, התוצאה אינה שלמה: היא מופיעה בנפרד ואינה מדורגת.'
+  en: 'An empty answer or a refusal counts as a complete failure. If a service returned an error, the result is incomplete: it is listed separately and not ranked.'
+- he: רווחי הסמך
+  en: Confidence intervals
+- he: רווחי הסמך מחושבים בדגימה חוזרת של הכותבים (Bootstrap). כל מודל מושווה למקום הראשון על אותם כותבים. כשיש מעט כותבים, הרווחים מקורבים וייתכן שהם צרים מדי.
+  en: The intervals come from resampling the writers (bootstrap). Each model is compared with first place on the same writers. With few writers the intervals are approximate and may be too narrow.
+- he: הגדרות המודלים
+  en: Model settings
+- he: כל מודלי השפה קיבלו אותה הנחיה, ופעלו ברמת החשיבה הנמוכה ביותר שהמודל מאפשר. ברמה גבוהה יותר ייתכן שהתוצאות יהיו טובות יותר, והעלות גבוהה יותר.
+  en: All language models got the same prompt and ran at the lowest reasoning level they allow. A higher level may give better results at a higher cost.
+- he: לפני ההשוואה
+  en: Before comparing
+- he: תווי פיסוק דומים ורווחים מובאים לצורה אחידה בשני הטקסטים. האותיות, הניקוד וסימני הפיסוק עצמם נספרים.
+  en: Look-alike punctuation and spaces are unified in both texts. Letters, vowel marks and punctuation themselves count.
+- he: שינויים מהדירוג הקודם
+  en: Changes from the previous leaderboard
+- he: בדירוג שפורסם בספטמבר 2026 ב-Hugging Face תשובות ריקות לא נספרו, והמודלים היו אחרים. לכן אין להשוות בין המספרים שם לבין המספרים כאן.
+  en: The leaderboard published on Hugging Face in September 2026 did not count empty answers and tested other models. Its numbers can't be compared with these.
+- he: קוד הבדיקה, ההנחיות והגדרות המודלים זמינים ב-<a href="https://github.com/ivrit-ai/ocr-eval" dir="ltr">ivrit-ai/ocr-eval</a>.
+  en: The benchmark code, prompts and model settings are at <a href="https://github.com/ivrit-ai/ocr-eval" dir="ltr">ivrit-ai/ocr-eval</a>.
+- he: 'שורה לכל מודל ואופן בדיקה, עם רווחי סמך, זמן, מחיר וגרסת המודל. השיעורים בקבצים הם שברים: 0.052 הוא 5.2%.'
+  en: 'One row per model and test mode, with confidence intervals, time, cost and model version. Rates in the files are fractions: 0.052 is 5.2%.'
+- he: הציעו שינוי ב-<a href="https://github.com/ivrit-ai/ocr-eval/pulls">GitHub</a>
+  en: Suggest a change on <a href="https://github.com/ivrit-ai/ocr-eval/pulls">GitHub</a>
+- he: תמלול
+  en: Speech
+- he: כתב יד
+  en: Handwriting
+- he: בחירת דירוג
+  en: Choose a leaderboard
+- he: שגיאות בתווים
+  en: Character errors
+- he: כיסוי מילים
+  en: Word coverage
+- he: שורה בודדת
+  en: Single line
+- he: עמוד שלם
+  en: Whole page
+- he: המודל מקבל תמונה של שורה אחת. שיעור שגיאות נמוך יותר הוא טוב יותר.
+  en: The model gets an image of one line. A lower error rate is better.
+- he: המודל מקבל תמונה של עמוד שלם. כיסוי מילים גבוה יותר הוא טוב יותר.
+  en: The model gets an image of a whole page. Higher word coverage is better.
+- he: אין הבדל ברור מהמקום הראשון
+  en: No clear difference from first place
+- he: חסרות {n} תשובות מתוך {total}.
+  en: '{n} of {total} answers are missing.'
+- he: בדיקות שלא הושלמו, ולכן אינן מדורגות
+  en: Not completed, so not ranked
+- he: ללא תשובה
+  en: No answer
+- he: זמן (שניות)
+  en: Time (seconds)
+- he: מחיר ($)
+  en: Price ($)
+- he: ל-1,000 תמונות
+  en: Per 1,000 images
+- he: תוצאות כל מודל בשורה בודדת ובעמוד שלם. לחצו על כותרת עמודה כדי למיין לפיה.
+  en: Each model's results on single lines and whole pages. Click a column header to sort by it.
+- he: שורה בכתב יד. הטקסט הנכון מופיע מתחתיה.
+  en: A handwritten line. The correct text is below it.
+- he: הטקסט הנכון
+  en: Correct text
+- he: '{lines} שורות · {pages} עמודים · {writers} כותבים'
+  en: '{lines} lines · {pages} pages · {writers} writers'
+- he: 'רישיון: {name}'
+  en: 'License: {name}'
