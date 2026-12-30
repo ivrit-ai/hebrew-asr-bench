@@ -7,9 +7,9 @@
   <meta name="description" content="<t>השוואת ביצועי מודלים לתמלול בעברית, פתוחים ומסחריים, במגוון סוגי הקלטות: שיעור השגיאות במילים (WER), מחיר וזמני תגובה.</t>">
   <meta name="theme-color" content="#f7f6f3">
   <link rel="canonical" href="{{PAGE_URL}}">
-  <link rel="alternate" hreflang="he" href="{{BASE_URL}}/">
-  <link rel="alternate" hreflang="en" href="{{BASE_URL}}/en/">
-  <link rel="alternate" hreflang="x-default" href="{{BASE_URL}}/">
+  <link rel="alternate" hreflang="he" href="{{URL_HE}}">
+  <link rel="alternate" hreflang="en" href="{{URL_EN}}">
+  <link rel="alternate" hreflang="x-default" href="{{URL_HE}}">
   <script>{{LANG_SCRIPT}}</script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ivrit.ai">
@@ -36,25 +36,7 @@
 <body>
 {{DEMO_BANNER}}
 <a class="skip-link" href="#board"><t>דילוג לכל התוצאות</t></a>
-<header class="site-header">
-  <div class="header-inner">
-    <a class="site-brand" href="https://www.ivrit.ai/"><img src="assets/mark.svg" alt="" width="42" height="42"><span dir="ltr">ivrit.ai</span></a>
-    <nav class="primary-nav" aria-label="<t>ניווט ראשי</t>">
-      <a href="#ranking"><t>דירוג</t></a>
-      <a href="#samples"><t>דוגמאות</t></a>
-      <a href="#sets"><t>מערכי בדיקה</t></a>
-      <a href="#board"><t>כל התוצאות</t></a>
-      <a href="#realtime"><t>זמני תגובה</t></a>
-      <a href="#gpu"><t>מהירות</t></a>
-      <a href="#method"><t>שיטת הבדיקה</t></a>
-      <a href="#downloads"><t>הורדות</t></a>
-      <a href="#contribute"><t>תרומה למיזם</t></a>
-      <a class="icon-link" href="https://github.com/ivrit-ai/hebrew-asr-bench" aria-label="<t>הקוד ב-GitHub</t>" title="<t>הקוד ב-GitHub</t>"><svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-      {{LANG_SWITCH}}
-      <a class="button button-primary" href="https://app.ivrit.ai/"><t>תמלול חופשי</t></a>
-    </nav>
-  </div>
-</header>
+{{HEADER}}
 
 <main>
   <div class="intro">
@@ -180,22 +162,7 @@
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-top">
-      <a class="site-brand" href="https://www.ivrit.ai/"><span dir="ltr">ivrit.ai</span></a>
-      <p><t>מיזם ללא מטרות רווח לקידום טכנולוגיות בינה מלאכותית בעברית.</t></p>
-    </div>
-    <nav class="footer-links" aria-label="<t>קישורים נוספים</t>">
-      <a href="https://www.ivrit.ai/"><t>אתר ivrit.ai</t></a>
-      <a href="https://app.ivrit.ai/"><t>תמלול חופשי</t></a>
-      <a href="https://huggingface.co/ivrit-ai"><t>מאגרי נתונים ומודלים</t></a>
-      <a href="https://github.com/ivrit-ai/hebrew-asr-bench"><t>קוד הבדיקה</t></a>
-      <a href="llms.txt">llms.txt</a>
-    </nav>
-    <p class="hosted" dir="ltr">Proudly hosted on <a href="https://xhostd.com">xhostd</a></p>
-  </div>
-</footer>
+{{FOOTER}}
 <script type="application/json" id="lb-data">{{DATA}}</script>
 <script type="application/json" id="lb-strings">{{STRINGS}}</script>
 </body>

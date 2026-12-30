@@ -1178,8 +1178,72 @@ def json_for_script(obj) -> str:
     return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
 
 
+CODE_URL = "https://github.com/ivrit-ai/hebrew-asr-bench"
+
+
+def page_path(section: str, lang: str) -> str:
+    """Address of a page from the site root, as a folder: "" and "en/" for speech, "ocr/" and "en/ocr/" for OCR."""
+    return ("" if lang == "he" else f"{lang}/") + section
+
+
+def page_frame(section: str, sections: tuple[str, ...], base_url: str, nav: str, code_url: str, demo: bool) -> dict[str, str]:
+    """The placeholders every page shares: its addresses in both languages, the header and the footer. Links are written
+    from the site root; under() makes them relative to the page."""
+    other = "en" if LANG == "he" else "he"
+    switch = (
+        f'<a class="lang-switch" href="{page_path(section, "en")}" hreflang="en" lang="en" data-lang="en">English</a>'
+        if other == "en"
+        else f'<a class="lang-switch" href="{page_path(section, "he")}" hreflang="he" lang="he" dir="rtl" data-lang="he">עברית</a>'
+    )
+    boards = ""
+    if len(sections) > 1:
+        links = "".join(
+            f'<a href="{page_path(s, LANG)}"{" aria-current=" + chr(34) + "page" + chr(34) if s == section else ""}>{name}</a>'
+            for s, name in (("", tr("תמלול")), ("ocr/", tr("כתב יד")))
+            if s in sections
+        )
+        boards = f'<nav class="board-switch" aria-label="{tr("בחירת דירוג")}">{links}</nav>'
+    parts = {name: translate_template((SITE / f"{name}.html").read_text(encoding="utf-8")) for name in ("header", "footer")}
+    inner = {
+        "{{NAV}}": translate_template(nav),
+        "    {{BOARD_SWITCH}}\n": f"    {boards}\n" if boards else "",
+        "{{LANG_SWITCH}}": switch,
+        "{{CODE_URL}}": e(code_url),
+    }
+    for key, value in inner.items():
+        parts = {name: part.replace(key, value) for name, part in parts.items()}
+    return {
+        "{{HEADER}}\n": parts["header"],
+        "{{FOOTER}}\n": parts["footer"],
+        "{{URL_HE}}": e(f"{base_url}/{page_path(section, 'he')}"),
+        "{{URL_EN}}": e(f"{base_url}/{page_path(section, 'en')}"),
+        "{{BASE_URL}}": e(base_url),
+        "{{PAGE_URL}}": e(f"{base_url}/{page_path(section, LANG)}"),
+        "{{LANG}}": "he-IL" if LANG == "he" else LANG,
+        "{{DIR}}": "rtl" if LANG == "he" else "ltr",
+        "{{OG_LOCALE}}": "he_IL" if LANG == "he" else "en_US",
+        "{{LANG_SCRIPT}}": lang_script(section),
+        "{{DEMO_BANNER}}": (
+            f'<p class="demo-banner" role="note">{tr("תצוגה מקדימה עם נתוני דוגמה. המספרים כאן אינם תוצאות אמיתיות.")}</p>'
+            if demo
+            else ""
+        ),
+    }
+
+
+def fill(template: str, replacements: dict[str, str]) -> str:
+    page = template
+    for key, value in replacements.items():
+        page = page.replace(key, value)
+    leftover = re.findall(r"\{\{[A-Z_]+\}\}", page)
+    if leftover:
+        raise BuildError(f"template placeholders left unfilled: {leftover}")
+    return page
+
+
 def render_page(
-    template: str, data: dict, samples: list[dict], base_url: str, built_at: str, demo: bool = False
+    template: str, data: dict, samples: list[dict], base_url: str, built_at: str, demo: bool = False,
+    sections: tuple[str, ...] = ("",),
 ) -> str:
     # Archived runs (old checkpoints) are only in the JSON and CSV files.
     data = {
@@ -1190,7 +1254,7 @@ def render_page(
     samples = [localize_sample(s) for s in samples]
     columns, rows = data["columns"], data["rows"]
     template = translate_template(template)
-    page_url = base_url + ("/" if LANG == "he" else f"/{LANG}/")
+    page_url = f"{base_url}/{page_path('', LANG)}"
     shown = [c for c in columns if c["status"] == "active"]
     categories = {k: v for k, v in CATEGORIES.items() if any(r["category"] == k for r in rows)}
     jsonld = {
@@ -1223,7 +1287,9 @@ def render_page(
             {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": base_url + "/leaderboard.csv"},
         ],
     }
+    nav = (SITE / "nav.html").read_text(encoding="utf-8")
     replacements = {
+        **page_frame("", sections, base_url, nav, CODE_URL, demo),
         "{{RANKING}}": render_ranking(rows, shown),
         "{{REALTIME}}": render_realtime(columns, rows),
         "{{GPU}}": render_gpu(rows),
@@ -1241,37 +1307,15 @@ def render_page(
         "{{N_SETS}}": str(len(shown)),
         "{{UPDATED}}": fmt_date(data["summary_generated_at"]),
         "{{PRICING_DATE}}": fmt_date(data["pricing_retrieved"]),
-        "{{BASE_URL}}": e(base_url),
-        "{{PAGE_URL}}": e(page_url),
-        "{{LANG}}": "he-IL" if LANG == "he" else LANG,
-        "{{DIR}}": "rtl" if LANG == "he" else "ltr",
-        "{{OG_LOCALE}}": "he_IL" if LANG == "he" else "en_US",
         "{{OG_IMAGE}}": "og.png" if LANG == "he" else f"og_{LANG}.png",
-        "{{LANG_SWITCH}}": (
-            '<a class="lang-switch" href="en/" hreflang="en" lang="en" data-lang="en">English</a>'
-            if LANG == "he"
-            else '<a class="lang-switch" href="../" hreflang="he" lang="he" dir="rtl" data-lang="he">עברית</a>'
-        ),
-        "{{LANG_SCRIPT}}": lang_script(),
         "{{STRINGS}}": json_for_script(script_strings()),
         "{{JSONLD}}": json_for_script(jsonld),
         "{{DATA}}": json_for_script(chart_data(data)),
-        "{{DEMO_BANNER}}": (
-            f'<p class="demo-banner" role="note">{tr("תצוגה מקדימה עם נתוני דוגמה. המספרים כאן אינם תוצאות אמיתיות.")}</p>'
-            if demo
-            else ""
-        ),
     }
-    page = template
-    for key, value in replacements.items():
-        page = page.replace(key, value)
-    leftover = re.findall(r"\{\{[A-Z_]+\}\}", page)
-    if leftover:
-        raise BuildError(f"template placeholders left unfilled: {leftover}")
-    return page
+    return fill(template, replacements)
 
 
-def lang_script() -> str:
+def lang_script(section: str = "") -> str:
     """A chosen language sticks (the switch saves it). On the Hebrew page, a first visit from a browser that asks for
     no Hebrew goes to the English page; crawlers stay, since both pages list each other as alternates."""
     remember = (
@@ -1280,19 +1324,22 @@ def lang_script() -> str:
     )
     if LANG != "he":
         return remember
+    english = "../" * section.count("/") + page_path(section, "en")
     return remember + (
         "try{var l=localStorage.getItem('lang'),n=navigator.languages||[navigator.language||''];"
         "if(!l&&!/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)"
-        "&&!n.some(function(x){return /^he|^iw/i.test(x)}))location.replace('en/'+location.hash)}catch(x){}"
+        "&&!n.some(function(x){return /^he|^iw/i.test(x)}))location.replace('" + english + "'+location.hash)}catch(x){}"
     )
 
 
-# Links from a page in a subfolder (en/) to the files at the site root.
-ROOT_LINK = re.compile(r'\b(href|src)="(?!https?:|mailto:|#|\.\./|en/)([^"]*)"')
+# Links to the site's own files and pages, written from the site root.
+ROOT_LINK = re.compile(r'\b(href|src)="(?!https?:|mailto:|#)([^"]*)"')
 
 
-def under(page: str, prefix: str) -> str:
-    return ROOT_LINK.sub(lambda m: f'{m.group(1)}="{prefix}{m.group(2)}"', page)
+def under(page: str, folder: str) -> str:
+    """Make a page's links relative to its folder: "en/ocr/" is two levels down, so "assets/x" becomes "../../assets/x"."""
+    prefix = "../" * folder.count("/")
+    return ROOT_LINK.sub(lambda m: f'{m.group(1)}="{prefix + m.group(2) or "./"}"', page)
 
 
 def machine_outputs(data: dict, built_at: str, base_url: str) -> tuple[str, str, str]:
@@ -1468,9 +1515,9 @@ def render_downloads(columns: list[dict], rows: list[dict]) -> str:
   </section>""")
 
 
-def crawler_files(base_url: str, languages: tuple[str, ...]) -> dict[str, str]:
+def crawler_files(base_url: str, languages: tuple[str, ...], sections: tuple[str, ...] = ("",)) -> dict[str, str]:
     """robots.txt, which allows everything and points to the sitemap, and sitemap.xml with one address per page."""
-    urls = [f"{base_url}/" if lang == "he" else f"{base_url}/{lang}/" for lang in languages]
+    urls = [f"{base_url}/{page_path(section, lang)}" for section in sections for lang in languages]
     return {
         "robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {base_url}/sitemap.xml\n",
         "sitemap.xml": '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -1520,13 +1567,12 @@ def build(
     for lang in languages:
         set_lang(lang, translations)
         page = versioned_assets(render_page(template, data, samples, base_url, built_at, demo))
-        if lang != "he":
-            page = under(page, "../")
+        page = under(page, page_path("", lang))
         if MISSING:
             missing = list(dict.fromkeys(MISSING))
             set_lang("he")
             raise BuildError(f"{len(missing)} texts have no {lang} version:\n" + "\n".join(missing))
-        pages[lang] = page
+        pages[page_path("", lang)] = page
     set_lang("he")
 
     # Old files go, their folders stay: in a synced folder (Dropbox on Windows) deleting a folder often fails as "in use".
@@ -1534,8 +1580,8 @@ def build(
         if old.is_file():
             old.unlink()
     shutil.copytree(SITE / "assets", out / "assets", dirs_exist_ok=True)
-    for lang, page in pages.items():
-        path = out / ("index.html" if lang == "he" else f"{lang}/index.html")
+    for folder, page in pages.items():
+        path = out / f"{folder}index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(page, encoding="utf-8")
     as_json, as_csv, llms = machine_outputs(data, built_at, base_url)

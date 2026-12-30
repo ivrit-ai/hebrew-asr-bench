@@ -34,6 +34,12 @@ code { background: var(--surface); padding: 0 .3em; font-size: .9em; }
 .primary-nav { display: flex; align-items: center; gap: var(--space-3); font-size: .85rem; }
 .primary-nav > a { text-decoration: none; }
 .icon-link { display: inline-flex; }
+/* Speech or OCR: outside .primary-nav, whose links are hidden on a phone. */
+.board-switch { display: flex; margin-inline-end: auto; border: 1px solid var(--line); border-radius: var(--button-radius); overflow: hidden; font-size: .85rem; }
+.board-switch a { padding: .35rem .85rem; text-decoration: none; white-space: nowrap; }
+.board-switch a + a { border-inline-start: 1px solid var(--line); }
+.board-switch a:hover { background: var(--highlight); }
+.board-switch a[aria-current] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .icon-link:hover { color: var(--accent); }
 .button { display: inline-block; padding: .45rem .9rem; border: 1px solid var(--ink); border-radius: var(--button-radius); text-decoration: none; font-size: .8rem; font-weight: 600; }
 .button-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
@@ -270,6 +276,9 @@ table.slices { margin-block-end: var(--space-3); }
   .header-inner { gap: var(--space-2); padding-block: 1rem; }
   .primary-nav { gap: var(--space-2); }
   .primary-nav > a:not(.button, .icon-link) { display: none; }
+  .site-header:has(.board-switch) .header-inner { flex-wrap: wrap; }
+  .board-switch { order: 3; width: 100%; }
+  .board-switch a { flex: 1; text-align: center; }
   .site-brand { font-size: 1rem; }
   .site-brand img { width: 34px; height: 34px; }
   .footer-top { flex-direction: column; }
