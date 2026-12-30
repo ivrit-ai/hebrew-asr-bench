@@ -1111,10 +1111,32 @@ def test_kolstream(tmp_path):
 
 def test_kolstream_local_dir(tmp_path):
     fakes = stub_modules("huggingface_hub", "kolstream")
+    fakes["huggingface_hub"].snapshot_download.return_value = str(tmp_path)
     fakes["kolstream"].KolStream.from_pretrained.return_value.transcribe.return_value = "שלום"
     _, transcribe = load_engine("kolstream", fakes, model_path=str(tmp_path), device="cpu")
     assert assert_contract(transcribe([make_entry()]), 1, ["שלום"]) == [{}]
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
+
+
+def test_cohere_asr_v2():
+    fakes = stub_modules("transformers")
+    proc = fakes["transformers"].AutoProcessor.from_pretrained.return_value
+    proc.chat_template = "'fr',"
+    proc.apply_transcription_request.return_value = {
+        "input_features": torch.zeros(1, 10, 128),
+        "attention_mask": torch.ones(1, 10, dtype=torch.long),
+        "decoder_input_ids": torch.tensor([[1, 2, 3]]),
+    }
+    proc.tokenizer.decode.return_value = " שלום עולם "
+    model = fakes["transformers"].AutoModelForSpeechSeq2Seq.from_pretrained.return_value
+    model.to.return_value = model
+    model.eval.return_value = model
+    model.generation_config = NS(max_length=128)
+    model.generate.return_value = torch.tensor([[1, 2, 3, 10, 11]])
+    _, transcribe = load_engine("cohere_asr_v2", fakes, model_path="gorilassss/cohere-transcribe-2.0-hebrew-bf16", device="cpu")
+    assert_contract(transcribe(TWO), 2, ["שלום עולם", "שלום עולם"])
+    assert "'he'" in proc.chat_template
+    assert proc.apply_transcription_request.call_args.kwargs["language"] == "he"
 
 
 def test_whisper_cpp():
