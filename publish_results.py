@@ -348,7 +348,10 @@ def main():
           f"in {stage}")
 
     if args.push:
+        from dotenv import load_dotenv
         from huggingface_hub import HfApi
+
+        load_dotenv()  # HF_TOKEN in .env, as for run_bench.py
 
         api = HfApi()
         api.create_repo(args.push, repo_type="dataset", exist_ok=True)
