@@ -15,7 +15,8 @@ core = [
     "datasets<4.0.0",
     "jiwer",
     "pandas",
-    "numpy",
+    # numba (used by librosa) has no release for numpy 2.6; without the cap uv picks an old numba beta that fails.
+    "numpy<2.6",
     "soundfile",
     "librosa",
     "tqdm",
