@@ -123,7 +123,7 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
   1.6 s of silence at the end and, for v6, a Silero speech gate. Model id layouts are in `sherpa_onnx_common.py`.
 - `tinyasr_engine.py`, `tinyasr_rt_engine.py`: Telegram's TinyASR on the CPU, as files and live (100 ms chunks at
   real-time pace). They call the library's C API; `scripts/vm_setup_tinyasr.sh` builds it at a pinned commit and sets
-  `TINYASR_LIB`. Linux only, or WSL on Windows.
+  `TINYASR_LIB`. The script is for Linux; on Windows point `TINYASR_LIB` at a DLL built from the same commit.
 - `sherpa_onnx_offline_engine.py`: full-context zipformer2 exports (ttv20/zipformer2-he-personal). Clips over 30 s are
   cut at the quietest moment of the 15 s before that limit; the cards ask for such a split but give no length.
 - `whisperlive_rt_engine.py`: a CTranslate2 Whisper model (e.g. `ivrit-ai/whisper-large-v3-turbo-ct2`) run live through
