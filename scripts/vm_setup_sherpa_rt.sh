@@ -15,7 +15,7 @@ venv="$VENV_ROOT/sherpa-rt"
 
 log "Environment: sherpa-rt (sherpa-onnx $SHERPA_VERSION)"
 [ -x "$venv/bin/python" ] || uv venv -q --python 3.12 "$venv"
-uv pip install -q --python "$venv/bin/python" --torch-backend cpu --group core psutil tabulate websockets
+uv pip install -q --python "$venv/bin/python" --torch-backend cpu --group core psutil tabulate websockets onnxruntime
 uv pip install -q --python "$venv/bin/python" "sherpa-onnx==$SHERPA_VERSION" -f https://k2-fsa.github.io/sherpa/onnx/cuda.html
 uv pip install -q --python "$venv/bin/python" nvidia-cudnn-cu12 nvidia-cublas-cu12 nvidia-cuda-runtime-cu12 \
     nvidia-cufft-cu12 nvidia-curand-cu12 nvidia-cuda-nvrtc-cu12

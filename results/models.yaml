@@ -89,6 +89,10 @@ portal-daf-yomi/whisper-large-v3-turbo: {category: open, display_name: Portal Da
 Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching: {category: open, display_name: Hebrish Nemotron 0.6B code-switching}
 MaorB/embeddinggemma-2-asr-hebrew-english-streaming: {category: open, display_name: KolStream (EmbeddingGemma 2 ASR)}
 
+# ttv20's fine-tune of zipformer2-66m: the offline and the streaming export its card recommends.
+ttv20/zipformer2-he-personal-v6/v6-zip-general-e20d90-offline-int8.zip: {category: open, display_name: zipformer2-66m personal v6 (ttv20)}
+ttv20/zipformer2-he-personal-v6/v6-zip-live-e20d90-int8.zip: {category: open, display_name: "zipformer2-66m personal v6 (ttv20, real-time)"}
+
 # Models of the first leaderboard, imported from its Hugging Face Space by scripts/import_hf_leaderboard.py
 scribe_v1: {category: commercial, display_name: ElevenLabs Scribe v1, superseded: true}
 gpt-4o-mini-transcribe: {category: commercial}
