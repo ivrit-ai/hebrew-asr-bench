@@ -1111,32 +1111,45 @@ def test_kolstream(tmp_path):
 
 def test_kolstream_local_dir(tmp_path):
     fakes = stub_modules("huggingface_hub", "kolstream")
-    fakes["huggingface_hub"].snapshot_download.return_value = str(tmp_path)
     fakes["kolstream"].KolStream.from_pretrained.return_value.transcribe.return_value = "שלום"
     _, transcribe = load_engine("kolstream", fakes, model_path=str(tmp_path), device="cpu")
     assert assert_contract(transcribe([make_entry()]), 1, ["שלום"]) == [{}]
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
 
 
-def test_cohere_asr_v2():
+def cohere_asr_v2_fakes(languages, generated):
     fakes = stub_modules("transformers")
     proc = fakes["transformers"].AutoProcessor.from_pretrained.return_value
-    proc.chat_template = "'fr',"
+    proc.chat_template = f"{{%- set languages = {languages} -%}}"
+    proc.tokenizer.eos_token_id = 3
+    proc.tokenizer.decode.side_effect = lambda ids, skip_special_tokens: {10: " שלום ", 11: " עולם ", 3: ""}[ids[0]]
+    rows = len(generated)
     proc.apply_transcription_request.return_value = {
-        "input_features": torch.zeros(1, 10, 128),
-        "attention_mask": torch.ones(1, 10, dtype=torch.long),
-        "decoder_input_ids": torch.tensor([[1, 2, 3]]),
+        "input_features": torch.zeros(rows, 10, 128),
+        "attention_mask": torch.ones(rows, 10, dtype=torch.long),
+        "decoder_input_ids": torch.tensor([[1, 2, 7]] * rows),
     }
-    proc.tokenizer.decode.return_value = " שלום עולם "
     model = fakes["transformers"].AutoModelForSpeechSeq2Seq.from_pretrained.return_value
     model.to.return_value = model
     model.eval.return_value = model
-    model.generation_config = NS(max_length=128)
-    model.generate.return_value = torch.tensor([[1, 2, 3, 10, 11]])
-    _, transcribe = load_engine("cohere_asr_v2", fakes, model_path="gorilassss/cohere-transcribe-2.0-hebrew-bf16", device="cpu")
-    assert_contract(transcribe(TWO), 2, ["שלום עולם", "שלום עולם"])
-    assert "'he'" in proc.chat_template
+    model.generate.return_value = torch.tensor([[1, 2, 7, *row] for row in generated])
+    return fakes, proc, model
+
+
+def test_cohere_asr_v2():
+    # Long audio comes back as several rows; the second one fills the token limit without an end token.
+    fakes, proc, model = cohere_asr_v2_fakes(["fr", "he"], [[10, 3, 2], [11, 12, 13]])
+    _, transcribe = load_engine("cohere_asr_v2", fakes, model_path="some/hebrew", device="cpu", max_new_tokens=3)
+    extras = assert_contract(transcribe(TWO), 2, ["שלום עולם", "שלום עולם"])
+    assert extras == [{"chunks": 2, "chunks_at_token_limit": 1}] * 2
     assert proc.apply_transcription_request.call_args.kwargs["language"] == "he"
+    assert model.generate.call_args.kwargs["max_new_tokens"] == 3
+
+
+def test_cohere_asr_v2_rejects_a_model_without_hebrew():
+    fakes, _, _ = cohere_asr_v2_fakes(["en", "fr"], [[10, 3, 2]])
+    with pytest.raises(ValueError, match="Hebrew fine-tune"):
+        load_engine("cohere_asr_v2", fakes, model_path="CohereLabs/cohere-transcribe-2.0", device="cpu")
 
 
 def test_whisper_cpp():

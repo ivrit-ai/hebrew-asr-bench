@@ -1,7 +1,10 @@
 """Cohere Transcribe 2.0 (cohere_asr_v2) local engine via Hugging Face Transformers.
 
-Supports Hebrew-adapted checkpoints such as `gorilassss/cohere-transcribe-2.0-hebrew-bf16`
-as well as standard `CohereLabs/cohere-transcribe-2.0`.
+For Hebrew fine-tunes such as `gorilassss/cohere-transcribe-2.0-hebrew-bf16`. The base model,
+`CohereLabs/cohere-transcribe-2.0`, was not trained on Hebrew, so loading it here is an error.
+
+The processor splits audio longer than 35 s at quiet points. Each piece gets at most `max_new_tokens` tokens (220, as
+in the model card); `engine_chunks_at_token_limit` counts the pieces that used them all, whose text may be cut short.
 
 Needs the `cohere-asr-v2` dependency group (`transformers>=5.27.0`) in its own environment.
 """
@@ -41,13 +44,14 @@ def create_app(**kwargs) -> Callable:
 
     print(f"Loading Cohere Transcribe 2.0 model {model_path} on {device} ({dtype})")
     processor = AutoProcessor.from_pretrained(model_path)
-    if getattr(processor, "chat_template", None) and "'he'" not in processor.chat_template:
-        processor.chat_template = processor.chat_template.replace("'fr',", "'fr', 'he',")
+    if f"'{language}'" not in (processor.chat_template or ""):
+        raise ValueError(f"{model_path} does not list {language!r} among its languages: use a Hebrew fine-tune")
 
     model = AutoModelForSpeechSeq2Seq.from_pretrained(model_path, dtype=dtype).to(device).eval()
     if hasattr(model, "generation_config") and model.generation_config is not None:
         model.generation_config.max_length = None
 
+    eos_token_id = processor.tokenizer.eos_token_id
     lock = threading.Lock()
 
     def transcribe_one(entry):
@@ -67,13 +71,12 @@ def create_app(**kwargs) -> Callable:
                     do_sample=False,
                 )
             prompt_len = dec_in.shape[1]
-            chunks = [
-                processor.tokenizer.decode(row[prompt_len:], skip_special_tokens=True).strip()
-                for row in gen.cpu().tolist()
-            ]
+            rows = [row[prompt_len:] for row in gen.cpu().tolist()]
+            chunks = [processor.tokenizer.decode(row, skip_special_tokens=True).strip() for row in rows]
             text = " ".join(c for c in chunks if c).strip()
             elapsed = time.time() - start_time
-        return text, elapsed
+        at_limit = sum(len(row) >= max_new_tokens and eos_token_id not in row for row in rows)
+        return text, elapsed, {"chunks": len(rows), "chunks_at_token_limit": at_limit}
 
     def transcribe(entries):
         if not isinstance(entries, list):
