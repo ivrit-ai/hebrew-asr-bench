@@ -22,6 +22,7 @@ Dependencies are split into groups (pip >= 25.1 or uv):
 | `kolstream` | `kolstream_engine.py` (transformers>=5.19); use a separate env |
 | `qwen-asr` | `qwen_asr_engine.py` (the package pins its own transformers); use a separate env |
 | `gigaam` | `gigaam_engine.py`; use a separate env |
+| `cohere-asr-v2` | `cohere_asr_v2_engine.py` (transformers>=5.27); use a separate env |
 | `test` | `core` plus pytest |
 
 ```bash
@@ -142,6 +143,7 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
 
 - `qwen_asr_engine.py`: Qwen3-ASR fine-tunes such as `OzLabs/Caspi-1.7B`. Needs the `qwen-asr` group.
 - `gigaam_engine.py`: `asfberlin/fast-hebrew-asr`. Runs code from the model repo. Needs the `gigaam` group.
+- `cohere_asr_v2_engine.py`: Hebrew fine-tunes of Cohere Transcribe 2.0. Needs the `cohere-asr-v2` group.
 - `vibevoice_engine.py`: `microsoft/VibeVoice-ASR-HF`, about 17 GB of weights. Needs the `hf-new` group.
 
 ### Hugging Face models added 2026-12
@@ -156,6 +158,7 @@ account that has been granted access on the model page.
 | `large-v3`, `large-v3-turbo`, `large-v2`, `medium`, `small` | `faster_whisper_engine.py` | `local` | MIT. OpenAI's own multilingual Whisper weights (the Systran CTranslate2 conversions faster-whisper downloads for these names), the baselines for the Hebrew fine-tunes. List: `scripts/gpu_models_round3.txt`. |
 | `portal-daf-yomi/whisper-large-v3-turbo` | `transformers_pipeline_engine.py` | `hf-new` | Gated, CC-BY-4.0. Talmud fine-tune; 10 s chunks with timestamps, as the card requires. |
 | `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
+| `gorilassss/cohere-transcribe-2.0-hebrew-bf16` | `cohere_asr_v2_engine.py` | `cohere-asr-v2` | Apache-2.0. 2B parameters; trained on packed 16-28 s windows, and the author reports many inserted words on 1-2 s clips (110.65% on hanna). |
 | `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
 | `ttv20/zipformer2-he-personal-v4/wise85-offline`, `…/wise90-c64` | `sherpa_onnx_offline_engine.py`, `sherpa_onnx_rt_engine.py` | `local` | CC-BY-4.0. Fine-tune of zipformer2-66m on ~57 h of private dictation, calls and voice messages with automatic transcripts. Beam 4. Not on the leaderboard. |
 | `ttv20/zipformer2-he-personal-v5/s1-wise90-offline`, `…/s1-wise85-c64` | same | `local` | CC-BY-4.0. As v4, ~81 h with more speakers. Beam 4. Not on the leaderboard. |
