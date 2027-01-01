@@ -64,10 +64,10 @@ python scripts/deploy_site.py --apply         # copy and commit in the deploy re
 - **Nothing changed:** "changed: 0" means the live site is already current.
 - **Removed files:** if the build no longer makes some files, they are kept unless you pass `--remove`. Ask before removing them.
 
-Then, when asked to deploy:
+Then, when asked to deploy, run the push command that `--apply` printed, with the full path of the deploy repo. `LEADERBOARD_DEPLOY_REPO` is set only in `.env`, not in the shell:
 
 ```bash
-git -C "$LEADERBOARD_DEPLOY_REPO" -c core.sshCommand="ssh -i ~/.ssh/xhost_ed25519 -o IdentitiesOnly=yes" push xhost main
+git -C "<deploy repo>" -c core.sshCommand="ssh -i ~/.ssh/xhost_ed25519 -o IdentitiesOnly=yes" push xhost main
 ```
 
 After the push, run the xhost `deploy` tool with project `hebrew-asr-leaderboard`, environment `prod` and ref `main`. Then:

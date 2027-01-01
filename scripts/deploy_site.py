@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -98,9 +99,12 @@ def built_files(out: Path) -> set[str]:
 
 
 def same_content(old: Path, new: Path) -> bool:
-    """Equal bytes, or leaderboard.json differing only in built_at, which every build sets to the current time."""
+    """Equal bytes, or differing only in the build time: built_at in leaderboard.json, dateModified in the pages."""
     if old.read_bytes() == new.read_bytes():
         return True
+    if new.suffix == ".html":
+        a, b = (re.sub(rb'("dateModified":\s*)"[^"]*"', rb"\1null", p.read_bytes()) for p in (old, new))
+        return a == b
     if new.name != "leaderboard.json":
         return False
     try:
@@ -124,6 +128,14 @@ def source_state() -> tuple[str, list[str]]:
     problems = []
     if git(ROOT, "status", "--porcelain", "--untracked-files=no").strip():
         problems.append("this checkout has uncommitted changes")
+    # The build also picks up files git doesn't track, such as a draft in site/samples/. Ignored files are not listed.
+    untracked = git(ROOT, "ls-files", "--others", "--exclude-standard", "--", "site", "results").split("\n")
+    if untracked := [f for f in untracked if f]:
+        problems.append(f"untracked files the build may publish: {', '.join(untracked[:5])}")
+    try:
+        git(ROOT, "fetch", "-q", "origin", "main")
+    except DeployError:
+        problems.append("could not fetch origin/main, so it may be out of date")
     try:
         main = git(ROOT, "rev-parse", "--short", "origin/main").strip()
         if main != sha:

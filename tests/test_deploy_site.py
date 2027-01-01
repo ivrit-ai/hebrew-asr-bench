@@ -139,3 +139,58 @@ def test_a_new_build_time_alone_is_no_change(deploy_site, tmp_path):
     assert not deploy_site.same_content(old, new)
     other.write_text('{"built_at": "x"}', encoding="utf-8")
     assert not deploy_site.same_content(old, other)
+
+
+def test_a_new_date_in_a_page_alone_is_no_change(deploy_site, tmp_path):
+    old, new = tmp_path / "old.html", tmp_path / "new.html"
+    old.write_text('<script>{"dateModified": "2027-01-01", "name": "a"}</script>', encoding="utf-8")
+    new.write_text('<script>{"dateModified": "2027-01-02", "name": "a"}</script>', encoding="utf-8")
+    assert deploy_site.same_content(old, new)
+    new.write_text('<script>{"dateModified": "2027-01-02", "name": "b"}</script>', encoding="utf-8")
+    assert not deploy_site.same_content(old, new)
+
+
+@pytest.fixture
+def checkout(deploy_site, tmp_path, monkeypatch):
+    """A clone of a bare origin with one commit on main, standing in for this repo."""
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    for path in (clone, tmp_path / "other"):
+        subprocess.run(["git", "clone", "-q", str(origin), str(path)], check=True, capture_output=True)
+        run_git(path, "config", "user.name", "test")
+        run_git(path, "config", "user.email", "test@example.com")
+        run_git(path, "checkout", "-q", "-B", "main")
+        if path == clone:
+            (path / "site").mkdir()
+            (path / "site" / "build.py").write_text("", encoding="utf-8")
+            (path / ".gitignore").write_text("site/dist/\n", encoding="utf-8")
+            run_git(path, "add", "-A")
+            run_git(path, "commit", "-q", "-m", "first")
+            run_git(path, "push", "-q", "origin", "main")
+    monkeypatch.setattr(deploy_site, "ROOT", clone)
+    return clone
+
+
+def test_source_state_reports_untracked_files_but_not_ignored_ones(deploy_site, checkout):
+    (checkout / "site" / "dist").mkdir()
+    (checkout / "site" / "dist" / "index.html").write_text("x", encoding="utf-8")
+    assert deploy_site.source_state()[1] == []
+    (checkout / "site" / "draft.json").write_text("{}", encoding="utf-8")
+    assert deploy_site.source_state()[1] == ["untracked files the build may publish: site/draft.json"]
+
+
+def test_source_state_fetches_main(deploy_site, checkout, tmp_path):
+    """A merge on GitHub that was not pulled yet: the local origin/main alone would not show it."""
+    other = tmp_path / "other"
+    run_git(other, "pull", "-q", "origin", "main")
+    (other / "new.txt").write_text("x", encoding="utf-8")
+    run_git(other, "add", "-A")
+    run_git(other, "commit", "-q", "-m", "second")
+    run_git(other, "push", "-q", "origin", "main")
+    (problem,) = deploy_site.source_state()[1]
+    assert "is not origin/main" in problem
+
+
+def test_source_state_when_the_fetch_fails(deploy_site, checkout, tmp_path):
+    (tmp_path / "origin.git").rename(tmp_path / "gone.git")
+    assert deploy_site.source_state()[1] == ["could not fetch origin/main, so it may be out of date"]
