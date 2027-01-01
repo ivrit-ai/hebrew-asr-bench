@@ -56,7 +56,7 @@ entries:
   - {provider: google-cloud, model: chirp_3, mode: batch, usd_per_audio_minute: 0.016, hebrew_listed: true, source: "https://cloud.google.com/speech-to-text/pricing", notes: "v2 Standard group, first volume tier; dynamic batch 0.003"}
   - {provider: google-gemini, model: gemini-3.5-transcribe, mode: batch, usd_per_audio_minute: 0.005, token_pricing: {audio_input_per_1m: 2.00, text_output_per_1m: 12.00}, source: "https://aistudio.google.com/docs/pricing", notes: "previous generation"}
   - {provider: google-gemini, model: gemini-transcribe-1, mode: batch, usd_per_audio_minute: 0.0032, token_pricing: {audio_input_per_1m: 1.25, text_output_per_1m: 7.50}, source: "https://aistudio.google.com/docs/pricing", notes: "Google's blended estimate (25 audio tokens/s in, 175 text tokens/min out); checked 2026-12-24"}
-  - {provider: google-gemini, model: gemini-3.8-flash, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 0.75, text_output_per_1m: 3.75}, source: "https://aistudio.google.com/docs/pricing", notes: "valid through 2026-12-31; 1.50/7.50 from 2027-01-01"}
+  - {provider: google-gemini, model: gemini-3.8-flash, mode: chat-audio, usd_per_audio_minute: null, token_pricing: {audio_input_per_1m: 1.50, text_output_per_1m: 7.50}, source: "https://aistudio.google.com/docs/pricing", notes: "since 2027-01-01 (0.75/3.75 before); checked 2027-01-01"}
 
   # Azure: from the Retail Prices API (https://prices.azure.com/api/retail/prices), eastus
   - {provider: azure, model: fast, mode: batch, usd_per_audio_minute: 0.006, hebrew_listed: true, source: "https://prices.azure.com/api/retail/prices"}
