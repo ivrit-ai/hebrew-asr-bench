@@ -6,6 +6,7 @@ import shutil
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pandas
 import pytest
@@ -52,6 +53,23 @@ def test_builds_all_outputs(tmp_path):
     HTMLParser().feed(page)
     assert "{{" not in page
     assert page.count('<tr data-cat="') >= 12
+
+
+def test_robots_txt_allows_all_and_points_to_a_sitemap_of_both_pages(tmp_path):
+    out, _ = build(tmp_path)
+    assert (out / "robots.txt").read_text(encoding="utf-8").splitlines() == [
+        "User-agent: *", "Allow: /", "", "Sitemap: https://leaderboard.example/sitemap.xml"
+    ]
+    root = ElementTree.parse(out / "sitemap.xml").getroot()
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    assert root.tag == f"{ns}urlset"
+    locs = [loc.text for loc in root.iter(f"{ns}loc")]
+    assert locs == ["https://leaderboard.example/", "https://leaderboard.example/en/"]
+    canonical = [
+        re.search(r'<link rel="canonical" href="([^"]+)">', (out / page).read_text(encoding="utf-8")).group(1)
+        for page in ("index.html", "en/index.html")
+    ]
+    assert locs == canonical
 
 
 def test_audio_llm_shows_its_best_prompt(tmp_path):
