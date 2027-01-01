@@ -211,6 +211,28 @@ strings:
   en: Speed on a GPU
 - he: מהירות התמלול של המודלים הפתוחים על כרטיס מסך (GPU), על פני כל מערכי הבדיקה.
   en: How fast the open models transcribe on a GPU, over all the test sets.
+- he: אותו מודל על כרטיסי מסך שונים
+  en: The same model on different GPUs
+- he: 'המהירות של {model} ב-{engine}, לפי אורך הקטע. בקטעים קצרים מ-30 שניות: זמן התמלול באלפיות השנייה. בהקלטות ארוכות יותר: פי כמה התמלול מהיר מאורך ההקלטה.'
+  en: 'The speed of {model} in {engine}, by clip length. On clips under 30 seconds: the transcription time in milliseconds. On longer recordings: how many times faster than the audio''s length.'
+- he: עד 5 שניות
+  en: Under 5 seconds
+- he: 5 עד 15 שניות
+  en: 5 to 15 seconds
+- he: 15 עד 30 שניות
+  en: 15 to 30 seconds
+- he: 30 שניות ומעלה
+  en: 30 seconds or more
+- he: ב-90% מהקטעים התמלול היה מהיר לפחות כמו הערך הזה.
+  en: On 90% of the clips, transcription was at least this fast.
+- he: ההבדל מהטבלה שלמעלה
+  en: Why the table above differs
+- he: שם המהירות מחושבת על כל הקטעים יחד, ורובם קצרים. קטע קצר מתומלל לאט יחסית לאורכו, ולכן אותו מודל על {gpu} מגיע שם ל-{all} וכאן, בהקלטות של 30 שניות ומעלה, ל-{long}.
+  en: Its speed is over all the clips together, and most of them are short. A short clip is slow to transcribe for its length, so the same model on the {gpu} reaches {all} there and {long} here, on recordings of 30 seconds or more.
+- he: אופן המדידה
+  en: How it was measured
+- he: 'נמדד על {n} מערכי בדיקה עבור הלידרבורד הקודם, ופורסם בו ב-{date}. כל כרטיס היה במחשב אחר, ולכן ייתכן שגם המעבד השפיע על הזמנים. <a href="{url}">הנתונים המקוריים</a>.'
+  en: 'Measured on {n} test sets for the previous leaderboard and published there on {date}. Each GPU was in a different computer, so the CPU may also have affected the times. <a href="{url}">Original data</a>.'
 - he: זמן לשעת הקלטה
   en: Time per audio hour
 - he: זיכרון בשיא (GB)

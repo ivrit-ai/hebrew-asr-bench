@@ -26,12 +26,13 @@ python summarize.py                               # writes results/summary.json
 
 python publish_results.py --stage publish/        # stage only; --push <repo> uploads
 python site/build.py                              # leaderboard page from results/summary.json -> site/dist/ (Hebrew) and site/dist/en/
+python scripts/deploy_site.py                     # build to a temp folder, diff with the deploy repo; --apply commits, --check checks live
 ```
 
 - `--dataset` is `hf_id:split:text_column`; `--name` is the HF config.
 - `evaluate_model.py` silently reuses an existing output CSV unless given `--overwrite`. Rows are saved to `<output>.partial.jsonl` as they arrive; rerun the same command without `--overwrite` to resume an interrupted run, including an `--overwrite` run (`--overwrite` starts over). `interrupted_run` in `run_bench.py` must recognise the header `PartialResults` writes.
 - `nemo` and `hf-new` groups conflict with the `local` pins: one env each. If the checkout is in a synced folder such as Dropbox, keep the venv outside it.
-- The live leaderboard page is on xhost and is updated by hand (README, "The leaderboard page"). `site/build.py --out` deletes every file in its target, `.git` included: never point it at the deploy repo.
+- The live leaderboard page is on xhost and is updated by hand (README, "The leaderboard page"); the `release` skill (`.claude/skills/release/`) has the full order from results to deploy. `site/build.py --out` deletes every file in its target, `.git` included: never point it at the deploy repo.
 - New page text goes into `site/strings.yaml` in both languages (Hebrew is the key; README, "The leaderboard page"); the build fails on Hebrew without English.
 - Formatting config is black with line length 120 and isort's black profile; CI runs only pytest.
 
