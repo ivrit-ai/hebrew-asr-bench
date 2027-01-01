@@ -112,7 +112,7 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
 
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
 - `sherpa_onnx_streaming_engine.py`: the streaming zipformer2, decoding whole files.
-- `nemotron_asr_engine.py`: NVIDIA's multilingual Nemotron 3.5 ASR, one pass with the Hebrew prompt. Needs the `hf-new` group.
+- `nemotron_asr_engine.py`: NVIDIA's multilingual Nemotron 3.5 ASR with the Hebrew prompt. Clips over 30 s are cut at quiet points. Needs the `hf-new` group.
 - `mms_engine.py`, `seamless_engine.py`, `omnilingual_engine.py`: Meta's MMS, SeamlessM4T v2 (both `hf-new`) and
   Omnilingual ASR (`omnilingual`). Clips over 30 s are cut at the quietest moment of the 15 s before that limit
   (`engines/audio_pieces.py`), since these models don't take long recordings.

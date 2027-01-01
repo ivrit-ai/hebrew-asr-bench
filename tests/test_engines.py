@@ -808,9 +808,10 @@ def test_nemotron_asr():
     fakes = stub_modules("transformers")
     processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
     processor.return_value.to.return_value = {}
-    processor.decode.side_effect = [[" שלום "], "עולם"]  # a list or a string, depending on the processor
+    processor.decode.side_effect = [[" שלום "], "עולם", "כן"]  # a list or a string, depending on the processor
     _, transcribe = load_engine("nemotron_asr", fakes, model_path=None, device="cpu")
-    assert_contract(transcribe([make_entry(), make_entry()]), 2, ["שלום", "עולם"])
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert [e["n_pieces"] for e in extras] == [2, 1]
     assert processor.call_args.kwargs["language"] == "he-IL"
 
 
