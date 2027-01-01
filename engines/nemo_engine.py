@@ -5,6 +5,11 @@
   - "owner/repo/file.nemo", for a Hub repo that holds several checkpoints;
   - a path to a local .nemo file.
 
+MODEL_SETTINGS holds what a model needs to run correctly, recorded as engine_* columns:
+  target_lang    the language prompt of a prompt-conditioned model; without it NeMo uses the "auto" prompt
+  pieces         cut clips over 30 s at quiet points (audio_pieces.py)
+  att_context    cache-aware streaming with this [left, right] context instead of one pass over the whole clip
+
 Needs nemo_toolkit[asr], which is not in requirements.txt because it pins its own
 torch and transformers versions. Install it in a separate environment.
 """
@@ -12,6 +17,7 @@ torch and transformers versions. Install it in a separate environment.
 import contextlib
 import gc
 import os
+import sys
 import time
 from typing import Callable
 
@@ -19,7 +25,15 @@ import librosa
 import numpy as np
 import torch
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from audio_pieces import join_pieces, split_at_quiet  # noqa: E402
+
 TARGET_SR = 16000
+MODEL_SETTINGS = {
+    # The card: trained with the Hebrew prompt, and "long audio should be chunked".
+    "notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b": {"target_lang": "he-IL", "pieces": True},
+}
+MAX_BATCH = 16
 AUTOCAST_DTYPES = {"fp16": torch.float16, "bf16": torch.bfloat16}
 
 
@@ -47,6 +61,34 @@ def sdpa_attention(model):
             module.use_pytorch_sdpa = value
 
 
+def stream_transcribe(model, samples) -> str:
+    """One clip through the encoder chunk by chunk, as NeMo's speech_to_text_cache_aware_streaming_infer.py does."""
+    from nemo.collections.asr.parts.utils.streaming_utils import CacheAwareStreamingAudioBuffer
+
+    buffer = CacheAwareStreamingAudioBuffer(model=model, online_normalization=False, pad_and_drop_preencoded=False)
+    buffer.append_audio(samples, stream_id=-1)
+    channel, last_time, channel_len = model.encoder.get_initial_cache_state(batch_size=1)
+    hypotheses = pred_out = texts = None
+    for step, (chunk, lengths) in enumerate(buffer):
+        pred_out, texts, channel, last_time, channel_len, hypotheses = model.conformer_stream_step(
+            processed_signal=chunk.to(torch.float32),
+            processed_signal_length=lengths,
+            cache_last_channel=channel,
+            cache_last_time=last_time,
+            cache_last_channel_len=channel_len,
+            keep_all_outputs=buffer.is_buffer_empty(),
+            previous_hypotheses=hypotheses,
+            previous_pred_out=pred_out,
+            drop_extra_pre_encoded=model.encoder.streaming_cfg.drop_extra_pre_encoded if step else 0,
+            return_transcription=True,
+        )
+    return hypothesis_text(texts[0]) if texts else ""
+
+
+def hypothesis_text(hypothesis) -> str:
+    return (hypothesis.text if hasattr(hypothesis, "text") else str(hypothesis)).strip()
+
+
 def create_app(**kwargs) -> Callable:
     from nemo.collections.asr.models import ASRModel
 
@@ -61,6 +103,17 @@ def create_app(**kwargs) -> Callable:
     else:
         model = ASRModel.from_pretrained(model_path, map_location=device)
     model.eval()
+    settings = MODEL_SETTINGS.get(model_path, {})
+    options = {"target_lang": settings["target_lang"]} if settings.get("target_lang") else {}
+    if settings.get("att_context"):
+        model.encoder.set_default_att_context_size(att_context_size=settings["att_context"])
+        # As the script does: streaming keeps one hypothesis per clip, which fused batches don't support.
+        from nemo.collections.asr.parts.submodules.rnnt_decoding import RNNTDecodingConfig
+
+        model.change_decoding_strategy(RNNTDecodingConfig(fused_batch_size=-1))
+        if options:
+            model.set_inference_prompt(options["target_lang"])
+            model.decoding.set_strip_lang_tags(True)
     # The checkpoint's own precision, unless --precision of scripts/gpu_eval.py asks for autocast.
     dtype = AUTOCAST_DTYPES.get(kwargs.get("precision"))
 
@@ -77,12 +130,22 @@ def create_app(**kwargs) -> Callable:
     def transcribe(entries):
         if not isinstance(entries, list):
             entries = [entries]
-        audios = [to_16k(entry) for entry in entries]
+        clips = [to_16k(entry) for entry in entries]
+        if settings.get("att_context"):
+            results = []
+            for clip in clips:
+                start_time = time.time()
+                with torch.inference_mode(), autocast():
+                    text = stream_transcribe(model, clip)
+                results.append((text, time.time() - start_time, dict(settings)))
+            return results
+        pieces = [split_at_quiet(clip) if settings.get("pieces") else [clip] for clip in clips]
+        audios = [piece for clip in pieces for piece in clip]
 
         def run():
             start_time = time.time()
             with torch.inference_mode(), autocast():
-                result = model.transcribe(audios, batch_size=len(audios), verbose=False)
+                result = model.transcribe(audios, batch_size=min(len(audios), MAX_BATCH), verbose=False, **options)
             return result, time.time() - start_time
 
         hypotheses = None
@@ -103,8 +166,12 @@ def create_app(**kwargs) -> Callable:
         # Some NeMo versions return (best, all) for RNNT/TDT models.
         if isinstance(hypotheses, tuple):
             hypotheses = hypotheses[0]
-        per_entry_time = elapsed / len(entries)
-        texts = [h.text if hasattr(h, "text") else str(h) for h in hypotheses]
-        return [(text.strip(), per_entry_time) for text in texts]
+        texts = iter([hypothesis_text(h) for h in hypotheses])
+        joined = [join_pieces([next(texts) for _ in clip]) for clip in pieces]
+        # A batch's time is shared equally between its clips or, when they were cut, its pieces.
+        seconds = [elapsed * len(clip) / len(audios) for clip in pieces]
+        if not settings:
+            return list(zip(joined, seconds))
+        return [(t, s, {**settings, "n_pieces": len(c)}) for t, s, c in zip(joined, seconds, pieces)]
 
     return transcribe

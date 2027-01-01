@@ -71,6 +71,9 @@ ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper l
 thewh1teagle/parakeet-tdt-0.6b-v3-he: {category: open}
 OzLabs/Caspi-1.7B: {category: open, display_name: Caspi 1.7B (Qwen3-ASR)}
 flowty1/qwen-asr-0.6b-he: {category: open, display_name: Qwen3-ASR 0.6B Hebrew (flowty1)}
+# The same two models with clips over 30 s cut at quiet points: in one pass they lose most of a long recording.
+OzLabs/Caspi-1.7B+30s: {category: open, display_name: "Caspi 1.7B (Qwen3-ASR, 30 s pieces)", url: https://huggingface.co/OzLabs/Caspi-1.7B}
+flowty1/qwen-asr-0.6b-he+30s: {category: open, display_name: "Qwen3-ASR 0.6B Hebrew (flowty1, 30 s pieces)", url: https://huggingface.co/flowty1/qwen-asr-0.6b-he}
 asfberlin/fast-hebrew-asr: {category: open, display_name: GigaAM-He 220M}
 microsoft/VibeVoice-ASR-HF: {category: open, display_name: Microsoft VibeVoice-ASR}
 notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b: {category: open, display_name: Nemotron 3.5 streaming 0.6B Hebrew (notmax123)}
@@ -117,3 +120,7 @@ medium: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI 
 small: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper small, url: https://huggingface.co/openai/whisper-small}
 gorilassss/cohere-transcribe-2.0-hebrew-bf16: {category: open, display_name: Cohere Transcribe 2.0 Hebrew (gorilassss)}
 nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}
+facebook/mms-1b-all: {category: open, display_name: Meta MMS 1B}
+facebook/seamless-m4t-v2-large: {category: open, display_name: Meta SeamlessM4T v2 large}
+omniASR_CTC_1B_v2: {category: open, display_name: Meta Omnilingual ASR CTC 1B v2, url: https://github.com/facebookresearch/omnilingual-asr}
+omniASR_LLM_3B_v2: {category: open, display_name: Meta Omnilingual ASR LLM 3B v2, url: https://github.com/facebookresearch/omnilingual-asr}

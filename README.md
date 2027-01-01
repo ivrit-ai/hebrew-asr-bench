@@ -111,7 +111,11 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
 ### Local models
 
 - `faster_whisper_engine.py`, `whisper_cpp_engine.py`, `ivrit_streaming_engine.py`, `transformers_engine.py`, `openai_whisper_engine.py`: Whisper variants.
-- `sherpa_onnx_streaming_engine.py`, `nemotron_asr_engine.py`, `omnilingual_engine.py`: other open models.
+- `sherpa_onnx_streaming_engine.py`: the streaming zipformer2, decoding whole files.
+- `nemotron_asr_engine.py`: NVIDIA's multilingual Nemotron 3.5 ASR, one pass with the Hebrew prompt. Needs the `hf-new` group.
+- `mms_engine.py`, `seamless_engine.py`, `omnilingual_engine.py`: Meta's MMS, SeamlessM4T v2 (both `hf-new`) and
+  Omnilingual ASR (`omnilingual`). Clips over 30 s are cut at the quietest moment of the 15 s before that limit
+  (`engines/audio_pieces.py`), since these models don't take long recordings.
 - `sherpa_onnx_rt_engine.py`: the streaming zipformer2 run live, as ivrit-ai/live-transcribe runs it in the browser:
   100 ms chunks fed at real-time pace, greedy search, sherpa's endpoint rules. Besides the real-time latency fields it
   adds `token_latency_*_s` (when each token appeared, minus when its audio was fed), `chunk_compute_*_s`,
@@ -144,7 +148,8 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
 - `kolstream_engine.py`: MaorB's EmbeddingGemma 2 transducer. It imports the inference code from the model repo, so
   it runs code downloaded from the Hub; the commit is recorded in `engine_model_revision`. Needs the `kolstream` group.
 
-- `qwen_asr_engine.py`: Qwen3-ASR fine-tunes such as `OzLabs/Caspi-1.7B`. Needs the `qwen-asr` group.
+- `qwen_asr_engine.py`: Qwen3-ASR fine-tunes such as `OzLabs/Caspi-1.7B`. Needs the `qwen-asr` group. `+30s` after the
+  model id cuts clips over 30 s in the same way, as a row of its own.
 - `gigaam_engine.py`: `asfberlin/fast-hebrew-asr`. Runs code from the model repo. Needs the `gigaam` group.
 - `cohere_asr_v2_engine.py`: Hebrew fine-tunes of Cohere Transcribe 2.0. Needs the `cohere-asr-v2` group.
 - `vibevoice_engine.py`: `microsoft/VibeVoice-ASR-HF`, about 17 GB of weights. Needs the `hf-new` group.
@@ -163,6 +168,10 @@ account that has been granted access on the model page.
 | `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
 | `TelegramMessenger/TinyASR` | `tinyasr_engine.py`, `tinyasr_rt_engine.py` | `scripts/vm_setup_tinyasr.sh` | Apache-2.0. Hebrew model of 36 MB (int4), trained mainly on YODAS. CPU only. |
 | `gorilassss/cohere-transcribe-2.0-hebrew-bf16` | `cohere_asr_v2_engine.py` | `cohere-asr-v2` | Apache-2.0. 2B parameters; trained on packed 16-28 s windows, and the author reports many inserted words on 1-2 s clips (110.65% on hanna). |
+| `nvidia/nemotron-3.5-asr-streaming-0.6b` | `nemotron_asr_engine.py` | `hf-new` | NVIDIA's license. The card lists Hebrew among the languages that need fine-tuning before full use. |
+| `facebook/mms-1b-all` | `mms_engine.py` | `hf-new` | CC-BY-NC-4.0. wav2vec2 CTC with the Hebrew adapter. |
+| `facebook/seamless-m4t-v2-large` | `seamless_engine.py` | `hf-new` | CC-BY-NC-4.0. |
+| `omniASR_CTC_1B_v2`, `omniASR_LLM_3B_v2` | `omnilingual_engine.py` | `omnilingual` | Apache-2.0. The 7B cards need more memory than the L4 VM has. |
 | `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
 | `ttv20/zipformer2-he-personal-v4/wise85-offline`, `…/wise90-c64` | `sherpa_onnx_offline_engine.py`, `sherpa_onnx_rt_engine.py` | `local` | CC-BY-4.0. Fine-tune of zipformer2-66m on ~57 h of private dictation, calls and voice messages with automatic transcripts. Beam 4. Not on the leaderboard. |
 | `ttv20/zipformer2-he-personal-v5/s1-wise90-offline`, `…/s1-wise85-c64` | same | `local` | CC-BY-4.0. As v4, ~81 h with more speakers. Beam 4. Not on the leaderboard. |

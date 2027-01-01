@@ -1,0 +1,13 @@
+# Fifth group, January 2027: Cohere Hebrew, the two Nemotron models, the two Qwen3-ASR fine-tunes on 30 s pieces, and
+# Meta's multilingual models. Same columns as gpu_models.txt. The hf-new environment already has the transformers
+# version that Cohere needs, so it runs there.
+
+cohere-hebrew           hf-new       cohere_asr_v2   gorilassss/cohere-transcribe-2.0-hebrew-bf16        1
+nemotron-base-0.6b      hf-new       nemotron_asr    nvidia/nemotron-3.5-asr-streaming-0.6b              1
+nemotron-hebrew-v2      nemo         nemo            notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b    16
+mms-1b                  hf-new       mms             facebook/mms-1b-all                                 1
+seamless-m4t-v2         hf-new       seamless        facebook/seamless-m4t-v2-large                      1
+caspi-1.7b-30s          qwen-asr     qwen_asr        OzLabs/Caspi-1.7B+30s                               8
+qwen-0.6b-he-30s        qwen-asr     qwen_asr        flowty1/qwen-asr-0.6b-he+30s                        16
+omnilingual-ctc-1b      omnilingual  omnilingual     omniASR_CTC_1B_v2                                   1
+omnilingual-llm-3b      omnilingual  omnilingual     omniASR_LLM_3B_v2                                   1
