@@ -739,6 +739,7 @@ def test_qwen_asr_in_pieces():
     pretrained.return_value.transcribe.return_value = [NS(text="שלום"), NS(text=" עולם"), NS(text="כן")]
     _, transcribe = load_engine("qwen_asr", fakes, model_path="OzLabs/Caspi-1.7B+30s", device="cpu")
     assert pretrained.call_args.args == ("OzLabs/Caspi-1.7B",)
+    assert "max_new_tokens" not in pretrained.call_args.kwargs  # the default is enough for 30 s, and stops loops
     extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
     assert [e["n_pieces"] for e in extras] == [2, 1]
     audio = pretrained.return_value.transcribe.call_args.kwargs["audio"]

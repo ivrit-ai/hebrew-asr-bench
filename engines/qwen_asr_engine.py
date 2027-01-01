@@ -2,7 +2,8 @@
 
 --model is the Hugging Face model id. With "+30s" after it (OzLabs/Caspi-1.7B+30s), clips over 30 s are cut at quiet
 points (audio_pieces.py): in one pass these models lose or repeat most of a long recording. Without it the package gets
-the whole recording, as it does by default. The two are separate rows on the leaderboard. Uses the authors' qwen-asr package (transformers backend, bf16, greedy).
+the whole recording, as it does by default. The two are separate rows on the leaderboard. Uses the authors' qwen-asr
+package (transformers backend, bf16, greedy).
 Needs the `qwen-asr` dependency group in its own environment, since the package pins its transformers version.
 """
 
@@ -25,7 +26,8 @@ SAMPLE_RATE = 16000
 PIECES_SUFFIX = "+30s"
 MAX_PIECES_PER_BATCH = 16
 # The package reads up to 20 minutes in one pass, so its default of 512 tokens (256 in Caspi's example) would cut off
-# the 5-minute clips. This is the package's own default for its vLLM backend.
+# the 5-minute clips. This is the package's own default for its vLLM backend. Pieces keep the default of 512: 30 s of
+# Hebrew is rarely over 200 tokens, and a piece that repeats itself would otherwise run to 4096.
 MAX_NEW_TOKENS = 4096
 
 
@@ -48,7 +50,7 @@ def create_app(**kwargs) -> Callable:
         dtype=torch.bfloat16,
         device_map=device,
         max_inference_batch_size=-1,  # the batch is whatever transcribe() receives
-        max_new_tokens=MAX_NEW_TOKENS,
+        **({} if in_pieces else {"max_new_tokens": MAX_NEW_TOKENS}),
     )
 
     def to_16k(entry):
