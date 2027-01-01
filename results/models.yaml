@@ -75,6 +75,8 @@ asfberlin/fast-hebrew-asr: {category: open, display_name: GigaAM-He 220M}
 microsoft/VibeVoice-ASR-HF: {category: open, display_name: Microsoft VibeVoice-ASR}
 notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b: {category: open, display_name: Nemotron 3.5 streaming 0.6B Hebrew (notmax123)}
 thewh1teagle/zipformer2-66m-streaming-he: {category: open}
+TelegramMessenger/TinyASR: {category: open, display_name: Telegram TinyASR}
+tinyasr_rt_engine.py::TelegramMessenger/TinyASR: {category: open, display_name: Telegram TinyASR (real-time)}
 sherpa_onnx_rt_engine.py::thewh1teagle/zipformer2-66m-streaming-he: {category: open, display_name: zipformer2-66m streaming (real-time)}
 whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-turbo-ct2: {category: open, display_name: ivrit-ai Whisper large-v3-turbo (WhisperLive, real-time)}
 whisperlive_rt_engine.py::ivrit-ai/whisper-large-v3-ct2: {category: open, display_name: ivrit-ai Whisper large-v3 (WhisperLive, real-time)}

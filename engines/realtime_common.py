@@ -8,6 +8,8 @@ Every real-time engine measures the same things, from the moment the first audio
 """
 
 import json
+import os
+import platform
 import threading
 import time
 from typing import Callable
@@ -137,3 +139,26 @@ def loads(message) -> dict:
 
 def join_text(parts) -> str:
     return " ".join(p.strip() for p in parts if p and p.strip())
+
+
+def cpu_name() -> str:
+    """The CPU model and its core count, for the leaderboard's hardware column."""
+    name = platform.processor() or platform.machine()
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            name = next((line.split(":", 1)[1].strip() for line in f if line.startswith("model name")), name)
+    except OSError:
+        pass
+    return f"{name}, {os.cpu_count()} vCPU"
+
+
+def stats(prefix: str, values: list[float]) -> dict:
+    """Median, 90th percentile and maximum of per-chunk times, as result columns."""
+    if not values:
+        return {f"{prefix}_median_s": None, f"{prefix}_p90_s": None, f"{prefix}_max_s": None}
+    a = np.asarray(values, dtype=np.float64)
+    return {
+        f"{prefix}_median_s": round(float(np.median(a)), 4),
+        f"{prefix}_p90_s": round(float(np.quantile(a, 0.9)), 4),
+        f"{prefix}_max_s": round(float(a.max()), 4),
+    }

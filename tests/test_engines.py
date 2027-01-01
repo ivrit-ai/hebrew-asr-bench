@@ -1231,6 +1231,94 @@ def test_kolstream_local_dir(tmp_path):
     fakes["huggingface_hub"].snapshot_download.assert_not_called()
 
 
+class FakeTinyASR:
+    """The C library as ctypes sees it: functions that return bytes, and a handle per file or session."""
+
+    def __init__(self, version=10, pieces=(), pushes=(), finish=(), load=1):
+        self.calls, pieces, pushes = [], list(pieces), iter(pushes)
+        dump = lambda value: json.dumps(value, ensure_ascii=False).encode()  # noqa: E731
+
+        def add(name, result):
+            def function(*args):
+                self.calls.append((name, args))
+                return result(*args)
+
+            setattr(self, f"tinyasr_{name}", function)
+
+        def load_models(*args):
+            args[4].value = b"" if load else b"corrupted file"
+            return load
+
+        add("version", lambda: version)
+        add("load", load_models)
+        add("session_new", lambda *a: 7)
+        add("session_push", lambda *a: dump(next(pushes, [])))
+        add("session_finish", lambda *a: dump(list(finish)))
+        add("file_new", lambda *a: 9)
+        add("file_next", lambda *a: dump(pieces.pop(0)) if pieces and self.count("file_finish") else None)
+        for name in ("free", "set_threads", "session_free", "file_push", "file_finish", "file_free"):
+            add(name, lambda *a: None)
+
+    def count(self, name):
+        return sum(called == name for called, _ in self.calls)
+
+    def args(self, name):
+        return next(args for called, args in self.calls if called == name)
+
+
+def load_tinyasr(name, lib, tmp_path, monkeypatch):
+    import ctypes
+    import gzip
+
+    path = tmp_path / "model.gz"
+    path.write_bytes(gzip.compress(b"weights"))
+    fakes = stub_modules("huggingface_hub")
+    fakes["huggingface_hub"].hf_hub_download.return_value = str(path)
+    monkeypatch.setenv("TINYASR_LIB", "/opt/libtinyasr-abc.so")
+    monkeypatch.delenv("TINYASR_NUM_THREADS", raising=False)
+    monkeypatch.setattr(ctypes, "CDLL", lambda path: lib)
+    return fakes, load_engine(name, fakes, model_path="TelegramMessenger/TinyASR", device="cpu")[1]
+
+
+def word(text, **extra):
+    return {"text": text, "start": 0.1, "end": 0.4, **extra}
+
+
+def test_tinyasr(tmp_path, monkeypatch):
+    lib = FakeTinyASR(pieces=[[word("שלום"), word(",", join=True)], [word("עולם")]])
+    fakes, transcribe = load_tinyasr("tinyasr", lib, tmp_path, monkeypatch)
+    (extra,) = assert_contract(transcribe([make_entry()]), 1, ["שלום, עולם"])
+    assert extra["library"] == "libtinyasr-abc.so" and extra["num_threads"] == 1
+    assert lib.args("file_new")[1:3] == (b"he", 0)  # Hebrew, the library's default beam
+    assert lib.count("file_free") == 1
+    names = [c.args[1] for c in fakes["huggingface_hub"].hf_hub_download.call_args_list]
+    assert names == ["models/he.tzf.gz", "models/silero_vad.onnx.gz"]
+
+
+def test_tinyasr_errors(tmp_path, monkeypatch):
+    with pytest.raises(RuntimeError, match="corrupted file"):
+        load_tinyasr("tinyasr", FakeTinyASR(load=0), tmp_path, monkeypatch)
+    with pytest.raises(RuntimeError, match="API version 11"):
+        load_tinyasr("tinyasr", FakeTinyASR(version=11), tmp_path, monkeypatch)
+
+
+def test_tinyasr_rt(tmp_path, monkeypatch):
+    partial = [{"type": "partial", "open": [word("שלו")], "tail": []}]
+    commit = [{"type": "commit", "words": [word("שלום")]}, {"type": "eou", "at": 0.3, "p": 0.9}]
+    # The first push is the warm-up at load.
+    lib = FakeTinyASR(pushes=[[], [], partial, commit], finish=[{"type": "commit", "words": [word("עולם")]}])
+    _, transcribe = load_tinyasr("tinyasr_rt", lib, tmp_path, monkeypatch)
+    lib.calls.clear()
+    entry = make_entry()
+    (extra,) = assert_contract(transcribe([entry]), 1, ["שלום עולם"])
+    audio = entry["audio"]
+    assert lib.count("session_push") == -(-len(audio["array"]) * 10 // audio["sampling_rate"])  # 100 ms each
+    assert lib.args("session_new")[1] == b"he" and lib.count("session_free") == 1
+    assert extra["mode"] == "realtime" and extra["hardware"]
+    assert 0 <= extra["ttft_s"] <= extra["time_to_first_final_s"]
+    assert extra["finalize_latency_s"] >= 0 and extra["max_backlog_s"] >= 0 and extra["compute_rtf"] >= 0
+
+
 def test_whisper_cpp():
     fakes = stub_modules("ivrit", "pydub")
     fakes["ivrit"].load_model.return_value.transcribe.return_value = {"text": "שלום"}
