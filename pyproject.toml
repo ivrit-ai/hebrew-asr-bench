@@ -63,6 +63,8 @@ nemo = ["nemo_toolkit[asr]", "torch<2.16"]
 hf-new = ["transformers>=4.57"]
 # kolstream_engine.py (MaorB/embeddinggemma-2-asr-hebrew-english-streaming): the model repo's requirements.txt.
 kolstream = ["torch>=2.5", "transformers>=5.19", "huggingface_hub", "safetensors", "sentencepiece", "soundfile", "soxr", "numpy"]
+# cohere_asr_v2_engine.py (Hebrew fine-tunes of CohereLabs/cohere-transcribe-2.0).
+cohere-asr-v2 = ["torch>=2.5", "transformers>=5.27.0", "huggingface_hub", "safetensors", "scipy", "soundfile", "numpy"]
 # qwen_asr_engine.py: the package pins its own transformers.
 qwen-asr = ["qwen-asr==0.0.6"]
 # gigaam_engine.py: not on PyPI in this version, so pinned to a commit. torchaudio is what the model uses for features.

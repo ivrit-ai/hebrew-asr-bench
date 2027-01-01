@@ -115,4 +115,5 @@ large-v3: {category: open, engine: faster_whisper_engine.py, display_name: OpenA
 large-v3-turbo: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper large-v3-turbo, url: https://huggingface.co/openai/whisper-large-v3-turbo}
 medium: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper medium, url: https://huggingface.co/openai/whisper-medium}
 small: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper small, url: https://huggingface.co/openai/whisper-small}
+gorilassss/cohere-transcribe-2.0-hebrew-bf16: {category: open, display_name: Cohere Transcribe 2.0 Hebrew (gorilassss)}
 nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}

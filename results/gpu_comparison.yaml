@@ -1,0 +1,20 @@
+# One Whisper model on several GPUs, for the "same model on different GPUs" table of the leaderboard page.
+# Copied from timing.csv of the first leaderboard (the Hugging Face Space, at the commit that added it, "Timing results.").
+# Computed there by generate_timing.py from per-clip times in results/timing/iai-wlv3t-<gpu>/, where machine.json
+# describes each computer: every GPU was in a different one. No other run in this repo measures these GPUs but the L4.
+#
+# Not comparable with the `gpu` block of summary.json, which is one speed over all the clips of a run: these are
+# percentiles over clips, by clip length. Each pair is [median, 90th percentile].
+source: https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard/blob/2472964/timing.csv
+published: 2026-02-05  # the date of that commit; the files do not say when the runs were made
+model: ivrit-ai/whisper-large-v3-turbo-ct2
+engine: faster-whisper
+datasets: [fleurs, hebrew_speech_kan, ivrit_ai_eval_d1, ivrit_ai_eval_whatsapp, saspeech]
+# ms_*: milliseconds to transcribe a clip of 0-5, 5-15 and 15-30 seconds. speedup_30: times faster than real time, from 30 seconds.
+gpus:
+  - {gpu: NVIDIA RTX 5090, ms_0_5: [231, 353], ms_5_15: [380, 497], ms_15_30: [440, 625], speedup_30: [61.2, 39.4]}
+  - {gpu: NVIDIA L40S, ms_0_5: [231, 267], ms_5_15: [290, 348], ms_15_30: [357, 493], speedup_30: [60.0, 45.8]}
+  - {gpu: NVIDIA A10, ms_0_5: [325, 382], ms_5_15: [417, 485], ms_15_30: [513, 668], speedup_30: [42.8, 32.3]}
+  - {gpu: NVIDIA RTX 2080 Ti, ms_0_5: [388, 448], ms_5_15: [500, 597], ms_15_30: [634, 819], speedup_30: [33.9, 26.4]}
+  - {gpu: NVIDIA L4, ms_0_5: [405, 449], ms_5_15: [495, 584], ms_15_30: [603, 809], speedup_30: [31.0, 24.9]}
+  - {gpu: NVIDIA T4, ms_0_5: [582, 628], ms_5_15: [683, 797], ms_15_30: [832, 1085], speedup_30: [24.1, 18.6]}
