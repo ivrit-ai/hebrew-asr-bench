@@ -41,9 +41,9 @@ class StreamClock:
         self._messages = []
         self._lock = threading.Lock()
 
-    def mark(self, name: str) -> None:
+    def mark(self, name: str, at: float | None = None) -> None:
         with self._lock:
-            self._marks.setdefault(name, time.monotonic())
+            self._marks.setdefault(name, time.monotonic() if at is None else at)
 
     def get(self, name: str):
         return self._marks.get(name)

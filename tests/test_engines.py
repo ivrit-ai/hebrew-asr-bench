@@ -1319,6 +1319,27 @@ def test_tinyasr_rt(tmp_path, monkeypatch):
     assert extra["finalize_latency_s"] >= 0 and extra["max_backlog_s"] >= 0 and extra["compute_rtf"] >= 0
 
 
+def test_tinyasr_rt_finalize_latency_includes_the_backlog(tmp_path, monkeypatch):
+    lib = FakeTinyASR(pushes=[], finish=[{"type": "commit", "words": [word("שלום")]}])
+    _, transcribe = load_tinyasr("tinyasr_rt", lib, tmp_path, monkeypatch)
+    # On a simulated clock, the first 100 ms chunk takes 0.5 s to decode, so the later ones are pushed late.
+    now, delays, push = [100.0], [0.5], lib.tinyasr_session_push
+
+    def sleep(seconds):
+        now[0] += seconds
+
+    def slow_push(*args):
+        sleep(delays.pop() if delays else 0)
+        return push(*args)
+
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    monkeypatch.setattr("time.sleep", sleep)
+    lib.tinyasr_session_push = slow_push
+    ((_, _, extra),) = transcribe([make_entry(seconds=0.3)])
+    assert extra["max_backlog_s"] == pytest.approx(0.4)
+    assert extra["finalize_latency_s"] == pytest.approx(0.3)  # the last chunk was due at 0.2 s, decoded at 0.5 s
+
+
 def cohere_asr_v2_fakes(languages, generated):
     fakes = stub_modules("transformers")
     proc = fakes["transformers"].AutoProcessor.from_pretrained.return_value

@@ -139,7 +139,8 @@ def transcribe_one(recognizer, gate, model: common.Model, entry, device: str, ha
         first = first if first is not None else now
         backlog = max(backlog, now - (first + n * CHUNK_MS / 1000))
         if n == n_chunks - 1:
-            clock.mark("audio_end")  # the last chunk is in; paced_chunks would mark it only after it is decoded
+            # When the last chunk was due, not when a late decoder took it, so finalize latency includes any backlog.
+            clock.mark("audio_end", at=min(now, first + n * CHUNK_MS / 1000))
         session.decode(np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768)
         if model.endpointing and recognizer.is_endpoint(session.stream):
             session.end_segment()

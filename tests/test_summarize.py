@@ -373,4 +373,7 @@ def test_local_real_time_run_records_its_device(tmp_path):
     local_stats = runs["rt-gpu"]["datasets"]["fleurs"]["timing"]["local"]
     assert local_stats["token_latency_median_s"] == {"median": 0.95, "p90": 1.07, "n": 4}
     assert local_stats["max_backlog_s"]["n"] == 4
+    # tinyasr_rt_engine.py has no token latencies; its compute and backlog are still reported.
+    df = pandas.read_csv(path).drop(columns=["engine_token_latency_median_s", "engine_token_latency_p90_s"])
+    assert set(summarize.timing_stats(df)["local"]) == {"compute_rtf", "max_backlog_s"}
     json.dumps(runs["rt-gpu"])
