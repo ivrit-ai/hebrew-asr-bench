@@ -24,7 +24,6 @@ Environment: SHERPA_ONNX_NUM_THREADS (onnxruntime threads per stream, default 4)
 """
 
 import os
-import platform
 import subprocess
 import sys
 import threading
@@ -56,13 +55,7 @@ def hardware_name(provider: str, gpu: int) -> str:
         except (OSError, subprocess.SubprocessError):
             pass
         return f"cuda:{gpu}"
-    name = platform.processor() or platform.machine()
-    try:
-        with open("/proc/cpuinfo", encoding="utf-8") as f:
-            name = next((line.split(":", 1)[1].strip() for line in f if line.startswith("model name")), name)
-    except OSError:
-        pass
-    return f"{name}, {os.cpu_count()} vCPU"
+    return rt.cpu_name()
 
 
 def join_segments(segments: list[list[str]]) -> str:
@@ -75,17 +68,6 @@ def join_segments(segments: list[list[str]]) -> str:
         else:
             text += " " + piece if text else piece
     return " ".join(text.split())
-
-
-def stats(prefix: str, values: list[float]) -> dict:
-    if not values:
-        return {f"{prefix}_median_s": None, f"{prefix}_p90_s": None, f"{prefix}_max_s": None}
-    a = np.asarray(values, dtype=np.float64)
-    return {
-        f"{prefix}_median_s": round(float(np.median(a)), 4),
-        f"{prefix}_p90_s": round(float(np.quantile(a, 0.9)), 4),
-        f"{prefix}_max_s": round(float(a.max()), 4),
-    }
 
 
 class Session:
@@ -157,7 +139,8 @@ def transcribe_one(recognizer, gate, model: common.Model, entry, device: str, ha
         first = first if first is not None else now
         backlog = max(backlog, now - (first + n * CHUNK_MS / 1000))
         if n == n_chunks - 1:
-            clock.mark("audio_end")  # the last chunk is in; paced_chunks would mark it only after it is decoded
+            # When the last chunk was due, not when a late decoder took it, so finalize latency includes any backlog.
+            clock.mark("audio_end", at=min(now, first + n * CHUNK_MS / 1000))
         session.decode(np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768)
         if model.endpointing and recognizer.is_endpoint(session.stream):
             session.end_segment()
@@ -184,8 +167,8 @@ def transcribe_one(recognizer, gate, model: common.Model, entry, device: str, ha
         "endpointing": model.endpointing,
         "speech_gate": gate is not None,
         **clock.latencies(),
-        **stats("token_latency", session.token_latencies),
-        **stats("chunk_compute", session.compute),
+        **rt.stats("token_latency", session.token_latencies),
+        **rt.stats("chunk_compute", session.compute),
         "compute_rtf": round(sum(session.compute) / audio_s, 4) if audio_s else None,
         "max_backlog_s": round(backlog, 4),
         "n_segments": len(session.segments),

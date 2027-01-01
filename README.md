@@ -121,6 +121,9 @@ Run all three; the leaderboard shows the prompt with the best mean. Sampling set
   one row for it, and a latency line per device if it ever runs on more than one.
   The streaming exports of ttv20/zipformer2-he-personal run as their cards say instead: beam search, no endpoints,
   1.6 s of silence at the end and, for v6, a Silero speech gate. Model id layouts are in `sherpa_onnx_common.py`.
+- `tinyasr_engine.py`, `tinyasr_rt_engine.py`: Telegram's TinyASR on the CPU, as files and live (100 ms chunks at
+  real-time pace). They call the library's C API; `scripts/vm_setup_tinyasr.sh` builds it at a pinned commit and sets
+  `TINYASR_LIB`. The script is for Linux; on Windows point `TINYASR_LIB` at a DLL built from the same commit.
 - `sherpa_onnx_offline_engine.py`: full-context zipformer2 exports (ttv20/zipformer2-he-personal). Clips over 30 s are
   cut at the quietest moment of the 15 s before that limit; the cards ask for such a split but give no length.
 - `whisperlive_rt_engine.py`: a CTranslate2 Whisper model (e.g. `ivrit-ai/whisper-large-v3-turbo-ct2`) run live through
@@ -158,6 +161,7 @@ account that has been granted access on the model page.
 | `large-v3`, `large-v3-turbo`, `large-v2`, `medium`, `small` | `faster_whisper_engine.py` | `local` | MIT. OpenAI's own multilingual Whisper weights (the Systran CTranslate2 conversions faster-whisper downloads for these names), the baselines for the Hebrew fine-tunes. List: `scripts/gpu_models_round3.txt`. |
 | `portal-daf-yomi/whisper-large-v3-turbo` | `transformers_pipeline_engine.py` | `hf-new` | Gated, CC-BY-4.0. Talmud fine-tune; 10 s chunks with timestamps, as the card requires. |
 | `Hebrish/Nemotron-Speech-Streaming-EN-0.6B-English-Hebrew-Codeswitching` | `nemo_engine.py` | `nemo` | Gated, NVIDIA Open Model License. Cache-aware streaming model, run offline with its default attention context. |
+| `TelegramMessenger/TinyASR` | `tinyasr_engine.py`, `tinyasr_rt_engine.py` | `scripts/vm_setup_tinyasr.sh` | Apache-2.0. Hebrew model of 36 MB (int4), trained mainly on YODAS. CPU only. |
 | `gorilassss/cohere-transcribe-2.0-hebrew-bf16` | `cohere_asr_v2_engine.py` | `cohere-asr-v2` | Apache-2.0. 2B parameters; trained on packed 16-28 s windows, and the author reports many inserted words on 1-2 s clips (110.65% on hanna). |
 | `MaorB/embeddinggemma-2-asr-hebrew-english-streaming` | `kolstream_engine.py` | `kolstream` | Apache-2.0. Trained on ivrit-ai audio-v2 (eval-d1's podcast excluded, per the card), crowd-transcribe-v5, crowd-recital and Knesset; check eval-whatsapp's sources for overlap before publishing. Batch decoding only. |
 | `ttv20/zipformer2-he-personal-v4/wise85-offline`, `…/wise90-c64` | `sherpa_onnx_offline_engine.py`, `sherpa_onnx_rt_engine.py` | `local` | CC-BY-4.0. Fine-tune of zipformer2-66m on ~57 h of private dictation, calls and voice messages with automatic transcripts. Beam 4. Not on the leaderboard. |

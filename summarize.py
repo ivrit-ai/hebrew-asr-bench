@@ -144,14 +144,10 @@ def timing_stats(df: pandas.DataFrame) -> dict | None:
         "finalize_latency_short_s": percentiles(finalize[~long_clip]),
         "finalize_latency_long_s": percentiles(finalize[long_clip]),
     }
-    if "engine_token_latency_median_s" in df:
-        # Local models (sherpa_onnx_rt_engine.py) also time each token and their own compute; percentiles over clips.
-        stats["local"] = {
-            "token_latency_median_s": percentiles(column("engine_token_latency_median_s")),
-            "token_latency_p90_s": percentiles(column("engine_token_latency_p90_s")),
-            "compute_rtf": percentiles(column("engine_compute_rtf")),
-            "max_backlog_s": percentiles(column("engine_max_backlog_s")),
-        }
+    # Local models also time their own compute, and sherpa_onnx_rt_engine.py each token; percentiles over clips.
+    local = ("token_latency_median_s", "token_latency_p90_s", "compute_rtf", "max_backlog_s")
+    if local := [name for name in local if f"engine_{name}" in df]:
+        stats["local"] = {name: percentiles(column(f"engine_{name}")) for name in local}
     return stats
 
 
