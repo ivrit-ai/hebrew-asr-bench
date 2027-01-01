@@ -11,5 +11,4 @@ whisper-large-v3-turbo  local      faster_whisper         large-v3-turbo        
 whisper-large-v2        local      faster_whisper         large-v2                                    1
 whisper-medium          local      faster_whisper         medium                                      1
 whisper-small           local      faster_whisper         small                                       1
-nemotron-base-0.6b      local      nemotron_asr           nvidia/nemotron-3.5-asr-streaming-0.6b      1
 zipformer-batch         local      sherpa_onnx_streaming  thewh1teagle/zipformer2-66m-streaming-he    1
