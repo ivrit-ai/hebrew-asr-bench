@@ -69,8 +69,8 @@ cohere-asr-v2 = ["torch>=2.5", "transformers>=5.27.0", "huggingface_hub", "safet
 qwen-asr = ["qwen-asr==0.0.6"]
 # gigaam_engine.py: not on PyPI in this version, so pinned to a commit. torchaudio is what the model uses for features.
 gigaam = ["gigaam[torch] @ git+https://github.com/salute-developers/GigaAM.git@323ca6982c2238f9a7dd728e769dce09e1bcb908"]
-# omnilingual_engine.py: fairseq2 comes as a binary built for one torch version.
-omnilingual = ["omnilingual-asr==0.2.0", "soundfile", "librosa"]
+# omnilingual_engine.py: fairseq2 comes as a binary built for one torch version, 2.8, and keeps NumPy below 2.
+omnilingual = ["omnilingual-asr==0.2.0", "torchaudio==2.8.0", "pyarrow<22", "soundfile", "librosa"]
 # scripts/build_huji_corpus.py: reads the transcripts, which are PDFs.
 huji = [{ include-group = "core" }, "pymupdf"]
 test = [
