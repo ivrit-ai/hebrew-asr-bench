@@ -805,14 +805,18 @@ def test_precision_override():
     assert fakes["faster_whisper"].WhisperModel.call_args.kwargs == {"device": "cuda", "compute_type": "float16"}
 
 
-def test_nemotron_asr():
+@pytest.mark.parametrize("suffix, lookahead", [("", "default"), ("+lookahead13", "13")])
+def test_nemotron_asr(suffix, lookahead):
     fakes = stub_modules("transformers")
     processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
     processor.return_value.to.return_value = {}
     processor.decode.side_effect = [[" שלום "], "עולם", "כן"]  # a list or a string, depending on the processor
-    _, transcribe = load_engine("nemotron_asr", fakes, model_path=None, device="cpu")
+    _, transcribe = load_engine("nemotron_asr", fakes, model_path="nvidia/nemotron" + suffix, device="cpu")
+    assert fakes["transformers"].AutoModelForRNNT.from_pretrained.call_args.args == ("nvidia/nemotron",)
+    assert [c.args for c in processor.set_num_lookahead_tokens.call_args_list] == ([(13,)] if suffix else [])
     extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
     assert [e["n_pieces"] for e in extras] == [2, 1]
+    assert extras[0]["lookahead"] == lookahead
     assert processor.call_args.kwargs["language"] == "he-IL"
 
 

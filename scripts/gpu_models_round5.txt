@@ -4,6 +4,7 @@
 
 cohere-hebrew           hf-new       cohere_asr_v2   gorilassss/cohere-transcribe-2.0-hebrew-bf16        1
 nemotron-base-0.6b      hf-new       nemotron_asr    nvidia/nemotron-3.5-asr-streaming-0.6b              1
+nemotron-base-look13    hf-new       nemotron_asr    nvidia/nemotron-3.5-asr-streaming-0.6b+lookahead13  1
 nemotron-hebrew-v2      nemo         nemo            notmax123/nemotron-3.5-asr-hebrew-streaming-0.6b    16
 mms-1b                  hf-new       mms             facebook/mms-1b-all                                 1
 seamless-m4t-v2         hf-new       seamless        facebook/seamless-m4t-v2-large                      1

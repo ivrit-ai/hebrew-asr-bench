@@ -120,6 +120,7 @@ medium: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI 
 small: {category: open, engine: faster_whisper_engine.py, display_name: OpenAI Whisper small, url: https://huggingface.co/openai/whisper-small}
 gorilassss/cohere-transcribe-2.0-hebrew-bf16: {category: open, display_name: Cohere Transcribe 2.0 Hebrew (gorilassss)}
 nvidia/nemotron-3.5-asr-streaming-0.6b: {category: open, display_name: NVIDIA Nemotron 3.5 streaming 0.6B}
+nvidia/nemotron-3.5-asr-streaming-0.6b+lookahead13: {category: open, display_name: "NVIDIA Nemotron 3.5 streaming 0.6B (longest lookahead)", url: https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b}
 facebook/mms-1b-all: {category: open, display_name: Meta MMS 1B}
 facebook/seamless-m4t-v2-large: {category: open, display_name: Meta SeamlessM4T v2 large}
 omniASR_CTC_1B_v2: {category: open, display_name: Meta Omnilingual ASR CTC 1B v2, url: https://github.com/facebookresearch/omnilingual-asr}
