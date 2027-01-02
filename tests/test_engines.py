@@ -657,6 +657,49 @@ def test_nemo_retries_a_single_clip_with_sdpa_when_out_of_memory():
     assert used == [False, True, False]
 
 
+def test_nemo_language_prompt_and_pieces():
+    fakes = {**stub_modules("nemo.collections.asr.models"), **fake_librosa()}
+    model = fakes["nemo.collections.asr.models"].ASRModel.from_pretrained.return_value
+    model.transcribe.return_value = [NS(text="שלום"), NS(text="עולם"), NS(text="כן")]
+    module, _ = load_engine("nemo", fakes, model_path="org/other", device="cpu")
+    settings = {"target_lang": "he-IL", "pieces": True}
+    with mock.patch.dict("sys.modules", fakes), mock.patch.dict(module.MODEL_SETTINGS, {"org/prompted": settings}):
+        transcribe = module.create_app(model_path="org/prompted", device="cpu")
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert extras[0] == {**settings, "n_pieces": 2}
+    assert model.transcribe.call_args.kwargs["target_lang"] == "he-IL"
+
+
+def test_nemo_streaming():
+    fakes = {
+        **stub_modules(
+            "nemo.collections.asr.models",
+            "nemo.collections.asr.parts.utils.streaming_utils",
+            "nemo.collections.asr.parts.submodules.rnnt_decoding",
+        ),
+        **fake_librosa(),
+    }
+    model = fakes["nemo.collections.asr.models"].ASRModel.from_pretrained.return_value
+    model.encoder.get_initial_cache_state.return_value = (0, 0, 0)
+    model.encoder.streaming_cfg.drop_extra_pre_encoded = 2
+    model.conformer_stream_step.side_effect = [
+        ("p1", [NS(text="שלום")], 1, 1, 1, "h1"),
+        ("p2", [NS(text="שלום עולם ")], 2, 2, 2, "h2"),
+    ]
+    buffer = fakes["nemo.collections.asr.parts.utils.streaming_utils"].CacheAwareStreamingAudioBuffer.return_value
+    buffer.__iter__.return_value = iter([(torch.zeros(1, 2), 2), (torch.zeros(1, 2), 2)])
+    module, _ = load_engine("nemo", fakes, model_path="org/other", device="cpu")
+    settings = {"target_lang": "he-IL", "att_context": [56, 0]}
+    with mock.patch.dict("sys.modules", fakes), mock.patch.dict(module.MODEL_SETTINGS, {"org/stream": settings}):
+        transcribe = module.create_app(model_path="org/stream", device="cpu")
+        assert_contract(transcribe([make_entry()]), 1, ["שלום עולם"])
+    model.encoder.set_default_att_context_size.assert_called_once_with(att_context_size=[56, 0])
+    model.set_inference_prompt.assert_called_once_with("he-IL")
+    first, second = [call.kwargs for call in model.conformer_stream_step.call_args_list]
+    assert (first["drop_extra_pre_encoded"], second["drop_extra_pre_encoded"]) == (0, 2)
+    assert (second["previous_hypotheses"], second["cache_last_channel"]) == ("h1", 1)
+
+
 def test_nemo_local_file():
     fakes = {**stub_modules("nemo.collections.asr.models"), **fake_librosa()}
     asr = fakes["nemo.collections.asr.models"].ASRModel
@@ -687,6 +730,21 @@ def test_qwen_asr():
     call = model.transcribe.call_args.kwargs
     assert call["language"] == "Hebrew"
     assert [(len(array), sr) for array, sr in call["audio"]] == [(16000, 16000), (8000, 16000)]
+
+
+def test_qwen_asr_in_pieces():
+    fakes = {**stub_modules("qwen_asr.inference.utils"), **fake_librosa()}
+    fakes["qwen_asr.inference.utils"].SUPPORTED_LANGUAGES = ["Hebrew"]
+    pretrained = fakes["qwen_asr"].Qwen3ASRModel.from_pretrained
+    pretrained.return_value.transcribe.return_value = [NS(text="שלום"), NS(text=" עולם"), NS(text="כן")]
+    _, transcribe = load_engine("qwen_asr", fakes, model_path="OzLabs/Caspi-1.7B+30s", device="cpu")
+    assert pretrained.call_args.args == ("OzLabs/Caspi-1.7B",)
+    assert "max_new_tokens" not in pretrained.call_args.kwargs  # the default is enough for 30 s, and stops loops
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert [e["n_pieces"] for e in extras] == [2, 1]
+    audio = pretrained.return_value.transcribe.call_args.kwargs["audio"]
+    assert all(len(array) <= 30 * 16000 for array, _ in audio)
+    assert sum(len(array) for array, _ in audio) == 41 * 16000  # nothing lost
 
 
 def test_gigaam(tmp_path):
@@ -747,23 +805,57 @@ def test_precision_override():
     assert fakes["faster_whisper"].WhisperModel.call_args.kwargs == {"device": "cuda", "compute_type": "float16"}
 
 
-def test_nemotron_asr():
-    fakes = stub_modules("ivrit")
-    fakes["ivrit"].load_model.return_value.transcribe.return_value = {"text": " שלום "}
-    _, transcribe = load_engine("nemotron_asr", fakes, model_path=None, device="cpu")
-    assert_contract(transcribe(TWO), 2, ["שלום", "שלום"])
-    assert fakes["ivrit"].load_model.call_args.kwargs["engine"] == "nemotron-asr"
+@pytest.mark.parametrize("suffix, lookahead", [("", "default"), ("+lookahead13", "13")])
+def test_nemotron_asr(suffix, lookahead):
+    fakes = stub_modules("transformers")
+    processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
+    processor.return_value.to.return_value = {}
+    processor.decode.side_effect = [[" שלום "], "עולם", "כן"]  # a list or a string, depending on the processor
+    _, transcribe = load_engine("nemotron_asr", fakes, model_path="nvidia/nemotron" + suffix, device="cpu")
+    assert fakes["transformers"].AutoModelForRNNT.from_pretrained.call_args.args == ("nvidia/nemotron",)
+    assert [c.args for c in processor.set_num_lookahead_tokens.call_args_list] == ([(13,)] if suffix else [])
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert [e["n_pieces"] for e in extras] == [2, 1]
+    assert extras[0]["lookahead"] == lookahead
+    assert processor.call_args.kwargs["language"] == "he-IL"
 
 
-def test_omnilingual():
-    fakes = stub_modules(
-        "omnilingual_asr.models.inference.pipeline", "omnilingual_asr.models.wav2vec2_llama.model"
-    )
+def test_mms():
+    fakes = stub_modules("transformers")
+    processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
+    processor.return_value.to.return_value = {}
+    processor.decode.side_effect = ["שלום", " עולם ", "כן"]
+    model = fakes["transformers"].Wav2Vec2ForCTC.from_pretrained
+    model.return_value.to.return_value.eval.return_value.return_value = NS(logits=torch.zeros(1, 4, 5))
+    _, transcribe = load_engine("mms", fakes, model_path=None, device="cpu")
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert [e["n_pieces"] for e in extras] == [2, 1]
+    assert model.call_args.kwargs["target_lang"] == "heb"
+
+
+def test_seamless():
+    fakes = stub_modules("transformers")
+    processor = fakes["transformers"].AutoProcessor.from_pretrained.return_value
+    processor.return_value.to.return_value = {}
+    processor.decode.side_effect = ["שלום", "עולם", "כן"]
+    loaded = fakes["transformers"].SeamlessM4Tv2ForSpeechToText.from_pretrained.return_value
+    model = loaded.to.return_value.eval.return_value
+    model.generation_config = NS(max_new_tokens=4, max_length=20)
+    model.generate.side_effect = [torch.tensor([[2, 5, 3]]), torch.tensor([[2, 5, 6, 7]]), torch.tensor([[2, 3]])]
+    _, transcribe = load_engine("seamless", fakes, model_path=None, device="cpu")
+    extras = assert_contract(transcribe([make_entry(seconds=40), make_entry()]), 2, ["שלום עולם", "כן"])
+    assert extras[0] == {"language": "heb", "n_pieces": 2, "pieces_at_token_limit": 1}
+    assert model.generate.call_args.kwargs["tgt_lang"] == "heb"
+
+
+@pytest.mark.parametrize("card, pieces", [("omniASR_LLM_Unlimited_3B_v2", 1), ("omniASR_CTC_1B_v2", 2)])
+def test_omnilingual(card, pieces):
+    fakes = stub_modules("omnilingual_asr.models.inference.pipeline", "omnilingual_asr.models.wav2vec2_llama.model")
     pipeline = fakes["omnilingual_asr.models.inference.pipeline"].ASRInferencePipeline.return_value
-    pipeline.transcribe.return_value = ["שלום", "עולם"]
-    _, transcribe = load_engine("omnilingual", fakes, model_path="omniASR_LLM_7B", device="cpu")
-    assert_contract(transcribe([make_entry(), make_entry()]), 2, ["שלום", "עולם"])
-    assert pipeline.transcribe.call_args.kwargs["lang"] == ["heb_Hebr", "heb_Hebr"]
+    pipeline.transcribe.side_effect = lambda paths, lang, batch_size: ["שלום"] * len(paths)
+    _, transcribe = load_engine("omnilingual", fakes, model_path=card, device="cpu")
+    assert_contract(transcribe([make_entry(seconds=45)]), 1, [" ".join(["שלום"] * pieces)])
+    assert pipeline.transcribe.call_args.kwargs["lang"] == ["heb_Hebr"] * pieces
 
 
 def test_amazon_transcribe_stream_sends_raw_pcm(monkeypatch):
